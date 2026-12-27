@@ -41,7 +41,8 @@ async function main() {
   await (await import(pathToFileURL(resolve(script)).href)).default(p)
 }
 main().catch(e => { console.log('FAILED', e.message); process.exitCode = 1 }).finally(() => {
-  if (logs.length) console.log('page log:\n' + logs.slice(-15).join('\n'))
+  const seen = [...new Set(logs)]; if (seen.length) console.log('page log:\n' + seen.slice(0, 5).join('\n').slice(0, 1200))
+  if (seen.some(l => l.startsWith('EXCEPTION'))) { console.log('WRONG the page had errors'); process.exitCode = 1 }
   try { execSync(`taskkill /PID ${chrome.pid} /T /F`, { stdio: 'ignore' }) } catch { chrome.kill() }
   process.exit()
 })

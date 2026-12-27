@@ -4,9 +4,19 @@
 <meta charset="utf-8">
 <title>Oh no, it's me</title>
 <meta name="claude:search" content="A quick arcade survival game. You walk a small yellow character around a sheet of paper and collect stars; every star creates a copy that repeats the path you just walked, and touching a copy ends the run. Plays with a mouse, keyboard or touch, has a level of the day and score challenges, and looks like a flat hand-drawn cartoon.">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#3A8FC4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Oh no, it's me">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="description" content="Every star you grab makes a copy of you. Don't touch yourself... from the past.">
 <meta property="og:title" content="Oh no, it's me">
+<meta property="og:image" content="https://p1-z.github.io/oh-no-its-me/preview.png">
+<meta property="og:url" content="https://p1-z.github.io/oh-no-its-me/">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:description" content="Every star you grab makes a copy of you. Don't run into it.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M8 58C6 26 16 6 32 6s26 20 24 52z' fill='%23F6C532' stroke='%23141414' stroke-width='5' stroke-linejoin='round'/%3E%3Cellipse cx='24' cy='28' rx='5' ry='8' fill='%23141414'/%3E%3Cellipse cx='41' cy='28' rx='5' ry='8' fill='%23141414'/%3E%3C/svg%3E">
 <style>
@@ -15,7 +25,7 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden;background:#3A8FC4;color:#141414;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body,button{font-family:"Darumadrop One","Chalkboard SE","Comic Sans MS",sans-serif}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 /* the panels sit exactly on the paper; --u is one hundredth of its width */
 .panel{position:fixed;left:var(--x);top:var(--y);width:var(--s);height:var(--s);display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(var(--u)*7) calc(var(--u)*5) calc(var(--u)*6);pointer-events:none}
 .panel[hidden]{display:none}
@@ -23,10 +33,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 h1{margin:0;font-weight:400;font-size:calc(var(--u)*15);line-height:.95}
 p{margin:0;font-size:max(15px,calc(var(--u)*3.4));line-height:1.35}
 .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
-button{font-size:max(17px,calc(var(--u)*3.6));line-height:1;min-height:46px;padding:.55em 1.05em .6em;color:#141414;background:#fff;border:3px solid #141414;border-radius:18px 24px 16px 26px/24px 17px 25px 16px;cursor:pointer;touch-action:manipulation}
+button{font-size:max(17px,calc(var(--u)*3.6));line-height:1;min-height:46px;padding:.55em 1.05em .6em;color:#141414;background:#fff;border:3px solid #141414;border-radius:18px 24px 16px 26px/24px 17px 25px 16px;box-shadow:0 5px 0 #141414;cursor:pointer;touch-action:manipulation}
 button.main{background:#F6C532;font-size:max(23px,calc(var(--u)*5.4));padding:.5em 1.3em .55em}
 button:hover{transform:translateY(-2px) rotate(-1deg)}
-button:active{transform:translateY(1px)}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #141414}
 button:focus-visible{outline:3px solid #141414;outline-offset:3px}
 .dark button:focus-visible{outline-color:#fff}
 .dark{color:#fff}
@@ -51,13 +61,34 @@ h2{margin:0 0 .2em;font-weight:400;font-size:max(20px,calc(var(--u)*5));line-hei
 .tall p,.tall .small{font-size:15px;line-height:1.25}.tall h2{font-size:19px;margin:0}
 .tall button{font-size:14.5px;padding:0 11px;min-height:44px}.tall button.main{font-size:24px;padding:0 30px;min-height:52px}
 .tall .row{gap:7px}
+.tall .menu{width:min(100% - 32px,380px);justify-items:stretch;gap:13px}
+.tall .menu .main{min-height:64px;font-size:32px}
+.tall .menu .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tall .menu .row button{min-height:52px;font-size:17px;padding:0 6px}
+.tall .panel>:first-child{padding-top:env(safe-area-inset-top,0px)}
+.tall .panel>:last-child{padding-bottom:env(safe-area-inset-bottom,0px)}
+.wide .panel>:first-child{padding-left:max(18px,env(safe-area-inset-left,0px))}
+.wide .panel>:last-child{padding-right:max(18px,env(safe-area-inset-right,0px))}
 .wide h1{font-size:min(calc(var(--x)*.29),130px)}.wide .stack{gap:18px}
 .wide .score{font-size:min(calc(var(--x)*.55),220px)}.wide h2{font-size:clamp(20px,calc(var(--x)*.09),32px)}
 .wide p{font-size:clamp(15px,calc(var(--x)*.065),21px)}.wide .small{font-size:clamp(14px,calc(var(--x)*.05),18px)}
 .wide .row{flex-direction:column}.wide button{font-size:19px}.wide button.main{font-size:32px}
-body #dash{position:fixed;right:22px;bottom:max(20px,env(safe-area-inset-bottom,0px));width:92px;height:92px;border-radius:50% 47% 52% 48%;padding:0;font-size:21px;touch-action:none}
-#dash[hidden]{display:none}
-#dash.empty{background:rgba(255,255,255,.35);border-color:rgba(20,20,20,.45);color:rgba(20,20,20,.55)}
+@media (max-height:620px){.tall .menu{gap:10px}.tall .menu .main{min-height:54px;font-size:27px}.tall .menu .row button{min-height:46px}}
+body #dash{position:fixed;right:calc(20px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:104px;height:104px;border-radius:50% 47% 52% 48%;padding:0;font-size:25px;background:#F6C532;touch-action:none}
+body #dash.empty{background:rgba(255,255,255,.3);border-color:rgba(20,20,20,.4);color:rgba(20,20,20,.5);box-shadow:none}
+body #hold{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));width:48px;height:48px;min-height:0;padding:0;display:flex;gap:6px;align-items:center;justify-content:center}
+#hold i{width:6px;height:18px;border-radius:3px;background:#141414}
+body #dash[hidden],body #hold[hidden]{display:none}
+#help{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;touch-action:pan-y;background:rgba(20,20,20,.5);padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
+#help[hidden]{display:none}
+.card{width:min(100%,500px);background:#fff;border:3px solid #141414;border-radius:26px 32px 24px 34px/32px 25px 33px 24px;padding:22px 20px 24px;display:grid;gap:16px}
+.card h2{margin:0;text-align:center;font-size:30px}
+.card .steps{display:grid;gap:14px}
+.card .steps div{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center}
+.card canvas{width:120px;height:92px;border-radius:16px 20px 15px 21px/20px 15px 21px 14px;background:#6EC1EE}
+.card p{font-size:16px;line-height:1.3}.card b{display:block;font-weight:400;font-size:20px;margin-bottom:2px}
+.card button{justify-self:center;font-size:23px;min-width:170px}
+@media (max-height:520px) and (min-width:600px){.card{width:min(100%,780px);gap:10px;padding:14px 20px 18px}.card .steps{grid-template-columns:repeat(3,1fr)}.card .steps div{grid-template-columns:1fr;justify-items:center;text-align:center;align-content:start;gap:6px}.card p{font-size:14px}.card b{font-size:18px}.card h2{font-size:24px}}
 @media (prefers-reduced-motion:reduce){button:hover,button:active{transform:none}}
 </style>
 </head>
@@ -69,8 +100,9 @@ body #dash{position:fixed;right:22px;bottom:max(20px,env(safe-area-inset-bottom,
     <h1>Oh no, <br>it's me</h1>
     <p id="pitch">Every star you grab makes a copy of you.<br>Don't run into it.</p>
   </div>
-  <div class="stack">
-    <div class="row"><button class="main" id="play">Play</button><button id="today">Today's level</button></div>
+  <div class="stack menu">
+    <button class="main" id="play">Play</button>
+    <div class="row"><button id="today">Today's level</button><button id="howto">How to play</button></div>
     <p class="small" id="how"></p>
   </div>
 </section>
@@ -89,10 +121,21 @@ body #dash{position:fixed;right:22px;bottom:max(20px,env(safe-area-inset-bottom,
 
 <section class="panel" id="pause" hidden>
   <h1>Paused</h1>
-  <div class="row"><button class="main" id="resume">Keep going</button><button id="quit">Menu</button></div>
+  <div class="row"><button class="main" id="resume">Keep going</button><button id="restart">Restart</button><button id="quit">Menu</button></div>
 </section>
 
 <button id="dash" hidden>Dash</button>
+<button id="hold" hidden aria-label="Pause"><i></i><i></i></button>
+
+<section id="help" role="dialog" aria-label="How to play" hidden><div class="card">
+  <h2>How to play</h2>
+  <div class="steps">
+    <div><canvas id="pic1" width="360" height="276"></canvas><p><b>Grab stars</b><span id="walkhow"></span></p></div>
+    <div><canvas id="pic2" width="360" height="276"></canvas><p><b>Avoid yourself</b>Every star makes a copy. It keeps walking the path you just took.</p></div>
+    <div><canvas id="pic3" width="360" height="276"></canvas><p><b>Dash</b><span id="dashhow"></span></p></div>
+  </div>
+  <button class="main" id="gotit">Got it</button>
+</div></section>
 
 <script src="core.js"></script>
 <script>
@@ -148,16 +191,18 @@ function demo() {
 function menu() { phase = 'title'; mode = 'free'; demo(); panels(); }
 
 function panels() {
+  layout();
   $('title').hidden = phase !== 'title';
   $('over').hidden = phase !== 'over';
   $('pause').hidden = phase !== 'pause';
   $('dash').hidden = !(touch && (phase === 'play' || phase === 'dying'));
+  $('hold').hidden = !(touch && phase === 'play');
+  $('help').hidden = true;
   if (phase === 'title') {
     $('play').textContent = dare ? 'Beat ' + dare.score : 'Play';
     $('pitch').innerHTML = dare ? `A friend got ${dare.score} on this level.<br>Every star makes a copy of you. Don't run into it.` : `Every star you grab makes a copy of you.<br>Don't run into it.`;
-    $('how').textContent = touch ? 'Slide your thumb to walk. Tap Dash to smash through a copy.' : 'Mouse or WASD to walk. Click or Space to dash through a copy.';
     const d = dayBest();
-    $('today').textContent = d ? `Today's level: ${d}` : "Today's level";
+    $('how').textContent = best ? `Best ${best}` + (d ? `  ·  Today ${d}` : '') : touch ? 'Slide your thumb to walk, tap Dash to dash' : 'Mouse or WASD to walk, click or Space to dash';
   }
   document.body.style.cursor = phase === 'play' && !touch ? 'crosshair' : '';
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
@@ -218,11 +263,13 @@ const keys = new Set(), aim = { on: false, x: 0, y: 0 };
 let stick = null; // { id, ox, oy, x, y, t }
 const MOVES = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 const dashNow = () => { if (phase === 'play') wantDash = 0.12; };
+const buzz = ms => { if (touch && phase !== 'title' && navigator.vibrate) navigator.vibrate(ms); };
 
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (MOVES[e.code]) { keys.add(e.code); aim.on = false; e.preventDefault(); return; }
   if (e.repeat) return;
+  if (!$('help').hidden) { if (e.code === 'Escape' || (e.code === 'Enter' || e.code === 'Space') && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); $('help').hidden = true; } return; }
   const onButton = e.target instanceof HTMLButtonElement, go = e.code === 'Space' || e.code === 'Enter';
   if (e.code === 'Escape' || e.code === 'KeyP') { if (phase === 'play') hold(); else if (phase === 'pause') resume(); return; }
   if (e.code === 'KeyR' && (phase === 'pause' || phase === 'over')) return again();
@@ -235,7 +282,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys.delete(e.code));
 
-function setTouch(on) { if (touch === on) return; touch = on; layout(); panels(); }
+function setTouch(on) { if (touch === on) return; touch = on; panels(); }
 const toSheet = e => { aim.x = (e.clientX - view.x) / view.k; aim.y = (e.clientY - view.y) / view.k; };
 addEventListener('pointerdown', e => {
   setTouch(e.pointerType === 'touch');
@@ -263,7 +310,8 @@ function lift(e) {
 }
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('#help')) e.preventDefault(); }, { passive: false });
+document.addEventListener('gesturestart', e => e.preventDefault()); // no pinch zoom on iPhones
 
 const want = { x: 0, y: 0, dash: false };
 function read() {
@@ -287,19 +335,27 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pha
 $('play').onclick = () => dare ? begin(dare.seed, 'dare') : begin(fresh(), 'free');
 $('today').onclick = () => begin(daySeed(), 'today');
 $('again').onclick = again; $('home').onclick = menu; $('quit').onclick = menu; $('resume').onclick = resume;
-$('dare').onclick = challenge;
+$('dare').onclick = challenge; $('hold').onclick = () => { if (phase === 'play') hold(); }; $('restart').onclick = again;
+$('howto').onclick = help; $('gotit').onclick = () => { $('help').hidden = true; };
+$('help').onclick = e => { if (e.target.id === 'help') $('help').hidden = true; };
 
 /* ---------- layout: the paper is square and as big as fits ---------- */
+let boost = 1;
+const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.append(probe);
 const view = { x: 0, y: 0, s: 0, k: 1, w: 0, h: 0, d: 1 };
 function layout() {
-  const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1), tall = h - w > 230;
-  const s = Math.floor(Math.max(180, tall ? Math.min(w - 28, h - 300) : Math.min(h - 80, w - (touch && w > h ? 250 : 28))));
+  const old = view.s + ',' + cv.width + ',' + cv.height;
+  const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1);
+  const pad = getComputedStyle(probe), [it, ir, ib, il] = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(pad['padding' + k]) || 0); // notches
+  const fw = w - il - ir, fh = h - it - ib, tall = fh - fw > 150, playing = phase === 'play' || phase === 'dying' || phase === 'pause';
+  const s = Math.floor(Math.max(180, tall ? Math.min(fw - 16, fh - (playing ? 200 : 270)) : Math.min(fh - (fh < 480 ? 56 : 80), fw - (touch && w > h ? 250 : 28))));
   const wide = !tall && (w - s) / 2 >= 215;
   document.body.classList.toggle('tall', tall); document.body.classList.toggle('wide', wide);
   view.w = w; view.h = h; view.d = d; view.s = s; view.k = s / C.SIZE;
-  view.x = Math.round((w - s) / 2);
-  view.y = Math.round((h - s) * (tall ? .44 : .5));
-  cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+  view.x = Math.round(il + (fw - s) / 2);
+  view.y = Math.round(it + (fh - s) * (tall ? .42 : .5));
+  boost = Math.min(1.2, Math.max(1, 22 / (46 * view.k))); // a little larger on small screens; touching still counts the same
+  if (old !== s + ',' + Math.round(w * d) + ',' + Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
   const r = document.documentElement.style;
   r.setProperty('--x', view.x + 'px'); r.setProperty('--y', view.y + 'px'); r.setProperty('--s', s + 'px'); r.setProperty('--u', s / 100 + 'px');
 }
@@ -326,7 +382,7 @@ function starShape(c, x, y, r, a) {
 // one little guy. o: fill, line, look (angle), moving, step, dash (angle or null), mood, n, alpha, flash
 function guy(c, x, y, o) {
   const B = boil, ph = o.step || 0, hop = o.moving ? Math.abs(Math.sin(ph)) * 5 : 0;
-  c.save(); c.translate(x, y); c.globalAlpha = o.alpha ?? 1;
+  c.save(); c.translate(x, y); if (c === g) c.scale(boost, boost); c.globalAlpha = o.alpha ?? 1;
   c.fillStyle = 'rgba(0,0,0,.16)'; c.beginPath(); c.ellipse(0, 28, 24, 7, 0, 0, 7); c.fill();
   if (o.dash != null) { c.rotate(o.dash); c.scale(1.5, .72); c.rotate(-o.dash); }
   c.lineCap = c.lineJoin = 'round';
@@ -424,7 +480,7 @@ function world(alpha) {
   // star with its timer ring
   const st = s.star, left = st.life === Infinity ? 1 : Math.max(0, 1 - (t - st.born) / st.life), pop = Math.min(1, (t - st.born) / .18);
   const jitter = left < .3 && !calm.matches ? Math.sin(clock * 50) * 3 : 0;
-  g.save(); g.translate(st.x + jitter, st.y); g.scale(pop, pop);
+  g.save(); g.translate(st.x + jitter, st.y); g.scale(pop * boost, pop * boost);
   if (st.life !== Infinity) { g.strokeStyle = left < .3 ? INK : 'rgba(20,20,20,.55)'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 46, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); g.stroke(); }
   starShape(g, 0, 0, 33 + Math.sin(clock * 5) * 2, Math.sin(clock * 2.2) * .18);
   g.fillStyle = '#fff'; g.fill(); g.strokeStyle = INK; g.lineWidth = 5; g.stroke();
@@ -452,7 +508,7 @@ function world(alpha) {
       // dash meter: dots under your feet, full means ready
       const no = clock - denied < .3 ? Math.sin(clock * 60) * 4 : 0;
       if (!dead) for (let i = 0; i < C.DASH_COST; i++) {
-        g.beginPath(); g.arc(px - (C.DASH_COST - 1) * 8 + i * 16 + no, py + 44, s.charge >= C.DASH_COST ? 6.5 : 5, 0, 7);
+        g.beginPath(); g.arc(px - (C.DASH_COST - 1) * 8 + i * 16 + no, py + 44 * boost, s.charge >= C.DASH_COST ? 6.5 : 5, 0, 7);
         g.fillStyle = i < s.charge ? '#fff' : 'rgba(20,20,20,.25)'; g.fill();
         if (i < s.charge) { g.strokeStyle = INK; g.lineWidth = 2.5; g.stroke(); }
       }
@@ -490,6 +546,18 @@ function culprits(c) {
   guy(c, x + (d.x >= x ? -12 : 12), y, { fill: YOU, line: INK, look: 0, mood: 'dead' });
 }
 
+// the three pictures on the how-to-play card
+function help() {
+  $('walkhow').textContent = touch ? 'Slide your thumb anywhere to walk.' : 'Move the mouse, or use WASD.';
+  $('dashhow').textContent = (touch ? 'Tap Dash' : 'Click or press Space') + ' to smash a copy. Two stars refill it. Copies dash where you did.';
+  const pic = (id, col, f) => { const c = $(id).getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = col; c.fillRect(0, 0, 360, 276); c.setTransform(1.8, 0, 0, 1.8, 0, 0); c.lineCap = c.lineJoin = 'round'; f(c); };
+  const dots = (c, ...p) => { c.strokeStyle = '#fff'; c.lineWidth = 6; c.setLineDash([1, 13]); c.beginPath(); c.moveTo(p[0], p[1]); c.quadraticCurveTo(p[2], p[3], p[4], p[5]); c.stroke(); c.setLineDash([]); };
+  pic('pic1', STAGES[0][0], c => { dots(c, 12, 128, 20, 88, 66, 92); starShape(c, 150, 58, 32, .1); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = INK; c.lineWidth = 5; c.stroke(); guy(c, 80, 90, { fill: YOU, line: INK, look: -.4, moving: true, step: 1, mood: '' }); });
+  pic('pic2', STAGES[1][0], c => { c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 6; c.beginPath(); c.moveTo(10, 40); c.quadraticCurveTo(60, 140, 192, 104); c.stroke(); guy(c, 62, 90, { fill: INK, line: '#fff', look: 0, moving: true, step: 1, mood: 'grin', n: 1 }); guy(c, 142, 64, { fill: YOU, line: INK, look: Math.PI, moving: true, step: 2, mood: 'scared' }); });
+  pic('pic3', STAGES[2][0], c => { c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 17; c.beginPath(); c.moveTo(18, 84); c.lineTo(110, 84); c.stroke(); guy(c, 104, 84, { fill: YOU, line: INK, look: 0, dash: 0, mood: '' }); for (const [x, y, q] of [[160, 50, 9], [176, 78, 12], [158, 104, 8], [184, 108, 5], [182, 44, 5]]) { c.fillStyle = INK; c.beginPath(); c.arc(x, y, q, 0, 7); c.fill(); } });
+  $('help').hidden = false;
+}
+
 function save() {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const q = c.getContext('2d');
   q.fillStyle = STAGES[stage % STAGES.length][0]; q.fillRect(0, 0, 1080, 1350);
@@ -512,7 +580,7 @@ function happen(e) {
     bump = 1; burst(e.x, e.y, 14, ['#fff', YOU, INK], 420);
     if (e.filled) say('dash!', e.x, e.y, 46, YOU);
   } else if (e.type === 'pop') {
-    freeze = .06; shake = 14; bump = 1; burst(e.x, e.y, 22, [INK, INK, '#fff'], 620);
+    buzz(18); freeze = .06; shake = 14; bump = 1; burst(e.x, e.y, 22, [INK, INK, '#fff'], 620);
     say(e.count > 1 ? `x${e.count}` : '+1', e.x, e.y, 50 + e.count * 12, YOU);
   } else if (e.type === 'close') say('phew', e.x, e.y, 32);
   else if (e.type === 'late') { shake = 6; burst(e.x, e.y, 8, [INK], 260); say('too slow', e.x, e.y, 44); }
@@ -520,7 +588,7 @@ function happen(e) {
     burst(e.x, e.y, 14, ['#fff'], 420); shake = Math.max(shake, 7);
     if (phase === 'play') { lastDash = run.t; mem.set('dashed', ++dashed); }
   }
-  else if (e.type === 'dead') { shake = 26; burst(e.x, e.y, 30, [YOU, INK, '#fff'], 700); }
+  else if (e.type === 'dead') { buzz(70); shake = 26; burst(e.x, e.y, 30, [YOU, INK, '#fff'], 700); }
   if (phase === 'title') return;
   if (mode === 'dare' && !beaten && run.score > target.score) { beaten = true; say(`beat ${target.score}!`, 500, 420, 90, YOU); }
 }
@@ -582,11 +650,21 @@ function draw() {
     if (goal) text(g, goal, 500, -20 / view.k, px * 1.1, INK);
   }
 }
+// where your thumb is
+function thumb() {
+  if (!stick || phase !== 'play') return;
+  g.setTransform(view.d, 0, 0, view.d, 0, 0);
+  g.fillStyle = 'rgba(20,20,20,.13)'; g.beginPath(); g.arc(stick.ox, stick.oy, 52, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(stick.ox + stick.x * 34, stick.oy + stick.y * 34, 22, 0, 7); g.fill();
+}
+let shade = '';
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
   const w = $('dash'); if (!w.hidden) w.classList.toggle('empty', run.charge < C.DASH_COST);
-  advance(dt); draw();
+  advance(dt); draw(); thumb();
+  const desk = STAGES[stage % STAGES.length][1]; // the browser's own bars follow the paper's colour
+  if (desk !== shade) { shade = desk; document.querySelector('meta[name=theme-color]').content = desk; document.documentElement.style.background = document.body.style.background = desk; }
 }
 try { document.fonts.load(`40px "Darumadrop One"`); } catch { /* the fallback font is fine */ }
 readDare(); layout(); menu(); requestAnimationFrame(frame);
