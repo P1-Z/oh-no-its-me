@@ -1,0 +1,200 @@
+// The rules of the game. No drawing in here, so tools/balance.js can play it without a browser.
+(function (root) {
+  const C = {
+    SIZE: 1000,        // the sheet is SIZE x SIZE on every screen, so scores compare fairly
+    WALL: 45,          // how close to the edge you can walk
+    STEP: 1 / 120,     // fixed time step
+    REC: 2,            // record every 2nd step (60 a second)
+    SPEED: 430,        // your walking speed
+    GRIP: 16,          // how quickly you reach that speed
+    DASH_SPEED: 1500,
+    DASH_TIME: 0.17,
+    DASH_SAFE: 0.12,   // still untouchable this long after a dash
+    DASH_COST: 2,      // stars needed to refill the dash
+    COPY_RATE: 0.82,   // copies replay you a little slower than you moved
+    GHOST: 0.8,        // a new copy is harmless this long
+    HOLD: 0.22,        // copies pause at each end of their walk
+    HIT: 41,           // distance between centres that counts as a touch
+    NEAR: 64,          // closer than this without touching is a close call
+    GRAB: 58,          // distance that picks up the star
+    LIFE_MAX: 8, LIFE_MIN: 4.5,
+  };
+
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function newRun(seed) {
+    const s = {
+      seed: seed >>> 0, rand: rng(seed), t: 0, steps: 0, score: 0, stars: 0, pops: 0, close: 0,
+      charge: C.DASH_COST, dead: null, made: 0,
+      p: { x: 500, y: 560, vx: 0, vy: 0, fx: 0, fy: -1, dash: 0, safe: 0, dashPops: 0 },
+      star: null, copies: [], history: [], rec: [], recStart: 0, events: [],
+      from: { x: 500, y: 560 },
+    };
+    placeStar(s);
+    s.rec.push(s.p.x, s.p.y, 0);
+    return s;
+  }
+
+  // Places come only from the seed and the star before, never from the player: same seed, same level.
+  function placeStar(s) {
+    let x, y, tries = 0;
+    do {
+      x = 100 + s.rand() * (C.SIZE - 200);
+      y = 100 + s.rand() * (C.SIZE - 200);
+    } while (Math.hypot(x - s.from.x, y - s.from.y) < 300 && ++tries < 60);
+    s.from = { x, y };
+    const life = s.stars === 0 ? Infinity : Math.max(C.LIFE_MIN, C.LIFE_MAX - s.stars * 0.1);
+    s.star = { x, y, born: s.t, life };
+  }
+
+  function makeCopy(s) {
+    if (s.rec.length < 6) s.rec.push(s.p.x, s.p.y, 0);
+    const c = { n: ++s.made, path: s.rec, len: s.rec.length / 3 - 1, born: s.t, walked: s.recStart, nearT: -9, near: false, popped: false };
+    s.copies.push(c);
+    s.history.push(c);
+    s.rec = [s.p.x, s.p.y, s.p.dash > 0 ? 1 : 0];
+    s.recStart = s.t;
+    return c;
+  }
+
+  // Where a copy is at time t. It walks its path there and back.
+  const out = { x: 0, y: 0, dash: false, soon: false, solid: false, dx: 0, dy: 0, moving: false };
+  function copyAt(c, t, o) {
+    o = o || out;
+    const age = t - c.born - C.GHOST;
+    o.solid = age >= 0;
+    const hz = 1 / (C.STEP * C.REC) * C.COPY_RATE;
+    const walk = c.len / hz, lap = 2 * (walk + C.HOLD);
+    let a = age <= 0 ? 0 : age % lap, dir = 1, u;
+    o.moving = age > 0;
+    if (a < walk) u = a * hz;
+    else if (a < walk + C.HOLD) { u = c.len; o.moving = false; }
+    else if (a < 2 * walk + C.HOLD) { u = c.len - (a - walk - C.HOLD) * hz; dir = -1; }
+    else { u = 0; o.moving = false; }
+    const i = Math.min(c.len - 1, Math.max(0, Math.floor(u))), f = u - i, P = c.path, k = i * 3;
+    o.x = P[k] + (P[k + 3] - P[k]) * f;
+    o.y = P[k + 1] + (P[k + 4] - P[k + 1]) * f;
+    o.dx = (P[k + 3] - P[k]) * dir;
+    o.dy = (P[k + 4] - P[k + 1]) * dir;
+    if (Math.abs(o.dx) + Math.abs(o.dy) < 0.3) o.moving = false;
+    o.dash = o.moving && P[k + 2] === 1;
+    o.soon = false;
+    if (!o.dash && age > 0) for (let j = 1; j <= 16; j += 3) {
+      const q = i + dir * j;
+      if (q >= 0 && q <= c.len && P[q * 3 + 2] === 1) { o.soon = true; break; }
+    }
+    return o;
+  }
+
+  // input: { x, y } is a direction with length 0..1; dash is true on the step it was pressed
+  function step(s, input) {
+    if (s.dead) return;
+    const p = s.p, dt = C.STEP;
+    s.t += dt; s.steps++;
+    let ix = input.x || 0, iy = input.y || 0;
+    const il = Math.hypot(ix, iy);
+    if (il > 1) { ix /= il; iy /= il; }
+    if (il > 0.15 && p.dash <= 0) { p.fx = ix / Math.min(1, il); p.fy = iy / Math.min(1, il); const n = Math.hypot(p.fx, p.fy); p.fx /= n; p.fy /= n; }
+
+    if (input.dash && p.dash <= 0 && s.charge >= C.DASH_COST) {
+      s.charge = 0; p.dash = C.DASH_TIME; p.safe = C.DASH_TIME + C.DASH_SAFE; p.dashPops = 0;
+      s.events.push({ type: 'dash', x: p.x, y: p.y });
+    }
+    if (p.dash > 0) {
+      p.dash -= dt; p.vx = p.fx * C.DASH_SPEED; p.vy = p.fy * C.DASH_SPEED;
+      if (p.dash <= 0) { p.vx = p.fx * C.SPEED; p.vy = p.fy * C.SPEED; }
+    } else {
+      const k = 1 - Math.exp(-C.GRIP * dt);
+      p.vx += (ix * C.SPEED - p.vx) * k; p.vy += (iy * C.SPEED - p.vy) * k;
+    }
+    if (p.safe > 0) p.safe -= dt;
+    const lo = C.WALL, hi = C.SIZE - C.WALL;
+    p.x = Math.min(hi, Math.max(lo, p.x + p.vx * dt));
+    p.y = Math.min(hi, Math.max(lo, p.y + p.vy * dt));
+    if (s.steps % C.REC === 0) s.rec.push(p.x, p.y, p.dash > 0 ? 1 : 0);
+
+    for (let i = s.copies.length - 1; i >= 0; i--) {
+      const c = s.copies[i], o = copyAt(c, s.t);
+      if (!o.solid) continue;
+      const d = Math.hypot(o.x - p.x, o.y - p.y);
+      if (d < C.HIT + (p.safe > 0 ? 14 : 0)) {
+        if (p.safe > 0) {
+          s.copies.splice(i, 1); c.popped = true;
+          s.pops++; s.score++; p.dashPops++;
+          s.events.push({ type: 'pop', x: o.x, y: o.y, n: c.n, count: p.dashPops });
+          continue;
+        }
+        s.dead = { by: c, x: o.x, y: o.y, ago: Math.max(1, Math.round(s.t - c.walked)) };
+        s.events.push({ type: 'dead', x: p.x, y: p.y });
+        return;
+      }
+      if (d < C.NEAR) c.near = true;
+      else if (c.near && d > C.NEAR + 12) {
+        c.near = false;
+        if (s.t - c.nearT > 1) { c.nearT = s.t; s.close++; s.events.push({ type: 'close', x: p.x, y: p.y }); }
+      }
+    }
+
+    if (Math.hypot(s.star.x - p.x, s.star.y - p.y) < C.GRAB) {
+      const at = s.star;
+      s.score++; s.stars++;
+      const filled = s.charge < C.DASH_COST && ++s.charge === C.DASH_COST;
+      makeCopy(s); placeStar(s);
+      s.events.push({ type: 'star', x: at.x, y: at.y, filled });
+    } else if (s.t - s.star.born > s.star.life) {
+      const at = s.star;
+      makeCopy(s); placeStar(s);
+      s.events.push({ type: 'late', x: at.x, y: at.y });
+    }
+  }
+
+  // Plays the game. It runs behind the title, and tools/balance.js uses worse versions of it.
+  function makeBot(o) {
+    o = Object.assign({ react: 0.05, look: 0.6, miss: 0, rand: Math.random }, o);
+    let next = 0; const cur = { x: 0, y: 0, dash: false }, q = {};
+    return function (s) {
+      cur.dash = false;
+      if (s.t < next) return cur;
+      next = s.t + o.react * (0.7 + 0.6 * o.rand());
+      const p = s.p, seen = s.copies.filter(() => o.rand() >= o.miss);
+      let best = Infinity, bx = 0, by = 0;
+      for (let k = 0; k <= 16; k++) {
+        const a = k / 16 * Math.PI * 2, dx = k === 16 ? 0 : Math.cos(a), dy = k === 16 ? 0 : Math.sin(a);
+        let cost = 0;
+        for (let h = 0.06; h <= o.look; h += 0.06) {
+          const x = Math.min(955, Math.max(45, p.x + dx * C.SPEED * h)), y = Math.min(955, Math.max(45, p.y + dy * C.SPEED * h));
+          for (const c of seen) {
+            const g = copyAt(c, s.t + h, q);
+            if (!g.solid) continue;
+            const d = Math.hypot(g.x - x, g.y - y);
+            if (d < 84) cost += (84 - d) * 60 * (1.1 - h);
+          }
+        }
+        const r = 0.3, ex = p.x + dx * C.SPEED * r, ey = p.y + dy * C.SPEED * r;
+        cost += Math.hypot(s.star.x - ex, s.star.y - ey);
+        if (ex < 60 || ex > 940 || ey < 60 || ey > 940) cost += 60;
+        if (cost < best) { best = cost; bx = dx; by = dy; }
+      }
+      cur.x = bx; cur.y = by;
+      if (s.charge >= C.DASH_COST && s.copies.length > 3) for (const c of seen) {
+        const g = copyAt(c, s.t + 0.05, q);
+        if (!g.solid) continue;
+        const gx = g.x - p.x, gy = g.y - p.y, d = Math.hypot(gx, gy);
+        if (d < 135) { cur.x = gx / d; cur.y = gy / d; cur.dash = true; break; }
+      }
+      return cur;
+    };
+  }
+
+  root.Core = { C, rng, newRun, step, copyAt, makeBot };
+  if (typeof module !== 'undefined') module.exports = root.Core;
+})(typeof window !== 'undefined' ? window : globalThis);
