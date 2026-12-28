@@ -2,7 +2,7 @@
 // node tools/balance.js decent 200 : one skill level, 200 runs
 const { C, rng, newRun, step, copyAt, makeBot } = require('../core.js');
 const assert = require('assert');
-if (process.env.COST) C.DASH_COST = +process.env.COST; // try another price for the dash
+if (process.env.REFILL) C.DASH_REFILL = +process.env.REFILL; // try another wait for the dash
 const kinds = {
   'first-timer': { react: 0.34, look: 0.3, miss: 0.3, runs: 200 },
   'casual':      { react: 0.24, look: 0.42, miss: 0.15, runs: 200 },
@@ -54,10 +54,16 @@ function rules() {
     assert(far(at[0], last(at)) > 200);
     const gap = [far(seen[0][0], at[0]), far(last(seen[0]), last(at)), far(seen[1][0], last(at)), far(last(seen[1]), at[0])];
     console.log('copy dash vs your dash, worst distance apart:', Math.max(...gap).toFixed(0), 'of', far(at[0], last(at)).toFixed(0), 'long'); assert(Math.max(...gap) < 40); }
-  // the dash empties the meter, and stars fill it again
-  const d = newRun(7), db = makeBot({ rand: rng(8) }); step(d, { x: 1, y: 0, dash: true }); assert(d.charge === 0 && d.p.dash > 0);
-  while (d.stars < C.DASH_COST && !d.dead) { const i = db(d); step(d, { x: i.x, y: i.y }); if (d.stars < C.DASH_COST) assert(d.charge === d.stars); }
-  assert(d.dead || d.charge === C.DASH_COST);
+  // the dash comes back after a while, not before, and stars have nothing to do with it
+  { const s = newRun(7), wait = Math.round(C.DASH_REFILL / C.STEP); step(s, { x: 1, y: 0, dash: true }); assert(s.charge === 0 && s.p.dash > 0);
+    for (let i = 0; i < wait - 5; i++) step(s, { x: 0, y: 0, dash: true }); assert(s.charge < 1 && s.events.filter(e => e.type === 'dash').length === 1);
+    for (let i = 0; i < 10; i++) step(s, { x: 0, y: 0 }); assert(s.charge === 1); }
+  // one kill gives half of it back, two give all of it
+  for (const n of [1, 2]) { const s = newRun(9); for (let k = 0; k < n; k++) s.copies.push({ n: 1, path: [610 + k * 60, 560, 0, 610 + k * 60, 560, 0], len: 1, born: -5, walked: 0, nearT: -9 });
+    for (let i = 0; i < 25; i++) step(s, { x: 1, y: 0, dash: i === 0 }); assert(s.pops === n && (n === 2 ? s.charge === 1 : s.charge > .5 && s.charge < .6)); }
+  // one dash goes through a whole row, and the copy waiting where you land is smashed too
+  { const s = newRun(9), row = [110, 200, 330, 400]; for (const d of row) s.copies.push({ n: 1, path: [500 + d, 560, 0, 500 + d, 560, 0], len: 1, born: -5, walked: 0, nearT: -9 });
+    for (let i = 0; i < 90; i++) step(s, { x: 1, y: 0, dash: i === 0 }); assert(!s.dead && s.pops === row.length); }
   console.log('rules ok');
 }
 

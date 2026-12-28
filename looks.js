@@ -1,0 +1,216 @@
+// How everybody looks: the little guy, his angry copies, the hats and the splatter. No rules in here.
+(function (root) {
+const INK = '#141414', YOU = '#FFC90E', COPY = '#7F7F7F', BLOOD = '#BDBDBD';
+
+/* ---------- the guy ---------- */
+// P1Z's own drawing, traced pixel by pixel and smoothed. One unit here is one pixel of that drawing.
+// The outline runs clockwise; the lean and the lopsided face are on purpose.
+const BODY = [[49.7,32.9],[50.4,36.7],[50.5,40.5],[50.5,44.3],[50.2,48.2],[48.5,51.6],[45.2,53.4],[41.5,54.4],[37.6,54.5],[33.8,54.5],[29.9,54.5],[26.1,54.5],[22.3,54],[18.5,53.5],[15,52.2],[13.8,48.6],[13.5,44.7],[13.5,40.9],[13.5,37.1],[13.5,33.2],[13.5,29.4],[14,25.6],[15.3,21.9],[17.1,18.5],[19.5,15.6],[22.7,13.4],[26.2,11.9],[30,11.5],[33.8,11.6],[37.6,12.3],[41.4,13],[44.8,14.7],[47,17.8],[48.2,21.5],[48.9,25.2],[49.5,29]];
+const SCALE = 1.25, MID = [32, 44.4]; // the point of the drawing that sits on the spot you stand on
+
+// a smooth closed line through the points
+function loop(pts) {
+  const p = new Path2D(), n = pts.length; p.moveTo(...pts[0]);
+  for (let i = 0; i < n; i++) {
+    const a = pts[(i + n - 1) % n], b = pts[i], c = pts[(i + 1) % n], d = pts[(i + 2) % n];
+    p.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1]);
+  }
+  p.closePath(); return p;
+}
+// three slightly different drawings of the same body, swapped while you play
+const BODIES = [0, 1, 2].map(f => loop(BODY.map(([x, y], i) => {
+  const a = i / BODY.length * Math.PI * 2, out = .4 * Math.sin(2 * a + f * 2.1) + .35 * Math.sin(3 * a + f * 4.4) + .25 * Math.sin(5 * a + f * 1.3), l = Math.hypot(x - 32, y - 33);
+  return [x + (x - 32) / l * out, y + (y - 33) / l * out];
+})));
+const FROWN = new Path2D('M26.8 42Q31.5 36.4 37 36.5Q43.5 36.8 46 43'), GRIN = new Path2D('M26.8 38Q31.5 44.4 37 44.4Q43.5 44.2 46 37.4');
+const BROWS = new Path2D('M25.2 22.6Q30 23.2 35 26.3M38.4 25.8Q40.5 23.2 42.6 21.2'), FLAT = new Path2D('M32.6 43.6Q37 43.2 42.4 43.6');
+
+const look = { frame: 0, clock: 0 }; // set by the game every frame
+
+/* ---------- stickers ---------- */
+// Firefox and Zen stop using the graphics chip, for good, once most of a frame is freshly drawn shapes (165 fps falls to 12).
+// So in the game every shape is drawn once on a small canvas of its own and that picture is used from then on.
+const stickers = new Map();
+function sticker(key, x, y, w, h, res, draw) {
+  key += '@' + res.toFixed(2); let s = stickers.get(key);
+  if (!s) {
+    if (stickers.size > 400) stickers.clear();
+    const cv = document.createElement('canvas'); cv.width = Math.ceil(w * res); cv.height = Math.ceil(h * res); const c = cv.getContext('2d');
+    c.setTransform(cv.width / w, 0, 0, cv.height / h, -x * cv.width / w, -y * cv.height / h); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; c.fillStyle = INK; draw(c);
+    stickers.set(key, s = cv);
+  }
+  return s;
+}
+const stick = (c, key, x, y, w, h, res, draw) => c.drawImage(sticker(key, x, y, w, h, res, draw), x, y, w, h);
+const ball = (c, col, x, y, rx, ry = rx, turn = 0) => { const img = sticker('ball' + col, -1.05, -1.05, 2.1, 2.1, 30, q => { q.fillStyle = col; q.beginPath(); q.arc(0, 0, 1, 0, 7); q.fill(); }); if (turn) { c.save(); c.translate(x, y); c.rotate(turn); c.drawImage(img, -rx * 1.05, -ry * 1.05, rx * 2.1, ry * 2.1); c.restore(); } else c.drawImage(img, x - rx * 1.05, y - ry * 1.05, rx * 2.1, ry * 2.1); };
+
+function legs(c, moving, ph) { // his L-shaped leg, twice
+  c.lineWidth = 3.4; c.beginPath();
+  for (const [hip, turn] of [[24.5, 1], [38, -1]]) {
+    const s = moving ? Math.sin(ph) * turn : 0, up = moving ? Math.max(0, Math.cos(ph) * turn) * 5 : 0, ax = hip - 1.9 + s * 6.5, ay = 66 - up;
+    c.moveTo(hip, moving ? 47 : 56); c.quadraticCurveTo(hip + .1, 58, ax, ay); c.lineTo(ax + 9.2, ay - .2 + up * .35);
+  }
+  c.stroke();
+}
+function torso(c, fill, frame) { c.lineWidth = 3.4; c.fillStyle = fill; c.fill(BODIES[frame]); c.stroke(BODIES[frame]); }
+function face(c, copy, mood) {
+  c.lineWidth = 3; c.fillStyle = INK;
+  if (mood === 'dead') {
+    c.beginPath(); for (const [ex, ey] of [[30, 29], [43, 28]]) { c.moveTo(ex - 3, ey - 3); c.lineTo(ex + 3, ey + 3); c.moveTo(ex + 3, ey - 3); c.lineTo(ex - 3, ey + 3); } c.stroke();
+  } else for (const [ex, ey] of [[30, 29], [43, 28]]) { c.beginPath(); c.arc(ex, ey, mood === 'scared' ? 3.2 : 2.3, 0, 7); c.fill(); }
+  if (copy) { c.stroke(BROWS); c.stroke(mood === 'grin' ? GRIN : FROWN); }
+  else if (mood === 'scared') { c.beginPath(); c.ellipse(37.5, 43.6, 3.2, 4, 0, 0, 7); c.fill(); }
+  else c.stroke(FLAT);
+}
+
+// o: copy (angry and grey), fill, hat, face (1 right, -1 left), look (angle), moving, step, dash (angle or null), mood, alpha, flash, size, fast (pixels per unit: use stickers)
+function guy(c, x, y, o) {
+  const turns = 16, step = o.fast ? Math.round((o.step || 0) / Math.PI / 2 * turns) : 0, ph = o.fast ? step / turns * Math.PI * 2 : o.step || 0;
+  const hop = o.moving ? Math.abs(Math.sin(o.step || 0)) * 4 : 0, side = o.face || (Math.cos(o.look) < -.01 ? -1 : 1), f = look.frame, res = o.fast * SCALE * 1.25;
+  const put = o.fast ? (key, x, y, w, h, draw) => stick(c, key, x, y, w, h, res, draw) : (key, x, y, w, h, draw) => { c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; draw(c); };
+  c.save(); c.translate(x, y); c.scale(o.size || 1, o.size || 1); c.globalAlpha = o.alpha ?? 1;
+  if (!o.air) put('shade', -26, 21, 52, 14, q => { q.fillStyle = 'rgba(0,0,0,.16)'; q.beginPath(); q.ellipse(0, 28, 25, 6.5, 0, 0, 7); q.fill(); });
+  if (o.dash != null) { c.rotate(o.dash); c.scale(1.5, .72); c.rotate(-o.dash); }
+  c.scale(side * SCALE, SCALE); c.translate(-MID[0], -MID[1]);
+  put('legs' + (o.moving ? (step % turns + turns) % turns : ''), 10, 44, 50, 26, q => legs(q, o.moving, ph));
+  c.translate(0, -hop);
+  if (o.moving) { c.translate(32, 56); c.rotate(Math.sin(o.step || 0) * .06); c.translate(-32, -56); }
+  const fill = o.flash ? '#fff' : o.fill || (o.copy ? COPY : YOU);
+  put('body' + f + fill, 8, 6, 48, 54, q => torso(q, fill, f));
+  const lx = Math.cos(o.look) * side * 1.4 - .7, ly = Math.sin(o.look) * 2.2; // the face slides a little towards what it is looking at
+  c.translate(lx, ly); put('face' + (o.copy ? 'c' : '') + (o.mood || ''), 21, 17, 32, 34, q => face(q, o.copy, o.mood)); c.translate(-lx, -ly);
+  if (o.hat && HATS[o.hat]) {
+    c.translate(32.3, 15 - hop * .4); c.rotate(.04 + [0, .02, -.02][f]);
+    const spin = o.hat === 'propeller' && o.fast ? Math.round(look.clock * 11 / Math.PI / 2 * 12) % 12 : 0;
+    put('hat' + o.hat + spin, -32, -44, 64, 54, q => { const t = look.clock; if (o.fast) look.clock = spin / 12 * Math.PI * 2 / 11; hat(q, o.hat); look.clock = t; });
+  }
+  c.restore();
+}
+
+/* ---------- hats ---------- */
+// 0,0 is the middle of the brim, up is negative, the guy faces right.
+const paint = (c, fill, d, line = 3) => { const p = typeof d === 'string' ? new Path2D(d) : d; if (fill) { c.fillStyle = fill; c.fill(p); } if (line) { c.lineWidth = line; c.stroke(p); } };
+const dot = (x, y, r, ry = r) => { const p = new Path2D(); p.ellipse(x, y, r, ry, 0, 0, 7); return p; };
+const HATS = {
+  party: ['party hat', c => { paint(c, '#F25C8A', 'M-11 1L3 -25L12 1Q1 5 -11 1z'); paint(c, '#fff', 'M-6.6 -7.4L-3.4 -13.2L9 -8L10.7 -2.6z', 0); paint(c, '', 'M-11 1L3 -25L12 1Q1 5 -11 1z'); paint(c, '#6EC1EE', dot(3, -26, 4.2)); }],
+  cap: ['cap', c => { paint(c, '#E8483A', 'M10 -3Q22 -4 26 2Q18 5 9 3z'); paint(c, '#E8483A', 'M-14 2C-16 -17 13 -19 13 1Q0 5 -14 2z'); paint(c, '#E8483A', dot(-1, -14, 1.6)); }],
+  cone: ['traffic cone', c => { paint(c, '#FF8126', 'M-10 0L-3 -26Q0 -28 3 -26L10 0z'); paint(c, '#fff', 'M-7.6 -8L-5.3 -16.5L5.3 -16.5L7.6 -8z', 2.4); paint(c, '#FF8126', 'M-17 -1L17 -1L17 4L-17 4z'); }],
+  top: ['top hat', c => { paint(c, '#4B4B5E', 'M-11 0L-13 -24Q0 -27 13 -24L11 0z'); paint(c, '#E8483A', 'M-11.4 -3L-12 -9.5L12 -9.5L11.4 -3z', 2.4); paint(c, '#4B4B5E', 'M-20 -1Q0 -4 20 -1Q21 3 18 3Q0 1 -18 3Q-21 3 -20 -1z'); }],
+  egg: ['fried egg', c => { paint(c, '#fff', 'M-19 3C-24 -2 -15 -7 -11 -6C-8 -12 2 -9 7 -10C12 -11 14 -5 18 -4C24 -1 20 5 14 3C8 1 5 5 -2 3C-8 1 -13 7 -19 3z'); paint(c, '#FFB300', 'M-7 -4C-7 -14 8 -15 8 -4Q0 -1 -7 -4z'); paint(c, '#fff', dot(-2, -8, 1.5), 0); }],
+  propeller: ['propeller hat', c => { paint(c, '#3E8EDB', 'M-14 2C-16 -17 14 -17 14 2Q0 5 -14 2z', 0); paint(c, '#FFC90E', 'M-6 3C-7 -8 -4 -12 0 -12.4C4 -12 7 -8 6 3Q0 4 -6 3z', 2.2); paint(c, '', 'M-14 2C-16 -17 14 -17 14 2Q0 5 -14 2z'); paint(c, '', 'M0 -13L0 -19'); const w = 15 * Math.cos(look.clock * 11); paint(c, '#E8483A', dot(w / 2, -20, Math.abs(w / 2) + .5, 2.6), 2.4); paint(c, '#62C46A', dot(-w / 2, -20, Math.abs(w / 2) + .5, 2.6), 2.4); }],
+  cowboy: ['cowboy hat', c => { paint(c, '#A8683A', 'M-11 0C-13 -20 -5 -21 0 -16C5 -21 13 -20 11 0z'); paint(c, '#5E3517', 'M-11.4 -1L-11.8 -6L11.8 -6L11.4 -1z', 0); paint(c, '#A8683A', 'M-25 -7Q-20 -1 -11 -2Q0 -4 11 -2Q20 -1 25 -7Q24 5 10 4Q0 3 -10 4Q-24 5 -25 -7z'); }],
+  chef: ['chef hat', c => { paint(c, '#fff', 'M-10 -7C-21 -8 -20 -22 -10 -21C-8 -29 8 -29 10 -21C20 -22 21 -8 10 -7z'); paint(c, '#fff', 'M-11 1L-11 -9Q0 -7 11 -9L11 1Q0 4 -11 1z'); }],
+  plunger: ['plunger', c => { paint(c, '#D9A05B', 'M-1.8 -10L-1 -32L2.6 -32L2.4 -10z', 2.6); paint(c, '#D8422F', 'M-14 3C-14 -7 -7 -8 -5 -13Q0 -15 5 -13C7 -8 14 -7 14 3Q0 6 -14 3z'); }],
+  duck: ['rubber duck', c => { paint(c, '#FF8126', 'M12 -19Q19 -20 20 -17Q18 -14 12 -15z', 2.6); paint(c, '#FFDE3B', 'M-16 -9Q-13 -6 -6 -8Q-1 -9 0 -13C-3 -26 15 -27 14 -15Q13 -11 12 -9C15 0 8 4 0 4C-11 4 -16 0 -16 -9z'); paint(c, INK, dot(8, -18.5, 1.5), 0); paint(c, '', 'M-6 -3Q-1 1 4 -4', 2.4); }],
+  viking: ['viking helmet', c => { for (const s of [-1, 1]) paint(c, '#FFF3D6', `M${s * 10} -5Q${s * 18} -5 ${s * 18} -20Q${s * 27} -8 ${s * 20} 0Q${s * 15} 3 ${s * 10} 1z`); paint(c, '#B9C3CC', 'M-13 2C-15 -19 15 -19 13 2z'); paint(c, '#E0A92E', 'M-14.5 -3L14.5 -3L14.5 3L-14.5 3z'); }],
+  wizard: ['wizard hat', c => { paint(c, '#6C4AC9', 'M-12 0Q-6 -14 -4 -24Q-5 -31 -14 -30Q-2 -38 5 -26Q9 -12 12 0z'); paint(c, '#FFDE3B', dot(1, -9, 2.8), 0); paint(c, '#FFDE3B', dot(0, -20, 1.8), 0); paint(c, '#6C4AC9', dot(0, 1, 20, 3.4)); }],
+  me: ['tiny you', c => { c.save(); c.translate(0, -12.5); c.scale(.42, .42); guy(c, 0, 0, { look: 0, face: 1, air: true }); c.restore(); }],
+  crown: ['crown', c => { paint(c, '#FFDC4A', 'M-14 2L-17 -16L-8 -8L0 -21L8 -8L17 -16L14 2Q0 5 -14 2z'); paint(c, '#E8483A', dot(0, -4, 2.4), 0); for (const s of [-1, 1]) paint(c, '#3E8EDB', dot(s * 8, -3, 1.8), 0); }],
+};
+function hat(c, id) { if (!HATS[id]) return; c.save(); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; HATS[id][1](c); c.restore(); }
+
+const COLORS = { pink: '#FF7DB2', blue: '#4AA3FF', green: '#5CCB66', red: '#F4512C' };
+// what every new record gives you, in this order
+const PRIZES = ['party', 'cap', '#pink', 'cone', 'egg', 'top', '#blue', 'propeller', 'plunger', 'cowboy', '#green', 'chef', 'duck', 'viking', '#red', 'wizard', 'me', 'crown'];
+
+/* ---------- blood ---------- */
+// It behaves like something wet: lumps thrown the way you dashed drag strings behind them that thin out and break into beads,
+// what lands swells, and streams creep on for a while. Everything goes on one mask in one colour, so it melts together, and only
+// then the whole puddle gets its dark lower edge and its shine, like one thick liquid. The shine goes away as it dries.
+// It is shown see-through as a whole, so it mixes with the paper. (About as bright as the paper, so the white paths stand out.)
+const DARK = '#9A9A9A', SHINE = '#F4F4F4', SEE = .55, DRAG = 7, SHAPES = 10;
+
+// The shapes are poured once: drops that pull towards each other like liquid, with their edges bent a little by noise.
+let shapes;
+function pour() {
+  let n = 20071; const rand = () => (n = n * 16807 % 2147483647) / 2147483647, N = 176;
+  const grid = Float32Array.from({ length: 4096 }, rand), at = (x, y) => grid[(y & 63) << 6 | x & 63];
+  const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u *= u * (3 - 2 * u); v *= v * (3 - 2 * v); return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v; };
+  const make = big => {
+    const balls = big ? [[0, 0, .26]] : [[0, 0, .5]], ox = rand() * 50, oy = rand() * 50;
+    if (big) {
+      for (let i = 0; i < 6; i++) { const a = rand() * 7, d = .12 + rand() * .22; balls.push([Math.cos(a) * d, Math.sin(a) * d, .1 + rand() * .1]); }
+      for (let i = 0; i < 8; i++) { const a = rand() * 7, to = .48 + rand() * .36, fat = .035 + rand() * .03; for (let d = .25; d < to; d += .03) balls.push([Math.cos(a) * d, Math.sin(a) * d, fat * (1.25 - d)]); balls.push([Math.cos(a) * to, Math.sin(a) * to, fat * (1.1 + rand() * .7)]); } // fingers, with a drop at the end
+      for (let i = 0; i < 7; i++) { const a = rand() * 7, d = .6 + rand() * .3; balls.push([Math.cos(a) * d, Math.sin(a) * d, .012 + rand() ** 2 * .04]); }
+    }
+    const px = new Uint8ClampedArray(N * N), sum = new Float32Array(N * N), xs = new Float32Array(N * N), ys = new Float32Array(N * N), w = big ? .11 : .14, f = big ? 3 : 1.6;
+    for (let j = 0, p = 0; j < N; j++) for (let i = 0; i < N; i++, p++) {
+      const X = i / N * 2 - 1, Y = j / N * 2 - 1;
+      xs[p] = X + (noise(X * f + ox, Y * f + oy) - .5) * w; ys[p] = Y + (noise(X * f + ox + 31, Y * f + oy) - .5) * w;
+    }
+    for (const [bx, by, r] of balls) { // each drop only pulls on what is close to it
+      const far = r * 3.2 + w * .65, cut = v => Math.max(0, Math.min(N, Math.round((v + 1) / 2 * N))), x1 = cut(bx + far), y1 = cut(by + far), x0 = cut(bx - far);
+      for (let j = cut(by - far); j < y1; j++) for (let i = x0, p = j * N + i; i < x1; i++, p++) { const k = r * r / ((xs[p] - bx) ** 2 + (ys[p] - by) ** 2 + 1e-5); sum[p] += k * k; }
+    }
+    for (let j = 0, p = 0; j < N; j++) for (let i = 0; i < N; i++, p++) px[p] = Math.max(0, Math.min(1, (Math.sqrt(sum[p]) - 1) * (big ? 5 : 9) + .5)) * 255 * Math.min(1, Math.max(0, (1 - Math.hypot(i / N * 2 - 1, j / N * 2 - 1)) * 20));
+    const cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d'), im = c.createImageData(N, N), v = parseInt(BLOOD.slice(1, 3), 16);
+    for (let i = 0; i < N * N; i++) { im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = px[i]; }
+    c.putImageData(im, 0, 0); return cv;
+  };
+  shapes = { clump: Array.from({ length: SHAPES }, () => make(true)), drop: Array.from({ length: 5 }, () => make(false)) };
+}
+const pick = rand => ({ i: Math.floor(rand() * SHAPES), under: Math.floor(rand() * SHAPES), turn: rand() * 7, flip: rand() < .5 ? -1 : 1 });
+function stamp(m, img, x, y, half, a, long, turn, flip = 1) {
+  m.save();
+  m.translate(x, y); m.rotate(a); m.scale(long, 1); m.rotate(turn); m.scale(flip, 1); m.drawImage(img, -half, -half, half * 2, half * 2); m.restore();
+}
+const drip = (m, x, y, r, a, long, n = 0) => stamp(m, shapes.drop[n % 5], x, y, r * 1.7, a, long, 0);
+const clump = (m, s, x, y, r, a, long) => stamp(m, shapes.clump[s.i], x, y, r * 2, a, long, s.turn, s.flip);
+
+// everything that comes out of one copy: a pool that spreads, pieces that fly, streams that creep
+function splat(x, y, dx, dy, rand = Math.random) {
+  if (!shapes) pour();
+  const a = Math.atan2(dy, dx), side = () => rand() + rand() - 1, bits = [], runs = [];
+  const add = (turn, v, r) => { const q = a + turn; bits.push({ x: x + side() * 12, y: y + side() * 12, ux: Math.cos(q), uy: Math.sin(q), a: q, v, v0: v, r, wet: 0, n: Math.floor(rand() * 5), beat: rand() * 7, shape: r > 9 ? pick(rand) : null }); };
+  for (let i = 0; i < 11; i++) { const v = 300 + rand() * 1500; add(side() * .55, v, 31 - v / 1800 * 17 + rand() * 7); } // lumps
+  for (let i = 0; i < 16; i++) add(side() * .75, 500 + rand() * 1900, 4 + rand() * 4.5);                                    // drops
+  for (let i = 0; i < 34; i++) add(side() * .95, 400 + rand() ** 1.5 * 2300, 1.8 + rand() ** 2 * 3.2);                         // small drops
+  for (let i = 0; i < 6; i++) add(rand() * 7, 150 + rand() * 350, 4 + rand() * 5);                                           // the bit that goes everywhere
+  for (let i = 0; i < 7; i++) { const q = a + side() * .9, d = 26 + rand() * 70; runs.push({ x: x + Math.cos(q) * d, y: y + Math.sin(q) * d, a: q, v: 90 + rand() * 190, r: 4 + rand() * 4.5, wait: .1 + rand() * .3, step: 0, n: i }); }
+  return { bits, runs, grow: [], wet: [], t: 0, pool: { age: 0, x: x + dx * 14, y: y + dy * 14 + 12, a, r: 42 + rand() * 8, shape: pick(rand) } };
+}
+// Moves it all by dt. What lands goes on the splat's lists until the game puts it on its mask; false once nothing moves any more.
+function bleed(s, dt, rand = Math.random) {
+  for (let left = dt; left > 0; left -= .02) flow(s, Math.min(left, .02), rand);
+  return s.bits.length + s.runs.length + s.grow.length > 0 || s.pool.age < 1;
+}
+function flow(s, dt, rand) {
+  const keep = Math.exp(-DRAG * dt); s.t += dt;
+  s.bits = s.bits.filter(b => {
+    const go = b.v * (1 - keep) / DRAG, x = b.x, y = b.y; b.x += b.ux * go; b.y += b.uy * go; b.v *= keep;
+    if (b.r > 5.5) for (b.wet += go; b.wet > 3; b.wet -= 3) { // the string behind it: gets thinner, then breaks into beads
+      const k = b.wet / go, thin = b.v / b.v0, r = b.r * .3 * (.35 + .65 * thin) * (1 + .75 * Math.sin(b.beat += .42)); if (r > 1.3) s.wet.push({ x: b.x + (x - b.x) * k, y: b.y + (y - b.y) * k, r: Math.min(6, r), a: b.a, long: 1.3, n: b.n });
+    }
+    if (b.v > 60) return true;
+    s.grow.push({ x: b.x, y: b.y, r: b.r, a: b.a, long: 1 + b.v0 / (b.shape ? 2600 : 4200), shape: b.shape, n: b.n, age: 0 }); return false;
+  });
+  for (const q of s.grow) q.age += dt / .4;
+  s.runs = s.runs.filter(q => {
+    if ((q.wait -= dt) > 0) return true;
+    const go = q.v * dt; q.v *= Math.exp(-1.7 * dt); q.a += (rand() - .5) * go * .05; q.x += Math.cos(q.a) * go; q.y += Math.sin(q.a) * go;
+    if ((q.step += go) > 1.5) { q.step = 0; s.wet.push({ x: q.x, y: q.y, r: q.r * (.62 + .38 * Math.min(1, q.v / 160)), a: q.a, long: 1.15, n: q.n }); }
+    if (q.v > 16) return true;
+    s.grow.push({ x: q.x, y: q.y, r: q.r * 1.15, a: q.a, long: 1.2, n: q.n, age: 0 }); return false; // the fat drop at the end
+  });
+  s.pool.age = Math.min(1, s.pool.age + dt / 1.5);
+}
+const swollen = age => 1 - (1 - Math.min(1, age)) ** 3;
+function stain(m, s) { // what has landed, onto the mask, for good
+  for (const q of s.wet) drip(m, q.x, q.y, q.r, q.a, q.long, q.n); s.wet = [];
+  for (const q of s.grow) { const r = q.r * (.7 + .3 * swollen(q.age)); q.shape ? clump(m, q.shape, q.x, q.y, r, q.a, q.long) : drip(m, q.x, q.y, r, q.a, q.long, q.n); } s.grow = s.grow.filter(q => q.age < 1);
+  const p = s.pool; clump(m, p.shape, p.x, p.y, p.r * (.45 + .6 * swollen(p.age)), p.a, 1.2);
+}
+// mask + what is still in the air -> the liquid you see. Shifted copies of the outline leave a dark edge below and a shine above.
+const pots = [0, 1].map(() => typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d'));
+function shine(to, mask, s) {
+  const [all, lit] = pots, n = mask.canvas.width, h = mask.canvas.height, at = mask.getTransform(), k = at.a, wet = 1 - .92 * s.pool.age ** 2;
+  for (const c of [all, lit, to]) { c.setTransform(1, 0, 0, 1, 0, 0); if (c.canvas.width !== n || c.canvas.height !== h) { c.canvas.width = n; c.canvas.height = h; } else c.clearRect(0, 0, n, h); }
+  const put = (c, img, x = 0, y = 0, how = 'source-over') => { c.globalCompositeOperation = how; c.drawImage(img, x * k, y * k); }, tint = (c, col) => { c.globalCompositeOperation = 'source-atop'; c.fillStyle = col; c.fillRect(0, 0, n, h); };
+  put(all, mask.canvas); all.setTransform(at);
+  for (const b of s.bits) b.shape ? clump(all, b.shape, b.x, b.y, b.r * .8, b.a, 1 + b.v0 / 2600 + b.v / 700) : drip(all, b.x, b.y, b.r, b.a, 1.2 + b.v / 260, b.n);
+  put(lit, all.canvas, 3.4, 4.2); put(lit, all.canvas, 5.6, 7, 'destination-out'); tint(lit, SHINE);
+  put(to, all.canvas); tint(to, DARK); put(to, all.canvas, -1.3, -1.9, 'source-atop'); to.globalAlpha = wet; put(to, lit.canvas, 0, 0, 'source-atop'); to.globalAlpha = 1; to.globalCompositeOperation = 'source-over';
+}
+
+root.Looks = { pour, stick, ball, INK, YOU, COPY, BLOOD, BODY, HATS, COLORS, PRIZES, look, guy, hat, SEE, splat, bleed, stain, shine };
+})(window);

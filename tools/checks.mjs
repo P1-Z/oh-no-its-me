@@ -53,6 +53,20 @@ export default async p => {
     console.log('      ' + await st('stats.textContent')); ok(/^You beat 3!/.test(await st('stats.textContent')), 'beating it is noticed, even after the link is gone')
     await hit('again'); ok(await st('game.run.seed') === parseInt('9ix', 36), 'Again keeps the level')
   }
+  if (part === 'dress') { // winning things, wearing them, and finding them again after a reload
+    const mem = k => st(`localStorage.getItem('onim.${k}')`), locked = () => st('document.querySelectorAll("#hats button:disabled").length')
+    const till = async n => { await st(`game.playWithBot({react:.05}); for(let i=0;i<40000&&game.run.score<${n}&&game.phase==='play';i++)game.advance(1/60); game.playWithBot({react:9}); for(let i=0;i<18000&&game.phase!=='over';i++)game.advance(1/60); 1`); await p.wait(1000) }
+    await hit('outfit'); ok(await locked() === 14, 'every hat starts locked'); await p.key('Escape'); ok(await st('document.getElementById("dress").hidden'), 'Esc closes the card')
+    await st('game.begin(12345,"free");1'); await till(3); const first = await st('game.run.score')
+    ok(await mem('got') === '1' && await st('!document.getElementById("prize").hidden'), 'the first record wins a hat')
+    await hit('prize'); ok(await locked() === 13, 'one hat unlocked'); await st('document.querySelectorAll("#hats button")[1].click();1'); await hit('ascopy'); await st('document.querySelectorAll("#hats button")[1].click();1'); await hit('dressed')
+    ok(/"you":"party","copy":"party"/.test(await mem('wear')), 'you and your copies wear it')
+    await st('game.begin(5,"free");game.playWithBot({react:9});for(let i=0;i<18000&&game.phase!=="over";i++)game.advance(1/60);1'); const low = await st('game.run.score')
+    ok(low > first || await mem('got') === '1' && await st('document.getElementById("prize").hidden'), 'no record, no prize (' + low + ' after ' + first + ')')
+    await st('game.begin(12345,"free");1'); await till(first + 4); ok(+await mem('got') >= 2 && await st('!document.getElementById("prize").hidden'), 'the next record wins the next thing: ' + await st('document.getElementById("prizename").textContent'))
+    await p.send('Page.reload'); await p.wait(1200); ok(await st('game.wear.you') === 'party' && +await mem('got') >= 2, 'still there after a reload')
+    await st('localStorage.setItem("onim.got","null");localStorage.setItem("onim.best","27");localStorage.setItem("onim.wear","null");1'); await p.send('Page.reload'); await p.wait(1200); await hit('outfit'); ok(await locked() === 12, 'a best from before the hats (27) already has 3 things: 2 hats and a color')
+  }
   if (part === 'fps') {
     console.log('      drawn by:', await st(`(()=>{const g=document.createElement('canvas').getContext('webgl');const e=g&&g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'none'})()`))
     await st(`game.begin(4,'free'); game.playWithBot({react:.05}); for(let i=0;i<18000&&game.run.copies.length<22&&game.phase==='play';i++)game.advance(1/60); 1`)

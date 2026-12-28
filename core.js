@@ -9,8 +9,11 @@
     GRIP: 16,          // how quickly you reach that speed
     DASH_SPEED: 1500,
     DASH_TIME: 0.17,
-    DASH_SAFE: 0.12,   // still untouchable this long after a dash
-    DASH_COST: 2,      // stars needed to refill the dash
+    DASH_SAFE: 0.2,    // you still smash whatever you touch this long after a dash
+    DASH_CHAIN: 0.25,  // and at least this long after every smash, so you never land in the next copy
+    DASH_REACH: 26,    // a dash hits this much wider than a touch
+    DASH_REFILL: 5,    // seconds until you can dash again
+    DASH_KILL: 0.5,    // how much of that a kill gives back: two in one dash and you can go again at once
     COPY_RATE: 0.82,   // copies replay you a little slower than you moved
     GHOST: 0.8,        // a new copy is harmless this long
     HOLD: 0.22,        // copies pause at each end of their walk
@@ -34,8 +37,8 @@
   function newRun(seed) {
     const s = {
       seed: seed >>> 0, rand: rng(seed), t: 0, steps: 0, score: 0, stars: 0, pops: 0, close: 0,
-      charge: C.DASH_COST, dead: null, made: 0,
-      p: { x: 500, y: 560, vx: 0, vy: 0, fx: 0, fy: -1, dash: 0, safe: 0, dashPops: 0 },
+      charge: 1, dead: null, made: 0,
+      p: { x: 500, y: 560, vx: 0, vy: 0, fx: 0, fy: -1, hx: 0, hy: -1, dash: 0, safe: 0, dashPops: 0 },
       star: null, copies: [], history: [], rec: [], recStart: 0, events: [],
       from: { x: 500, y: 560 },
     };
@@ -105,8 +108,9 @@
     if (il > 1) { ix /= il; iy /= il; }
     if (il > 0.15 && p.dash <= 0) { p.fx = ix / Math.min(1, il); p.fy = iy / Math.min(1, il); const n = Math.hypot(p.fx, p.fy); p.fx /= n; p.fy /= n; }
 
-    if (input.dash && p.dash <= 0 && s.charge >= C.DASH_COST) {
-      s.charge = 0; p.dash = C.DASH_TIME; p.safe = C.DASH_TIME + C.DASH_SAFE; p.dashPops = 0;
+    if (s.charge < 1) s.charge = Math.min(1, s.charge + dt / C.DASH_REFILL);
+    if (input.dash && p.dash <= 0 && s.charge >= 1) {
+      s.charge = 0; p.hx = p.fx; p.hy = p.fy; p.dash = C.DASH_TIME; p.safe = C.DASH_TIME + C.DASH_SAFE; p.dashPops = 0;
       s.events.push({ type: 'dash', x: p.x, y: p.y });
     }
     if (p.dash > 0) {
@@ -126,11 +130,11 @@
       const c = s.copies[i], o = copyAt(c, s.t);
       if (!o.solid) continue;
       const d = Math.hypot(o.x - p.x, o.y - p.y);
-      if (d < C.HIT + (p.safe > 0 ? 14 : 0)) {
+      if (d < C.HIT + (p.safe > 0 ? C.DASH_REACH : 0)) {
         if (p.safe > 0) {
           s.copies.splice(i, 1); c.popped = true;
-          s.pops++; s.score++; p.dashPops++;
-          s.events.push({ type: 'pop', x: o.x, y: o.y, n: c.n, count: p.dashPops });
+          s.pops++; s.score++; s.charge = Math.min(1, s.charge + C.DASH_KILL); p.dashPops++; p.safe = Math.max(p.safe, C.DASH_CHAIN);
+          s.events.push({ type: 'pop', x: o.x, y: o.y, dx: p.hx, dy: p.hy, n: c.n, count: p.dashPops });
           continue;
         }
         s.dead = { by: c, x: o.x, y: o.y, ago: Math.max(1, Math.round(s.t - c.walked)) };
@@ -147,9 +151,8 @@
     if (Math.hypot(s.star.x - p.x, s.star.y - p.y) < C.GRAB) {
       const at = s.star;
       s.score++; s.stars++;
-      const filled = s.charge < C.DASH_COST && ++s.charge === C.DASH_COST;
       makeCopy(s); placeStar(s);
-      s.events.push({ type: 'star', x: at.x, y: at.y, filled });
+      s.events.push({ type: 'star', x: at.x, y: at.y });
     } else if (s.t - s.star.born > s.star.life) {
       const at = s.star;
       makeCopy(s); placeStar(s);
@@ -185,7 +188,7 @@
         if (cost < best) { best = cost; bx = dx; by = dy; }
       }
       cur.x = bx; cur.y = by;
-      if (s.charge >= C.DASH_COST && s.copies.length > 3) for (const c of seen) {
+      if (s.charge >= 1 && s.copies.length > 3) for (const c of seen) {
         const g = copyAt(c, s.t + 0.05, q);
         if (!g.solid) continue;
         const gx = g.x - p.x, gy = g.y - p.y, d = Math.hypot(gx, gy);
