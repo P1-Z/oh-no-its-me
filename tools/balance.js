@@ -1,6 +1,6 @@
 // node tools/balance.js            : every skill level at once, each in its own process, plus the rule checks
 // node tools/balance.js decent 200 : one skill level, 200 runs
-const { C, rng, newRun, step, copyAt, makeBot } = require('../core.js');
+const { C, rng, newRun, step, copyAt, makeBot, tidy, note, replay } = require('../core.js');
 const assert = require('assert');
 if (process.env.REFILL) C.DASH_REFILL = +process.env.REFILL; // try another wait for the dash
 const kinds = {
@@ -64,6 +64,10 @@ function rules() {
   // one dash goes through a whole row, and the copy waiting where you land is smashed too
   { const s = newRun(9), row = [110, 200, 330, 400]; for (const d of row) s.copies.push({ n: 1, path: [500 + d, 560, 0, 500 + d, 560, 0], len: 1, born: -5, walked: 0, nearT: -9 });
     for (let i = 0; i < 90; i++) step(s, { x: 1, y: 0, dash: i === 0 }); assert(!s.dead && s.pops === row.length); }
+  // a run played back from its log is the same run
+  for (let k = 0; k < 12; k++) { const s = newRun(k + 40), b = makeBot({ react: .2, look: .4, miss: .1, rand: rng(k) }), log = []; while (!s.dead && s.t < 90) { const i = tidy(b(s)); note(log, i); step(s, i); }
+    const q = replay(k + 40, Uint8Array.from(log), 1e6); assert.deepStrictEqual([q.score, q.t, q.p.x, q.p.y, !!q.dead], [s.score, s.t, s.p.x, s.p.y, !!s.dead]); }
+  assert(replay(1, [250, 100, 1], 1e6) === null && replay(1, [100, 100, 127], 50) === null && replay(1, [100, 100, 130], 1e6) === null);
   console.log('rules ok');
 }
 

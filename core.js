@@ -1,12 +1,15 @@
 // The rules of the game. No drawing in here, so tools/balance.js can play it without a browser.
+// The record server replays runs with this same file, so step() must give the same result in every browser: only + - * / and
+// Math.sqrt in there (exp, sin, cos and hypot differ in the last digit). Change a rule? Raise RULES and deploy the server again.
 (function (root) {
   const C = {
+    RULES: 1,
     SIZE: 1000,        // the sheet is SIZE x SIZE on every screen, so scores compare fairly
     WALL: 45,          // how close to the edge you can walk
     STEP: 1 / 120,     // fixed time step
     REC: 2,            // record every 2nd step (60 a second)
     SPEED: 430,        // your walking speed
-    GRIP: 16,          // how quickly you reach that speed
+    GRIP: 0.12482668095705252, // how much closer to that speed you get every step
     DASH_SPEED: 1500,
     DASH_TIME: 0.17,
     DASH_SAFE: 0.2,    // you still smash whatever you touch this long after a dash
@@ -22,6 +25,8 @@
     GRAB: 58,          // distance that picks up the star
     LIFE_MAX: 8, LIFE_MIN: 4.5,
   };
+
+  const dist = (x, y) => Math.sqrt(x * x + y * y);
 
   function rng(seed) {
     let a = seed >>> 0;
@@ -53,7 +58,7 @@
     do {
       x = 100 + s.rand() * (C.SIZE - 200);
       y = 100 + s.rand() * (C.SIZE - 200);
-    } while (Math.hypot(x - s.from.x, y - s.from.y) < 300 && ++tries < 60);
+    } while (dist(x - s.from.x, y - s.from.y) < 300 && ++tries < 60);
     s.from = { x, y };
     const life = s.stars === 0 ? Infinity : Math.max(C.LIFE_MIN, C.LIFE_MAX - s.stars * 0.1);
     s.star = { x, y, born: s.t, life };
@@ -104,9 +109,9 @@
     const p = s.p, dt = C.STEP;
     s.t += dt; s.steps++;
     let ix = input.x || 0, iy = input.y || 0;
-    const il = Math.hypot(ix, iy);
+    const il = dist(ix, iy);
     if (il > 1) { ix /= il; iy /= il; }
-    if (il > 0.15 && p.dash <= 0) { p.fx = ix / Math.min(1, il); p.fy = iy / Math.min(1, il); const n = Math.hypot(p.fx, p.fy); p.fx /= n; p.fy /= n; }
+    if (il > 0.15 && p.dash <= 0) { p.fx = ix / Math.min(1, il); p.fy = iy / Math.min(1, il); const n = dist(p.fx, p.fy); p.fx /= n; p.fy /= n; }
 
     if (s.charge < 1) s.charge = Math.min(1, s.charge + dt / C.DASH_REFILL);
     if (input.dash && p.dash <= 0 && s.charge >= 1) {
@@ -117,7 +122,7 @@
       p.dash -= dt; p.vx = p.fx * C.DASH_SPEED; p.vy = p.fy * C.DASH_SPEED;
       if (p.dash <= 0) { p.vx = p.fx * C.SPEED; p.vy = p.fy * C.SPEED; }
     } else {
-      const k = 1 - Math.exp(-C.GRIP * dt);
+      const k = C.GRIP;
       p.vx += (ix * C.SPEED - p.vx) * k; p.vy += (iy * C.SPEED - p.vy) * k;
     }
     if (p.safe > 0) p.safe -= dt;
@@ -129,7 +134,7 @@
     for (let i = s.copies.length - 1; i >= 0; i--) {
       const c = s.copies[i], o = copyAt(c, s.t);
       if (!o.solid) continue;
-      const d = Math.hypot(o.x - p.x, o.y - p.y);
+      const d = dist(o.x - p.x, o.y - p.y);
       if (d < C.HIT + (p.safe > 0 ? C.DASH_REACH : 0)) {
         if (p.safe > 0) {
           s.copies.splice(i, 1); c.popped = true;
@@ -148,7 +153,7 @@
       }
     }
 
-    if (Math.hypot(s.star.x - p.x, s.star.y - p.y) < C.GRAB) {
+    if (dist(s.star.x - p.x, s.star.y - p.y) < C.GRAB) {
       const at = s.star;
       s.score++; s.stars++;
       makeCopy(s); placeStar(s);
@@ -178,12 +183,12 @@
           for (const c of seen) {
             const g = copyAt(c, s.t + h, q);
             if (!g.solid) continue;
-            const d = Math.hypot(g.x - x, g.y - y);
+            const d = dist(g.x - x, g.y - y);
             if (d < 84) cost += (84 - d) * 60 * (1.1 - h);
           }
         }
         const r = 0.3, ex = p.x + dx * C.SPEED * r, ey = p.y + dy * C.SPEED * r;
-        cost += Math.hypot(s.star.x - ex, s.star.y - ey);
+        cost += dist(s.star.x - ex, s.star.y - ey);
         if (ex < 60 || ex > 940 || ey < 60 || ey > 940) cost += 60;
         if (cost < best) { best = cost; bx = dx; by = dy; }
       }
@@ -191,13 +196,31 @@
       if (s.charge >= 1 && s.copies.length > 3) for (const c of seen) {
         const g = copyAt(c, s.t + 0.05, q);
         if (!g.solid) continue;
-        const gx = g.x - p.x, gy = g.y - p.y, d = Math.hypot(gx, gy);
+        const gx = g.x - p.x, gy = g.y - p.y, d = dist(gx, gy);
         if (d < 135) { cur.x = gx / d; cur.y = gy / d; cur.dash = true; break; }
       }
       return cur;
     };
   }
 
-  root.Core = { C, rng, newRun, step, copyAt, makeBot };
+  // What the player did, small enough to send: one character per hundredth is plenty. tidy() is what the game steps with,
+  // so playing it back gives exactly the same run.
+  function tidy(i) { return { x: Math.round((i.x || 0) * 100) / 100, y: Math.round((i.y || 0) * 100) / 100, dash: !!i.dash }; }
+  function note(log, i) { // log: triples of x+100, y+100, how many steps (1..127, +128 when it is a dash)
+    const x = Math.round(i.x * 100) + 100, y = Math.round(i.y * 100) + 100, n = log.length;
+    if (!i.dash && n && log[n - 3] === x && log[n - 2] === y && log[n - 1] < 127) log[n - 1]++;
+    else log.push(x, y, i.dash ? 129 : 1);
+  }
+  function replay(seed, log, most) { // the run that belongs to a log, or null when it is not a real one
+    const s = newRun(seed); let steps = 0;
+    for (let i = 0; i + 2 < log.length; i += 3) {
+      const dash = log[i + 2] > 127, n = log[i + 2] & 127, x = (log[i] - 100) / 100, y = (log[i + 1] - 100) / 100;
+      if (!n || (dash && n > 1) || Math.abs(x) > 1 || Math.abs(y) > 1 || (steps += n) > most) return null;
+      for (let k = 0; k < n; k++) { if (s.dead) return null; step(s, { x, y, dash }); }
+    }
+    return s;
+  }
+
+  root.Core = { C, rng, newRun, step, copyAt, makeBot, tidy, note, replay };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);

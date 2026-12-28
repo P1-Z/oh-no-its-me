@@ -79,8 +79,8 @@ body #dash.empty{background:linear-gradient(to top,rgba(255,255,255,.75) var(--f
 body #hold{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));width:48px;height:48px;min-height:0;padding:0;display:flex;gap:6px;align-items:center;justify-content:center}
 #hold i{width:6px;height:18px;border-radius:3px;background:#141414}
 body #dash[hidden],body #hold[hidden]{display:none}
-#help,#dress{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;touch-action:pan-y;background:rgba(20,20,20,.5);padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
-#help[hidden],#dress[hidden]{display:none}
+#help,#dress,#claim{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;touch-action:pan-y;background:rgba(20,20,20,.5);padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
+#help[hidden],#dress[hidden],#claim[hidden]{display:none}
 .card{width:min(100%,500px);background:#fff;border:3px solid #141414;border-radius:26px 32px 24px 34px/32px 25px 33px 24px;padding:22px 20px 24px;display:grid;gap:16px}
 .card h2{margin:0;text-align:center;font-size:30px}
 .card .steps{display:grid;gap:14px}
@@ -89,6 +89,28 @@ body #dash[hidden],body #hold[hidden]{display:none}
 .card p{font-size:16px;line-height:1.3}.card b{display:block;font-weight:400;font-size:20px;margin-bottom:2px}
 .card button{justify-self:center;font-size:23px;min-width:170px}
 @media (max-height:520px) and (min-width:600px){.card{width:min(100%,780px);gap:10px;padding:14px 20px 18px}.card .steps{grid-template-columns:repeat(3,1fr)}.card .steps div{grid-template-columns:1fr;justify-items:center;text-align:center;align-content:start;gap:6px}.card p{font-size:14px}.card b{font-size:18px}.card h2{font-size:24px}}
+@media (max-width:340px),(max-height:380px){#help .card{padding:10px 14px 12px;gap:8px}#help .card h2{font-size:22px}#help .card .steps{gap:8px}#help .card canvas{width:92px;height:70px}#help .card p{font-size:13.5px;line-height:1.2}#help .card b{font-size:16px}#help .card button{font-size:19px;padding:0 1em;min-height:44px}}
+@media (max-width:340px){#help .card .steps div{grid-template-columns:92px 1fr;gap:10px}}
+/* the three best, for everybody */
+#king{display:flex;align-items:center;justify-content:center;gap:5px;font-size:max(20px,calc(var(--u)*4.4));line-height:1}
+#king[hidden],#rest[hidden]{display:none}
+#kingname,#rest span{white-space:nowrap;flex:none}
+#king canvas{flex:none}
+#rest{display:flex;justify-content:center;gap:4px 18px;font-size:max(15px,calc(var(--u)*3));line-height:1.1;margin-top:calc(var(--u)*-1)}
+.wide #rest{display:grid;font-size:clamp(17px,calc(var(--x)*.078),25px);margin-top:-6px}.wide #rest[hidden]{display:none}
+.tall #rest{font-size:15px;margin-top:-3px}
+#king canvas{width:38px;height:34px;margin-top:-8px}
+.wide #king{font-size:clamp(24px,calc(var(--x)*.125),42px)}.wide #king canvas{width:56px;height:50px;margin-top:-12px}
+.tall #king{font-size:22px}
+@media (max-height:700px){.tall #king{font-size:19px}.tall #king canvas{width:30px;height:27px;margin-top:-5px}.tall #king:not([hidden])~#pitch{display:none}}
+.crowned{justify-items:center;text-align:center;gap:12px}
+body .card.crowned{width:min(100%,400px)}
+.card.crowned>canvas{width:110px;height:98px;background:none;border-radius:0}
+.crowned input{font:inherit;font-size:28px;width:100%;text-align:center;padding:8px 10px 11px;color:#141414;background:#fff;border:3px solid #141414;border-radius:16px 20px 15px 21px/20px 15px 21px 14px;user-select:text;-webkit-user-select:text}
+.crowned input:focus{outline:none;background:#FFF3BF}
+#claimnote{min-height:1.3em}
+body .crowned #skip{font-size:16px;min-width:0;min-height:44px;border:0;box-shadow:none;background:none;text-decoration:underline;text-underline-offset:3px}
+@media (max-height:480px){.crowned{gap:6px;padding:10px 20px}.card.crowned>canvas{display:none}.card.crowned h2{font-size:23px}.crowned input{font-size:22px;padding:4px 10px 7px}}
 /* dress up */
 .outfit{gap:12px}
 .who{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -121,6 +143,8 @@ body #dash[hidden],body #hold[hidden]{display:none}
 
 <section class="panel" id="title">
   <div class="stack">
+    <p id="king" hidden><canvas id="crown" width="114" height="102"></canvas><span id="kingname"></span></p>
+    <p id="rest" hidden></p>
     <h1>Oh no, <br>it's me</h1>
     <p id="pitch">Every star you grab makes a copy of you.<br>Don't run into it.</p>
   </div>
@@ -162,6 +186,16 @@ body #dash[hidden],body #hold[hidden]{display:none}
   <button class="main" id="gotit">Got it</button>
 </div></section>
 
+<section id="claim" role="dialog" aria-label="New record" hidden><form class="card crowned" id="claimform">
+  <canvas id="bigcrown" width="330" height="294"></canvas>
+  <h2 id="claimhead"></h2>
+  <p id="claimsay"></p>
+  <input id="myname" maxlength="12" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your name" placeholder="Your name">
+  <p id="claimnote" role="status"></p>
+  <button class="main" id="crownme">Save my name</button>
+  <button type="button" id="skip">No thanks</button>
+</form></section>
+
 <section id="dress" role="dialog" aria-label="Dress up" hidden><div class="card outfit">
   <h2>Dress up</h2>
   <div class="who"><button id="asyou"><canvas id="youpic" width="372" height="372"></canvas>You</button><button id="ascopy"><canvas id="copypic" width="372" height="372"></canvas>Your copies</button></div>
@@ -175,7 +209,7 @@ body #dash[hidden],body #hold[hidden]{display:none}
 <script src="looks.js"></script>
 <script>
 {
-const { C, rng, newRun, step, copyAt, makeBot } = Core;
+const { C, rng, newRun, step, copyAt, makeBot, tidy, note } = Core;
 const { INK, YOU, COPY, HATS, COLORS, PRIZES, look, guy, hat, SEE, stick: stamped, ball, splat, bleed, stain, shine, pour } = Looks;
 const $ = id => document.getElementById(id);
 const cv = $('c'), g = cv.getContext('2d', { alpha: false });
@@ -249,7 +283,7 @@ function blood(st, inside) {
 
 function begin(seed, how) {
   if (how === 'dare' && dare) target = dare;
-  mode = how; run = newRun(seed); seen = 0; bot = null;
+  mode = how; run = newRun(seed); log = []; seen = 0; bot = null;
   acc = freeze = shake = bump = 0; lastDash = -9; stage = 0; wipe = null; bits = []; words = []; after = []; wantDash = 0; beaten = false;
   prev.x = run.p.x; prev.y = run.p.y; drops = []; loose = []; wipeUp();
   aim.on = false; stick = null;
@@ -274,7 +308,8 @@ function panels() {
   $('pause').hidden = phase !== 'pause';
   $('dash').hidden = !(touch && (phase === 'play' || phase === 'dying'));
   $('hold').hidden = !(touch && phase === 'play');
-  $('help').hidden = $('dress').hidden = true;
+  $('help').hidden = $('dress').hidden = $('claim').hidden = true;
+  fitNames();
   if (phase === 'title') {
     $('play').textContent = dare ? 'Beat ' + dare.score : 'Play';
     $('pitch').innerHTML = dare ? `A friend got ${dare.score} on this level.<br>Every star makes a copy of you. Don't run into it.` : `Every star you grab makes a copy of you.<br>Don't run into it.`;
@@ -309,7 +344,61 @@ function finish() {
   $('note').textContent = '';
   $('save').hidden = framed;
   panels();
+  if (!top || place(s) < 3) reachTop(s);
 }
+
+/* ---------- the three best, for everybody ---------- */
+// The server plays the run again from the recorded moves, so it works out the score itself. It also decides which names are fine.
+const TOP_URL = 'https://oh-no-its-me.pages.dev';
+let top = null, log = [], claiming = null; // top: [{ name, score }], the best one first
+const place = s => top.filter(q => q.score >= s).length; // 0 is first place
+function fitNames() { // long names get smaller letters, so they never run off the side or onto the paper
+  if ($('title').hidden || $('king').hidden) return;
+  const room = document.body.classList.contains('wide') ? view.x - 16 : innerWidth - 24;
+  for (const e of [$('king'), $('rest')]) {
+    e.style.fontSize = ''; const kids = [...e.children].map(k => k.getBoundingClientRect()); if (!kids.length) continue;
+    const need = Math.max(...kids.map(k => k.right)) - Math.min(...kids.map(k => k.left));
+    if (need > room) { const fixed = e.id === 'king' ? kids[0].width + 8 : kids.length > 1 && kids[1].top === kids[0].top ? 18 : 0; e.style.fontSize = Math.floor(parseFloat(getComputedStyle(e).fontSize) * (room - fixed) / (need - fixed) * 10) / 10 + 'px'; }
+  }
+}
+function crowned() {
+  $('king').hidden = $('rest').hidden = !top; if (!top) return;
+  $('kingname').textContent = top[0].name + '  ' + top[0].score; badge($('crown'), 'crown');
+  $('rest').replaceChildren(...top.slice(1).map((q, i) => { const e = document.createElement('span'); e.textContent = `${i + 2}. ${q.name}  ${q.score}`; return e; }));
+  fitNames();
+}
+async function askTop() {
+  if (!TOP_URL) return;
+  try { const a = await fetch(TOP_URL + '/top', { signal: AbortSignal.timeout(8000) }); if (a.ok) { top = (await a.json()).top; crowned(); } } catch { /* no internet: the game works without it */ }
+}
+async function reachTop(score) { // still one of the three best? then ask for a name
+  const mine = { seed: run.seed, log, score }; await askTop();
+  if (!top || place(score) > 2 || phase !== 'over' || run.seed !== mine.seed) return;
+  claiming = mine; badge($('bigcrown'), 'crown');
+  const at = place(score);
+  $('claimhead').textContent = at ? `${score} is number ${at + 1}!` : `${score} is the new record!`;
+  $('claimsay').textContent = `${top[at] ? `You beat ${top[at].name} (${top[at].score}). ` : ''}Everybody will see your name.`;
+  $('claimnote').textContent = ''; $('myname').value = mem.get('name', ''); $('crownme').disabled = false;
+  $('claim').hidden = false; if (!touch) $('myname').focus();
+}
+const NO = { taken: 'That name already has a higher score. Type another one.', letters: 'Use normal letters and numbers.', name: 'Not that name. Pick another one.', old: 'The game was updated. Refresh the page.', run: 'Something went wrong with this run.' };
+$('claimform').onsubmit = async e => {
+  e.preventDefault(); const name = $('myname').value.trim(), said = t => { $('claimnote').textContent = t; };
+  if (!name) { said('Type a name first.'); $('myname').focus(); return; }
+  $('crownme').disabled = true; said('Checking...');
+  let a = null;
+  try {
+    let raw = ''; for (let i = 0; i < claiming.log.length; i += 3000) raw += String.fromCharCode(...claiming.log.slice(i, i + 3000));
+    a = await (await fetch(TOP_URL + '/claim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ rules: C.RULES, name, seed: claiming.seed, log: btoa(raw) }), signal: AbortSignal.timeout(15000) })).json();
+  } catch { /* said below */ }
+  $('crownme').disabled = false;
+  if (!a) return said('No connection. Try again.');
+  if (a.top) { top = a.top; crowned(); }
+  if (a.ok) { mem.set('name', name); $('claim').hidden = true; $('note').textContent = ["You're on top!", "You're number 2!", "You're number 3!"][a.place]; return; }
+  if (a.why === 'low') { $('claim').hidden = true; $('note').textContent = 'Too late, somebody just beat that score.'; return; }
+  said(NO[a.why] || NO.run); $('myname').focus();
+};
+$('skip').onclick = () => { $('claim').hidden = true; };
 
 /* ---------- challenge links: #beat-<score>-<seed> ---------- */
 function readDare() {
@@ -346,6 +435,7 @@ const dashNow = () => { if (phase === 'play') wantDash = 0.12; };
 const buzz = ms => { if (touch && phase !== 'title' && navigator.vibrate) navigator.vibrate(ms); };
 
 addEventListener('keydown', e => {
+  if (!$('claim').hidden) { if (e.code === 'Escape') $('claim').hidden = true; return; } // typing a name
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (MOVES[e.code]) { keys.add(e.code); aim.on = false; e.preventDefault(); return; }
   if (e.repeat) return;
@@ -391,7 +481,7 @@ function lift(e) {
 }
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('#help,#dress')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('#help,#dress,#claim')) e.preventDefault(); }, { passive: false });
 document.addEventListener('gesturestart', e => e.preventDefault()); // no pinch zoom on iPhones
 
 const want = { x: 0, y: 0, dash: false };
@@ -476,7 +566,7 @@ function layout() {
   const r = document.documentElement.style;
   r.setProperty('--x', view.x + 'px'); r.setProperty('--y', view.y + 'px'); r.setProperty('--s', s + 'px'); r.setProperty('--u', s / 100 + 'px');
 }
-addEventListener('resize', layout);
+addEventListener('resize', () => { layout(); fitNames(); });
 
 /* ---------- drawing ---------- */
 // Lines "boil" like hand-drawn animation: three slightly different drawings, swapped 8 times a second.
@@ -730,6 +820,7 @@ function happen(e) {
   }
   else if (e.type === 'dead') { buzz(70); shake = 26; burst(e.x, e.y, 30, [YOU, INK, '#fff'], 700); }
   if (phase === 'title') return;
+  if (top && !beaten && run.score > top[0].score) { beaten = true; say('new record!', 500, 420, 90, YOU); }
   if (mode === 'dare' && !beaten && run.score > target.score) { beaten = true; say(`beat ${target.score}!`, 500, 420, 90, YOU); }
 }
 const spot = {};
@@ -772,7 +863,7 @@ function advance(dt) {
   if (phase === 'play' || phase === 'title') {
     if (run.dead) { demoWait += dt; if (demoWait > 1.3) demo(); return; }
     acc += dt;
-    while (acc >= C.STEP && !run.dead) { acc -= C.STEP; prev.x = run.p.x; prev.y = run.p.y; step(run, bot ? bot(run) : read()); }
+    while (acc >= C.STEP && !run.dead) { acc -= C.STEP; prev.x = run.p.x; prev.y = run.p.y; { const i = tidy(bot ? bot(run) : read()); if (phase === 'play') note(log, i); step(run, i); } }
     react(); dashes();
     if (run.dead) { acc = 0; prev.x = run.p.x; prev.y = run.p.y; if (phase === 'play') { phase = 'dying'; deadAt = clock; } }
   } else if (phase === 'dying' && clock - deadAt > 1.05) finish();
@@ -814,8 +905,8 @@ function frame(now) {
   if (desk !== shade) { shade = desk; document.querySelector('meta[name=theme-color]').content = desk; document.documentElement.style.background = document.body.style.background = desk; }
 }
 try { document.fonts.load(`40px "Darumadrop One"`); } catch { /* the fallback font is fine */ }
-pour(); readDare(); layout(); menu(); requestAnimationFrame(frame);
-window.game = { get run() { return run; }, get phase() { return phase; }, get view() { return view; }, get wear() { return wear; }, begin, advance, draw, playWithBot(o) { bot = makeBot(o); } };
+pour(); readDare(); layout(); menu(); requestAnimationFrame(frame); askTop(); document.fonts.ready.then(fitNames);
+window.game = { get run() { return run; }, get phase() { return phase; }, get view() { return view; }, get wear() { return wear; }, begin, advance, draw, askTop, fitNames, playWithBot(o) { bot = makeBot(o); } };
 }
 </script>
 </body>
