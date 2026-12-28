@@ -16,7 +16,7 @@ Double-click `index.html` to play. To put it online, upload the folder to any we
 
 `core.js` holds the rules and all the numbers that set the difficulty. `looks.js` draws the guy (traced from P1Z's drawing), the hats and the splatter. `index.html` draws the rest and reads the controls.
 
-Checks: `node tools/balance.js` lets bots of four skill levels play. `tools/drive.mjs` opens the game in a hidden Chrome for `checks.mjs` (controls, menus, links, prizes, speed), `splat.mjs` (pictures of the splatter and the dress-up card), `menu.mjs` (the phone menus), `look.mjs` (pictures of every screen) and `frame.mjs`.
+Checks: `node tools/balance.js` lets bots of four skill levels play. `tools/drive.mjs` opens the game in a hidden Chrome for `checks.mjs` (controls, menus, links, prizes, speed), `splat.mjs` (pictures of the splatter and the dress-up card), `menu.mjs` (the phone menus), `phone.mjs` (every screen on a phone, and what is not in the middle), `look.mjs` (pictures of every screen) and `frame.mjs`.
 
 Speed: `tools/zen.mjs tools/speed.mjs --real=1` plays it in a real Zen window on an invisible desktop, on the real graphics chip. Zen and Firefox stop using the chip for good once most of a frame is freshly drawn shapes, so everything that is drawn every frame goes through `stick` or `ball` in `looks.js` (drawn once, then reused), and big canvases are not touched every frame.
 

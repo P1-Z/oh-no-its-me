@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url'
 const args = process.argv.slice(2), script = args.find(a => !a.startsWith('--'))
 const opt = Object.fromEntries(args.filter(a => a.startsWith('--')).map(a => a.slice(2).split('=')))
 const W = +(opt.w ?? 1280), H = +(opt.h ?? 800), out = resolve('tools/shots'); mkdirSync(out, { recursive: true })
-const port = 9400 + Math.floor(Math.random() * 500), sleep = ms => new Promise(r => setTimeout(r, ms))
+const port = +(opt.port ?? 9400 + Math.floor(Math.random() * 500)), sleep = ms => new Promise(r => setTimeout(r, ms))
 const chrome = spawn('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'onim-'))}`, '--mute-audio', '--no-first-run', '--no-default-browser-check', `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' })
 let ws, seq = 0; const pending = new Map(), logs = []
 const send = (method, params = {}) => { const id = ++seq; ws.send(JSON.stringify({ id, method, params })); return new Promise((res, rej) => pending.set(id, { res, rej, method })) }

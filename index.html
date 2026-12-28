@@ -51,7 +51,7 @@ h2{margin:0 0 .2em;font-weight:400;font-size:max(20px,calc(var(--u)*5));line-hei
 .tall .panel{grid-template:var(--y) var(--s) 1fr/100%}
 .tall .panel>:last-child{grid-row:3}
 .wide .panel{grid-template:100%/var(--x) var(--s) 1fr}
-.wide .panel>*{padding:0 18px}
+.wide .panel>*{padding:0 var(--m)}
 .wide .panel>:last-child{grid-column:3}
 .tall .dark,.wide .dark{color:#141414}
 .tall .dark :is(p,.score,h2),.wide .dark :is(p,.score,h2){text-shadow:none}
@@ -67,19 +67,17 @@ h2{margin:0 0 .2em;font-weight:400;font-size:max(20px,calc(var(--u)*5));line-hei
 .tall .menu .row button{min-height:52px;font-size:17px;padding:0 6px}
 .tall .panel>:first-child{padding-top:env(safe-area-inset-top,0px)}
 .tall .panel>:last-child{padding-bottom:env(safe-area-inset-bottom,0px)}
-.wide .panel>:first-child{padding-left:max(18px,env(safe-area-inset-left,0px))}
-.wide .panel>:last-child{padding-right:max(18px,env(safe-area-inset-right,0px))}
-.wide h1{font-size:min(calc(var(--x)*.29),130px)}.wide .stack{gap:18px}
-.wide .score{font-size:min(calc(var(--x)*.55),220px)}.wide h2{font-size:clamp(20px,calc(var(--x)*.09),32px)}
-.wide p{font-size:clamp(15px,calc(var(--x)*.065),21px)}.wide .small{font-size:clamp(14px,calc(var(--x)*.05),18px)}
-.wide .row{flex-direction:column}.wide button{font-size:19px}.wide button.main{font-size:32px}
+.wide h1{font-size:min(calc(var(--c)*.317),130px);white-space:nowrap}.wide .stack{gap:18px}
+.wide .score{font-size:min(calc(var(--c)*.5),220px)}.wide h2{font-size:clamp(16px,calc(var(--c)*.098),32px)}
+.wide p{font-size:clamp(14px,calc(var(--c)*.07),21px);text-wrap:balance}.wide .small{font-size:clamp(13px,calc(var(--c)*.055),18px)}
+.wide .row{flex-direction:column}.wide .panel button{white-space:nowrap;padding-inline:10px;font-size:clamp(14px,calc(var(--c)*.1),19px)}.wide .panel button.main{min-width:min(var(--c),180px);padding-inline:.6em;font-size:clamp(20px,calc(var(--c)*.145),32px)}
 @media (max-height:620px){.tall .menu{gap:10px}.tall .menu .main{min-height:54px;font-size:27px}.tall .menu .row button{min-height:46px}}
 body #dash{position:fixed;right:calc(20px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:104px;height:104px;border-radius:50% 47% 52% 48%;padding:0;font-size:25px;background:#FFC90E;touch-action:none}
 body #dash.empty{background:linear-gradient(to top,rgba(255,255,255,.75) var(--fill,0%),rgba(255,255,255,.2) var(--fill,0%)) border-box;border-color:rgba(20,20,20,.4);color:rgba(20,20,20,.5);box-shadow:none}
 body #hold{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));width:48px;height:48px;min-height:0;padding:0;display:flex;gap:6px;align-items:center;justify-content:center}
 #hold i{width:6px;height:18px;border-radius:3px;background:#141414}
 body #dash[hidden],body #hold[hidden]{display:none}
-#help,#dress,#claim{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;touch-action:pan-y;background:rgba(20,20,20,.5);padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
+#help,#dress,#claim{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;touch-action:pan-y;background:linear-gradient(rgba(20,20,20,.5),rgba(20,20,20,.5)); /* as a picture, not a color: Safari paints its own bars in the color of what covers the screen, and kept it after closing */padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + var(--side)) calc(20px + env(safe-area-inset-bottom,0px))}
 #help[hidden],#dress[hidden],#claim[hidden]{display:none}
 .card{width:min(100%,500px);background:#fff;border:3px solid #141414;border-radius:26px 32px 24px 34px/32px 25px 33px 24px;padding:22px 20px 24px;display:grid;gap:16px}
 .card h2{margin:0;text-align:center;font-size:30px}
@@ -91,17 +89,17 @@ body #dash[hidden],body #hold[hidden]{display:none}
 @media (max-height:520px) and (min-width:600px){.card{width:min(100%,780px);gap:10px;padding:14px 20px 18px}.card .steps{grid-template-columns:repeat(3,1fr)}.card .steps div{grid-template-columns:1fr;justify-items:center;text-align:center;align-content:start;gap:6px}.card p{font-size:14px}.card b{font-size:18px}.card h2{font-size:24px}}
 @media (max-width:340px),(max-height:380px){#help .card{padding:10px 14px 12px;gap:8px}#help .card h2{font-size:22px}#help .card .steps{gap:8px}#help .card canvas{width:92px;height:70px}#help .card p{font-size:13.5px;line-height:1.2}#help .card b{font-size:16px}#help .card button{font-size:19px;padding:0 1em;min-height:44px}}
 @media (max-width:340px){#help .card .steps div{grid-template-columns:92px 1fr;gap:10px}}
-#over h1{font-size:calc(var(--u)*9)}.wide #over h1{font-size:min(calc(var(--x)*.175),84px);white-space:nowrap}.tall #over h1{font-size:min(9vw,42px)}
+#over h1{font-size:calc(var(--u)*9)}.wide #over h1{font-size:min(calc(var(--c)*.2),84px)}.tall #over h1{font-size:min(9vw,42px)}
 /* the three best, for everybody */
 #king{display:flex;align-items:center;justify-content:center;gap:5px;font-size:max(20px,calc(var(--u)*4.4));line-height:1}
 #king[hidden],#rest[hidden]{display:none}
 #kingname,#rest span{white-space:nowrap;flex:none}
 #king canvas{flex:none}
 #rest{display:flex;justify-content:center;gap:4px 18px;font-size:max(15px,calc(var(--u)*3));line-height:1.1;margin-top:calc(var(--u)*-1)}
-.wide #rest{display:grid;font-size:clamp(17px,calc(var(--x)*.078),25px);margin-top:-6px}.wide #rest[hidden]{display:none}
+.wide #rest{display:grid;font-size:clamp(15px,calc(var(--c)*.085),25px);margin-top:-6px}.wide #rest[hidden]{display:none}
 .tall #rest{font-size:15px;margin-top:-3px}
 #king canvas{width:38px;height:34px;margin-top:-8px}
-.wide #king{font-size:clamp(24px,calc(var(--x)*.125),42px)}.wide #king canvas{width:56px;height:50px;margin-top:-12px}
+.wide #king{font-size:clamp(20px,calc(var(--c)*.135),42px)}.wide #king canvas{width:56px;height:50px;margin-top:-12px}
 .tall #king{font-size:22px}
 @media (max-height:700px){.tall #king{font-size:19px}.tall #king canvas{width:30px;height:27px;margin-top:-5px}.tall #king:not([hidden])~#pitch{display:none}}
 .crowned{justify-items:center;text-align:center;gap:12px}
@@ -136,6 +134,13 @@ body .crowned #skip{font-size:16px;min-width:0;min-height:44px;border:0;box-shad
 @keyframes pop{from{transform:scale(0)}}
 .tall .menu .row{grid-template-columns:1.25fr 1.1fr .95fr;gap:8px}.tall .menu .row button{font-size:min(16px,4vw);padding:0 2px}
 @media (max-height:520px) and (min-width:600px){.outfit{grid-template-columns:230px 1fr;align-items:center}.outfit h2{display:none}.outfit .who{grid-row:1/4}.outfit .who canvas{width:92px;height:92px}.tiles{grid-template-columns:repeat(8,1fr);gap:6px}.tiles button{height:50px}.tiles canvas{width:46px;height:43px}.outfit p{grid-column:2}.outfit>button{grid-column:1/3}}
+/* short phones, upright */
+@media (max-height:720px){.tall #over h1{font-size:min(8vw,34px)}.tall #over .score{font-size:min(16vw,64px)}.tall #over .stack{gap:6px}}
+@media (max-height:640px) and (max-width:599px){#help .card{padding:12px 16px 14px;gap:9px}#help .card h2{font-size:24px}#help .card .steps{gap:9px}#help .card .steps div{grid-template-columns:100px 1fr;gap:12px}#help .card canvas{width:100px;height:77px}#help .card p{font-size:14px;line-height:1.22}#help .card b{font-size:17px}#help .card button{font-size:20px;min-height:44px}}
+@media (max-width:350px){.tall #over .row{gap:5px}.tall #over .row button{font-size:12px;padding:0 6px}}
+/* phones held sideways */
+@media (max-height:480px){.wide .stack{gap:10px}.wide .row{gap:8px}.wide .panel button{min-height:44px}.wide .panel button.main{min-height:54px}.wide #king:not([hidden])~#pitch{display:none}.wide #king canvas{width:34px;height:30px;margin-top:-6px}.wide #prize{font-size:16px;padding:4px 12px 5px 6px}.wide #prize canvas{width:50px;height:47px}.wide #prize small{font-size:13px;margin-top:2px}
+.outfit{gap:8px;padding:12px 16px 14px}.outfit .tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.outfit .tiles button{flex:none;width:calc((100% - 42px)/8);height:44px}.outfit .who button{font-size:16px;padding-bottom:7px}.outfit>button{font-size:20px;min-height:44px;padding-block:0}}
 @media (prefers-reduced-motion:reduce){#prize{animation:none}button:hover,button:active{transform:none}}
 </style>
 </head>
@@ -172,7 +177,7 @@ body .crowned #skip{font-size:16px;min-width:0;min-height:44px;border:0;box-shad
 
 <section class="panel" id="pause" hidden>
   <h1>Paused</h1>
-  <div class="row"><button class="main" id="resume">Keep going</button><button id="restart">Restart</button><button id="quit">Menu</button><button id="sound">Sound on</button></div>
+  <div class="stack"><button class="main" id="resume">Keep going</button><div class="row"><button id="restart">Restart</button><button id="quit">Menu</button><button id="sound">Sound on</button></div></div>
 </section>
 
 <button id="dash" hidden>Dash</button>
@@ -358,7 +363,7 @@ let top = null, log = [], claiming = null; // top: [{ name, score }], the best o
 const place = s => top.filter(q => q.score >= s).length; // 0 is first place
 function fitNames() { // long names get smaller letters, so they never run off the side or onto the paper
   if ($('title').hidden || $('king').hidden) return;
-  const room = document.body.classList.contains('wide') ? view.x - 16 : innerWidth - 24;
+  const room = document.body.classList.contains('wide') ? view.x - 2 * Math.max(18, parseFloat(document.documentElement.style.getPropertyValue('--m'))) : innerWidth - 24;
   for (const e of [$('king'), $('rest')]) {
     e.style.fontSize = ''; const kids = [...e.children].map(k => k.getBoundingClientRect()); if (!kids.length) continue;
     const need = Math.max(...kids.map(k => k.right)) - Math.min(...kids.map(k => k.left));
@@ -558,17 +563,19 @@ const view = { x: 0, y: 0, s: 0, k: 1, w: 0, h: 0, d: 1 };
 function layout() {
   const old = view.s + ',' + cv.width + ',' + cv.height;
   const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1);
-  const pad = getComputedStyle(probe), [it, ir, ib, il] = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(pad['padding' + k]) || 0); // notches
+  const pad = getComputedStyle(probe); let [it, ir, ib, il] = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(pad['padding' + k]) || 0); // notches
+  if (w > h) il = ir = Math.max(il, ir); // held sideways: the same room on both sides, or nothing is in the middle
   const fw = w - il - ir, fh = h - it - ib, tall = fh - fw > 150, playing = phase === 'play' || phase === 'dying' || phase === 'pause';
-  const s = Math.floor(Math.max(180, tall ? Math.min(fw - 16, fh - (playing ? 200 : 270)) : Math.min(fh - (fh < 480 ? 56 : 80), fw - (touch && w > h ? 250 : 28))));
+  const s = Math.floor(Math.max(180, tall ? Math.min(fw - 16, fh - (playing ? 200 : phase === 'over' ? 312 : 300)) : Math.min(fh - (fh < 480 ? 56 : 80), fw - (touch && w > h ? 250 : 28))));
   const wide = !tall && (w - s) / 2 >= 215;
   document.body.classList.toggle('tall', tall); document.body.classList.toggle('wide', wide);
   view.w = w; view.h = h; view.d = d; view.s = s; view.k = s / C.SIZE;
   view.x = Math.round(il + (fw - s) / 2);
-  view.y = Math.round(it + (fh - s) * (tall ? .42 : .5));
+  view.y = Math.round(it + (fh - s) * (!tall ? .5 : phase === 'over' ? .57 : phase === 'title' && fh > 700 ? .47 : .42));
   boost = Math.min(1.2, Math.max(1, 22 / (46 * view.k))); // a little larger on small screens; touching still counts the same
   if (old !== s + ',' + Math.round(w * d) + ',' + Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
   const r = document.documentElement.style;
+  const m = Math.max(18, il); r.setProperty('--m', m + 'px'); r.setProperty('--side', Math.max(il, ir) + 'px'); r.setProperty('--c', view.x - 2 * m + 'px'); // --c: how wide something next to the paper can be
   r.setProperty('--x', view.x + 'px'); r.setProperty('--y', view.y + 'px'); r.setProperty('--s', s + 'px'); r.setProperty('--u', s / 100 + 'px');
 }
 addEventListener('resize', () => { layout(); fitNames(); });
