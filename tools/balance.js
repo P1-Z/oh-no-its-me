@@ -2,21 +2,34 @@
 // node tools/balance.js decent 200 : one skill level, 200 runs
 const { C, rng, newRun, step, copyAt, makeBot, tidy, note, replay } = require('../core.js');
 const assert = require('assert');
-if (process.env.REFILL) C.DASH_REFILL = +process.env.REFILL; // try another wait for the dash
+for (const k in C) if (process.env[k]) C[k] = +process.env[k]; // try another number: RUSH_SCORE=1e9 node tools/balance.js
 const kinds = {
   'first-timer': { react: 0.34, look: 0.3, miss: 0.3, runs: 200 },
   'casual':      { react: 0.24, look: 0.42, miss: 0.15, runs: 200 },
   'decent':      { react: 0.16, look: 0.54, miss: 0.06, runs: 120 },
   'superhuman':  { react: 0.05, look: 0.6, miss: 0, runs: 12 },
+  'clears first':{ react: 0.16, look: 0.54, miss: 0.06, runs: 100, cheat: 1 }, // the cheap way: kill everybody, then take the star
+  'only kills':  { react: 0.16, look: 0.54, miss: 0.06, runs: 100, cheat: 2 }, // never takes a star, waits for the copies that late stars make
 };
+// The normal bot, but it thinks the star is where the cheat wants to go.
+function cheater(k, r) {
+  const bot = makeBot({ ...k, rand: r }), o = {}, go = { x: 0, y: 0, dash: false };
+  return s => {
+    let to = null, near = Infinity, nx = 0, ny = 0;
+    for (const c of s.copies) { copyAt(c, s.t + .05, o); const d = Math.hypot(o.x - s.p.x, o.y - s.p.y); if (d < near) { near = d; nx = o.x; ny = o.y; } }
+    if (s.copies.length && s.charge >= 1) { to = { x: nx, y: ny }; if (near < 150 && s.t - s.copies[s.copies.length - 1].born > C.GHOST) { go.x = (nx - s.p.x) / near; go.y = (ny - s.p.y) / near; go.dash = true; return go; } }
+    else if (s.copies.length || k.cheat === 2 && s.stars) to = { x: s.p.x < 500 ? 250 : 750, y: s.p.y < 500 ? 250 : 750 };
+    return bot(to ? Object.create(s, { star: { value: to } }) : s);
+  };
+}
 const MAX = 180; // seconds of play before a run is called endless
 
 function measure(name, N) {
-  const k = kinds[name], sc = [], tm = []; let late = 0, endless = 0, early = 0;
+  const k = kinds[name], sc = [], tm = []; let around = 0, steps = 0, late = 0, endless = 0, early = 0;
   for (let i = 0; i < N; i++) {
-    const r = rng(i * 77 + 5), s = newRun(i + 1), bot = makeBot({ ...k, rand: r });
+    const r = rng(i * 77 + 5), s = newRun(i + 1), bot = k.cheat ? cheater(k, r) : makeBot({ ...k, rand: r });
     while (!s.dead && s.t < MAX) {
-      step(s, bot(s));
+      step(s, bot(s)); if (s.score >= 20) { around += s.copies.length; steps++; }
       assert(Number.isFinite(s.p.x + s.p.y) && s.p.x >= C.WALL && s.p.x <= C.SIZE - C.WALL);
       assert(s.copies.length === s.made - s.pops);
     }
@@ -27,7 +40,7 @@ function measure(name, N) {
   }
   sc.sort((a, b) => a - b); tm.sort((a, b) => a - b);
   const q = (a, f) => a[Math.floor(f * (a.length - 1))];
-  console.log(name.padEnd(12), `${N} runs | score 10/50/90/max`, q(sc, .1), q(sc, .5), q(sc, .9), q(sc, 1), '| seconds 50/90', q(tm, .5).toFixed(0), q(tm, .9).toFixed(0), '| dead by 2:', early, '| late/run', (late / N).toFixed(2), '| endless:', endless);
+  console.log(name.padEnd(12), `${N} runs | score 10/50/90/max`, q(sc, .1), q(sc, .5), q(sc, .9), q(sc, 1), '| seconds 50/90', q(tm, .5).toFixed(0), q(tm, .9).toFixed(0), '| dead by 2:', early, '| late/run', (late / N).toFixed(2), '| endless:', endless, '| copies around after 20:', (around / Math.max(1, steps)).toFixed(1));
 }
 
 function rules() {
@@ -64,6 +77,10 @@ function rules() {
   // one dash goes through a whole row, and the copy waiting where you land is smashed too
   { const s = newRun(9), row = [110, 200, 330, 400]; for (const d of row) s.copies.push({ n: 1, path: [500 + d, 560, 0, 500 + d, 560, 0], len: 1, born: -5, walked: 0, nearT: -9 });
     for (let i = 0; i < 90; i++) step(s, { x: 1, y: 0, dash: i === 0 }); assert(!s.dead && s.pops === row.length); }
+  // the star only hurries you when your score is high and the paper is empty, and you can always still walk there in time
+  { const wait = (score, copies, seed) => { const s = newRun(seed); s.score = score; for (let k = 0; k < copies; k++) s.copies.push({ n: 1, path: [60, 60, 0, 60, 60, 0], len: 1, born: 1e9, walked: 0, nearT: -9 }); s.stars = 1; s.p.x = s.star.x; s.p.y = s.star.y; step(s, { x: 0, y: 0 }); return [s.star.life, Math.hypot(s.star.x - s.p.x, s.star.y - s.p.y) / C.SPEED]; }; let least = 9, spare = 9;
+    for (let q = 1; q < 200; q++) { const [calm] = wait(0, 0, q), [full] = wait(80, 8, q), [half] = wait(25, 0, q), [rush, walk] = wait(80, 0, q); assert(calm > 7.6 && Math.abs(full - 7.8) < 1e-9 && half < calm && rush < half); least = Math.min(least, rush); spare = Math.min(spare, rush - walk); }
+    assert(spare > 1.1); console.log('a hurried star waits at least', least.toFixed(1), 's, always', spare.toFixed(1), 's more than the walk'); }
   // a run played back from its log is the same run
   for (let k = 0; k < 12; k++) { const s = newRun(k + 40), b = makeBot({ react: .2, look: .4, miss: .1, rand: rng(k) }), log = []; while (!s.dead && s.t < 90) { const i = tidy(b(s)); note(log, i); step(s, i); }
     const q = replay(k + 40, Uint8Array.from(log), 1e6); assert.deepStrictEqual([q.score, q.t, q.p.x, q.p.y, !!q.dead], [s.score, s.t, s.p.x, s.p.y, !!s.dead]); }

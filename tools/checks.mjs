@@ -33,6 +33,7 @@ export default async p => {
     await hit('today'); const a = await st('[game.run.seed,game.run.star.x]'); await die(); await hit('again'); ok(JSON.stringify(a) === JSON.stringify(await st('[game.run.seed,game.run.star.x]')), "today's level is the same level every try")
   }
   if (part === 'keys') {
+    await p.wait(1000) // the first third of a second the browser is still busy opening the page, and the walk below is timed
     await p.key('Enter'); ok(await st(live) === 'play', 'Enter starts')
     const a = await pos(); await p.key('KeyD', 'd', 'keyDown'); await p.key('KeyW', 'w', 'keyDown'); await p.wait(350); const b = await pos(); ok(b[0] > a[0] + 50 && b[1] < a[1] - 50, 'D + W walk up and right')
     await p.key('Space', ' '); await p.wait(80); ok(await st('game.run.events.some(e=>e.type==="dash")'), 'Space dashes')

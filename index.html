@@ -91,6 +91,7 @@ body #dash[hidden],body #hold[hidden]{display:none}
 @media (max-height:520px) and (min-width:600px){.card{width:min(100%,780px);gap:10px;padding:14px 20px 18px}.card .steps{grid-template-columns:repeat(3,1fr)}.card .steps div{grid-template-columns:1fr;justify-items:center;text-align:center;align-content:start;gap:6px}.card p{font-size:14px}.card b{font-size:18px}.card h2{font-size:24px}}
 @media (max-width:340px),(max-height:380px){#help .card{padding:10px 14px 12px;gap:8px}#help .card h2{font-size:22px}#help .card .steps{gap:8px}#help .card canvas{width:92px;height:70px}#help .card p{font-size:13.5px;line-height:1.2}#help .card b{font-size:16px}#help .card button{font-size:19px;padding:0 1em;min-height:44px}}
 @media (max-width:340px){#help .card .steps div{grid-template-columns:92px 1fr;gap:10px}}
+#over h1{font-size:calc(var(--u)*9)}.wide #over h1{font-size:min(calc(var(--x)*.175),84px);white-space:nowrap}.tall #over h1{font-size:min(9vw,42px)}
 /* the three best, for everybody */
 #king{display:flex;align-items:center;justify-content:center;gap:5px;font-size:max(20px,calc(var(--u)*4.4));line-height:1}
 #king[hidden],#rest[hidden]{display:none}
@@ -157,12 +158,13 @@ body .crowned #skip{font-size:16px;min-width:0;min-height:44px;border:0;box-shad
 
 <section class="panel dark" id="over" hidden>
   <div class="stack">
+    <h1>Game over</h1>
     <div class="score" id="points">0</div>
     <div><h2 id="line"></h2><p class="small" id="stats"></p></div>
   </div>
   <button id="prize" hidden><canvas id="prizepic" width="198" height="186"></canvas><span><span id="prizename"></span><small>Try it on</small></span></button>
   <div class="stack">
-    <button class="main" id="again">Again</button>
+    <button class="main" id="again">Play again?</button>
     <div class="row"><button id="dare">Challenge a friend</button><button id="save">Save picture</button><button id="home">Menu</button></div>
     <p class="small" id="note" role="status"></p>
   </div>
@@ -170,7 +172,7 @@ body .crowned #skip{font-size:16px;min-width:0;min-height:44px;border:0;box-shad
 
 <section class="panel" id="pause" hidden>
   <h1>Paused</h1>
-  <div class="row"><button class="main" id="resume">Keep going</button><button id="restart">Restart</button><button id="quit">Menu</button></div>
+  <div class="row"><button class="main" id="resume">Keep going</button><button id="restart">Restart</button><button id="quit">Menu</button><button id="sound">Sound on</button></div>
 </section>
 
 <button id="dash" hidden>Dash</button>
@@ -183,6 +185,7 @@ body .crowned #skip{font-size:16px;min-width:0;min-height:44px;border:0;box-shad
     <div><canvas id="pic2" width="360" height="276"></canvas><p><b>Avoid yourself</b>Every star makes a copy. It keeps walking the path you just took.</p></div>
     <div><canvas id="pic3" width="360" height="276"></canvas><p><b>Dash</b><span id="dashhow"></span></p></div>
   </div>
+  <p class="small" style="text-align:center">Enemy coughs by lil bro</p>
   <button class="main" id="gotit">Got it</button>
 </div></section>
 
@@ -205,8 +208,9 @@ body .crowned #skip{font-size:16px;min-width:0;min-height:44px;border:0;box-shad
   <button class="main" id="dressed">Done</button>
 </div></section>
 
-<script src="core.js"></script>
-<script src="looks.js"></script>
+<script src="core.js?v=2"></script>
+<script src="looks.js?v=2"></script>
+<script src="sounds.js?v=2" async></script> <!-- raise v with every release, or browsers mix old and new files for some minutes -->
 <script>
 {
 const { C, rng, newRun, step, copyAt, makeBot, tidy, note } = Core;
@@ -240,7 +244,7 @@ let mode = 'free';          // free, today, dare
 let dare = null;            // { score, seed } from a friend's link
 let target = null;          // the challenge being played right now
 let run, seen = 0, bot = null, demoWait = 0;
-let clock = 0, acc = 0, freeze = 0, shake = 0, bump = 0, deadAt = 0, overAt = 0, denied = 0, readyAt = -9, wasReady = true;
+let clock = 0, acc = 0, freeze = 0, shake = 0, bump = 0, deadAt = 0, burstYet = false, overAt = 0, denied = 0, readyAt = -9, wasReady = true;
 let stage = 0, wipe = null, bits = [], words = [], after = [];
 let drops = [], loose = []; // splatter that is still wet, hats without a head
 let prev = { x: 0, y: 0 }, wantDash = 0, beaten = false;
@@ -277,7 +281,7 @@ function blood(st, inside) {
   };
   g.globalAlpha = SEE; const q = big.find(b => b.st === st);
   if (q && q.used && (inside || q.out)) put(q.c, -320, -320, SPAN);
-  for (const d of drops) if (d.st === st && (inside || d.on.x < 0 || d.on.y < 0 || d.on.x + WET > 1000 || d.on.y + WET > 1000)) put(d.on.c, d.on.x, d.on.y, WET);
+  for (const d of drops) if (d.st === st && (inside || d.on.x < 0 || d.on.y < 0 || d.on.x + WET > 1000 || d.on.y + WET > 1000)) { g.globalAlpha = d.color ? 1 : SEE; put(d.on.c, d.on.x, d.on.y, WET); }
   g.globalAlpha = 1;
 }
 
@@ -443,6 +447,7 @@ addEventListener('keydown', e => {
   if (card) { if (e.code === 'Escape' || (e.code === 'Enter' || e.code === 'Space') && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); card.hidden = true; } return; }
   const onButton = e.target instanceof HTMLButtonElement, go = e.code === 'Space' || e.code === 'Enter';
   if (e.code === 'Escape' || e.code === 'KeyP') { if (phase === 'play') hold(); else if (phase === 'pause') resume(); return; }
+  if (e.code === 'KeyM') return hush(!quiet);
   if (e.code === 'KeyR' && (phase === 'pause' || phase === 'over')) return again();
   if (!go || onButton) return;
   e.preventDefault();
@@ -718,11 +723,11 @@ function world(alpha) {
       const born = t - c.born;
       if (Math.abs(o.dx) > Math.abs(o.dy) * .2 + .3) c.face = Math.sign(o.dx); // faces where it walks, eyes on you
       guy(g, o.x, o.y, { copy: true, fill: theirs(), hat: wear.copy, face: c.face || 1, size: boost, fast: px() * boost, look: Math.atan2(py1 - o.y, px1 - o.x), moving: o.moving && !s.dead, step: t * 15 + c.n, dash: o.dash ? Math.atan2(o.dy, o.dx) : null,
-        mood: killer || d < 130 && o.solid ? 'grin' : '', alpha: o.solid ? 1 : .25 + .3 * Math.min(1, born / C.GHOST), flash: o.soon && Math.floor(clock * 20) % 2 === 0 });
-    } else {
-      const v = Math.hypot(s.p.vx, s.p.vy), dead = !!s.dead;
+        mood: killer || d < 130 && o.solid ? 'grin' : '', alpha: o.solid ? 1 : .25 + .3 * Math.min(1, born / C.GHOST), flash: o.soon && !s.dead && Math.floor(clock * 20) % 2 === 0 });
+    } else if (!(phase === 'dying' && burstYet)) {
+      const v = Math.hypot(s.p.vx, s.p.vy), dead = !!s.dead, rise = phase === 'dying' ? Math.min(1, (clock - deadAt) / RISE) : 0, tense = calm.matches ? 0 : rise * rise; // about to burst: swells, shivers, blinks
       if (Math.abs(s.p.vx) > Math.abs(s.p.vy) * .2 + 30) s.p.face = Math.sign(s.p.vx);
-      guy(g, px1, py1, { fill: mine(), hat: wear.you, face: s.p.face || 1, size: boost, fast: px() * boost, look: v > 40 ? Math.atan2(s.p.vy, s.p.vx) : Math.atan2(st.y - py1, st.x - px1), moving: v > 40 && !dead, step: clock * 17, dash: s.p.dash > 0 && !dead ? Math.atan2(s.p.fy, s.p.fx) : null, mood: dead ? 'dead' : fear < 105 ? 'scared' : '' });
+      guy(g, px1 + Math.sin(clock * 95) * tense * 5, py1 + Math.cos(clock * 81) * tense * 3, { fill: mine(), hat: wear.you, face: s.p.face || 1, size: boost * (1 + tense * .38), flash: tense > .2 && Math.floor(clock * 18) % 2 === 0, fast: px() * boost, look: v > 40 ? Math.atan2(s.p.vy, s.p.vx) : Math.atan2(st.y - py1, st.x - px1), moving: v > 40 && !dead, step: (clock - walkFrom) * 17, dash: s.p.dash > 0 && !dead ? Math.atan2(s.p.fy, s.p.fx) : null, mood: dead ? 'dead' : fear < 105 ? 'scared' : '' });
       // dash bar under your feet: full and yellow means ready
       if (!dead && !demoing) {
         const no = clock - denied < .3 ? Math.sin(clock * 60) * 5 : 0, full = s.charge >= 1, z = boost * (1 + .35 * Math.max(0, 1 - (clock - readyAt) / .25)), w = 58, h = 13;
@@ -750,6 +755,7 @@ function drawing(c, shown) {
   c.fillStyle = INK; paper(c, 0, 0, 1000); c.fill();
   c.save(); paper(c, 0, 0, 1000); c.clip();
   c.lineCap = c.lineJoin = 'round';
+  const gore = drops.find(d => d.color); if (gore) c.drawImage(gore.on.c.canvas, gore.on.x, gore.on.y, WET, WET); // under the walks
   const all = run.history, upto = Math.ceil(all.length * shown), by = run.dead && run.dead.by;
   c.lineWidth = 11;
   for (let i = 0; i < upto; i++) if (all[i] !== by) { c.strokeStyle = CRAYON[all[i].n % CRAYON.length]; c.stroke(lineOf(all[i])); }
@@ -773,7 +779,7 @@ function sticker(c, x, y, o) {
 function culprits(c) {
   const d = run.dead, x = run.p.x, y = run.p.y, side = d.x >= x ? 1 : -1;
   sticker(c, d.x + 12 * side, d.y, { copy: true, fill: theirs(), hat: wear.copy, face: -side, look: Math.atan2(y - d.y, x - d.x), mood: 'grin' });
-  sticker(c, x - 12 * side, y, { fill: mine(), hat: wear.you, face: side, look: side > 0 ? 0 : Math.PI, mood: 'dead' });
+  if (!drops.some(q => q.color)) sticker(c, x - 12 * side, y, { fill: mine(), hat: wear.you, face: side, look: side > 0 ? 0 : Math.PI, mood: 'dead' });
 }
 
 // the three pictures on the how-to-play card
@@ -802,10 +808,43 @@ function save() {
 }
 $('save').onclick = save;
 
+/* ---------- sound ---------- */
+// Every kind has a few takes in sounds.js. Never the same take twice in a row, and always a little higher, lower, louder or softer.
+const MIX = { star: [.5, 1], dash: [.3, 1.5], step: [.027, 1.5], rise: [.7, 0], blood: [.45, 2], copy: [1.15, 1.2], me: [.95, 1.2] }; // how loud, and how many semitones up or down at most
+let ears = null, tape = null, shift = 0, quiet = mem.get('quiet', false); const lastTake = {}, lastTime = {};
+async function tune() { // gets everything ready while the menu is up: starting this on the first click froze the game for up to 80 ms
+  const Ears = window.AudioContext || window.webkitAudioContext; if (quiet || tape || !Ears || !window.SOUNDS) return;
+  try {
+    tape = 'busy'; ears ||= new Ears({ latencyHint: 'interactive' });
+    const b = Uint8Array.from(atob(SOUNDS.mp3), c => c.charCodeAt(0)), t = await ears.decodeAudioData(b.buffer);
+    shift = t.getChannelData(0).findIndex(v => Math.abs(v) > .1) / t.sampleRate - SOUNDS.first; tape = t; // see tools/sounds.mjs
+  } catch { tape = 'broken'; /* the game works without sound */ }
+}
+function wake() { tune(); if (!quiet && ears && ears.state !== 'running') ears.resume().catch(() => {}); } // browsers only allow sound after a click, tap or key
+addEventListener('load', tune);
+for (const e of ['pointerdown', 'pointerup', 'keydown', 'click']) addEventListener(e, wake, true);
+function hear(kind, vol = 1, who = '', fit = 0) { // fit: exactly this many seconds long, and climbing while it lasts. who: copies are counted apart, so they never make your own sounds softer
+  if (quiet || !ears || ears.state !== 'running' || !tape?.getChannelData) return;
+  const takes = SOUNDS.cues[kind], [loud, bend] = MIX[kind], now = ears.currentTime, had = lastTake[kind];
+  let n = Math.floor(Math.random() * (takes.length - (had === undefined ? 0 : 1))); if (n >= had) n++; lastTake[kind] = n;
+  const crowd = now - (lastTime[kind + who] ?? -9) < .2 && kind !== 'step' ? .6 : 1; lastTime[kind + who] = now; // several smashed at once do not pile up into one loud bang
+  const s = ears.createBufferSource(), v = ears.createGain();
+  s.buffer = tape; s.playbackRate.value = 2 ** ((Math.random() * 2 - 1) * bend / 12); v.gain.value = loud * vol * crowd * (.85 + Math.random() * .3);
+  if (fit) { const r = takes[n][1] / fit; s.playbackRate.value = r * .6; s.playbackRate.setValueAtTime(r * .6, now); s.playbackRate.linearRampToValueAtTime(r * 1.4, now + fit); }
+  s.connect(v).connect(ears.destination); s.start(now, Math.max(0, takes[n][0] + shift), takes[n][1]);
+}
+function hush(on) { quiet = on; mem.set('quiet', on); $('sound').textContent = on ? 'Sound off' : 'Sound on'; if (on) ears?.suspend(); else wake(); }
+$('sound').onclick = () => hush(!quiet); if (quiet) hush(true);
+
 /* ---------- things that happen ---------- */
 function burst(x, y, n, cols, force) { if (calm.matches) n = Math.ceil(n / 3); for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = force * (.3 + Math.random()); bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 4 + Math.random() * 8, life: .35 + Math.random() * .3, col: cols[i % cols.length] }); } }
 const say = (str, x, y, size = 44, col = '#fff') => words.push({ str, x: Math.min(880, Math.max(120, x)), y: Math.max(110, y), size, col, life: .8, max: .8 });
 function happen(e) {
+  if (phase !== 'title') { // the game that plays itself behind the menu is silent
+    if (e.type === 'star' || e.type === 'dash') hear(e.type);
+    else if (e.type === 'pop') { hear('blood'); hear('copy'); }
+    else if (e.type === 'dead') { hear('me'); hear('rise', 1, '', RISE); }
+  }
   if (e.type === 'star') {
     bump = 1; burst(e.x, e.y, 14, ['#fff', YOU, INK], 420);
   } else if (e.type === 'pop') {
@@ -818,19 +857,29 @@ function happen(e) {
     burst(e.x, e.y, 14, ['#fff'], 420); shake = Math.max(shake, 7);
     if (phase === 'play') { lastDash = run.t; mem.set('dashed', ++dashed); }
   }
-  else if (e.type === 'dead') { buzz(70); shake = 26; burst(e.x, e.y, 30, [YOU, INK, '#fff'], 700); }
+  else if (e.type === 'dead') { if (phase === 'title') { burstYet = false; shake = 26; burst(e.x, e.y, 30, [YOU, INK, '#fff'], 700); } else { buzz(30); shake = 9; } }
   if (phase === 'title') return;
   if (top && !beaten && run.score > top[0].score) { beaten = true; say('new record!', 500, 420, 90, YOU); }
   if (mode === 'dare' && !beaten && run.score > target.score) { beaten = true; say(`beat ${target.score}!`, 500, 420, 90, YOU); }
 }
-const spot = {};
+const RISE = .75; // how long it all holds still between the touch and the burst
+function boom() {
+  const { x, y } = run.p; burstYet = true; buzz(90); shake = 30; hear('blood', 1.9);
+  spill(splat(x, y, 0, 0, { boom: true, color: mine() }), x, y, 0, 0); burst(x, y, 26, [mine(), mine(), '#fff'], 900);
+  if (wear.you) loose.push({ id: wear.you, x, y: y - 40, vx: (Math.random() - .5) * 700, vy: -620, turn: 0, spin: (Math.random() < .5 ? -1 : 1) * 9, life: 1.1 });
+}
+const spot = {}; let lastFoot = 0, walkFrom = 0, walkedAt = -9;
 function dashes() { // afterimages for you and for every copy, and a puff where a copy takes off
   if (run.dead) return;
   const p = run.p;
+  if (Math.hypot(p.vx, p.vy) > 40) { // a tap every time a foot comes down (see `step` where you are drawn), the first one as soon as you go
+    if (clock - walkedAt > .15) { walkFrom = clock; lastFoot = -1; } walkedAt = clock;
+    const foot = Math.floor((clock - walkFrom) * 17 / Math.PI); if (foot !== lastFoot && phase === 'play' && p.dash <= 0) hear('step'); lastFoot = foot;
+  }
   if (p.safe > 0) after.push({ x: p.x, y: p.y, dir: Math.atan2(p.fy, p.fx), life: .24, you: true });
   for (const c of run.copies) {
     const o = copyAt(c, run.t, spot);
-    if (o.dash) { after.push({ x: o.x, y: o.y, dir: Math.atan2(o.dy, o.dx), life: .24 }); if (!c.dashing) burst(o.x, o.y, 9, ['#fff', INK], 330); }
+    if (o.dash) { after.push({ x: o.x, y: o.y, dir: Math.atan2(o.dy, o.dx), life: .24 }); if (!c.dashing) { burst(o.x, o.y, 9, ['#fff', INK], 330); if (phase === 'play') hear('dash', .42 - .3 * Math.min(1, Math.hypot(o.x - p.x, o.y - p.y) / 600), 'copy'); } } // the closer, the louder
     c.dashing = o.dash;
   }
 }
@@ -852,7 +901,9 @@ function advance(dt) {
   bits = bits.filter(b => b.life > 0);
   lean(dt);
   drops = drops.filter(d => {
+    if (d.done) return true;
     const more = bleed(d, calm.matches ? 2 : dt); if (!more || (d.wait -= dt) <= 0) { d.wait = d.bits.length ? .012 : .035; soak(d); } // smooth while it flies, calmer while it creeps
+    if (!more && d.color) return d.done = true; // your own stays the way it is, for the picture at the end
     if (!more) dry(d); return more;
   });
   for (const h of loose) { h.x += h.vx * dt; h.y += h.vy * dt; h.vx *= Math.exp(-dt * 3); h.vy *= Math.exp(-dt * 3); h.turn += h.spin * dt; h.spin *= Math.exp(-dt * 2); h.life -= dt; } loose = loose.filter(h => h.life > 0);
@@ -865,8 +916,11 @@ function advance(dt) {
     acc += dt;
     while (acc >= C.STEP && !run.dead) { acc -= C.STEP; prev.x = run.p.x; prev.y = run.p.y; { const i = tidy(bot ? bot(run) : read()); if (phase === 'play') note(log, i); step(run, i); } }
     react(); dashes();
-    if (run.dead) { acc = 0; prev.x = run.p.x; prev.y = run.p.y; if (phase === 'play') { phase = 'dying'; deadAt = clock; } }
-  } else if (phase === 'dying' && clock - deadAt > 1.05) finish();
+    if (run.dead) { acc = 0; prev.x = run.p.x; prev.y = run.p.y; if (phase === 'play') { phase = 'dying'; deadAt = clock; burstYet = false; } }
+  } else if (phase === 'dying') {
+    if (!burstYet && clock - deadAt >= RISE) boom();
+    if (clock - deadAt > RISE + 1.1) finish();
+  }
 }
 function draw() {
   const d = view.d, k = view.k * d, still = calm.matches;
@@ -878,7 +932,7 @@ function draw() {
     return;
   }
   if (phase === 'dying' && !still) {
-    const a = Math.min(1, (clock - deadAt) / .28), z = 1 + (1 - (1 - a) ** 3) * .9, x = (run.p.x + run.dead.x) / 2, y = (run.p.y + run.dead.y) / 2;
+    const a = Math.min(1, (clock - deadAt) / .28), out = Math.max(0, Math.min(1, (clock - deadAt - RISE) / .3)), z = 1 + (1 - (1 - a) ** 3) * .9 * (1 - .75 * (1 - (1 - out) ** 3)), x = (run.p.x + run.dead.x) / 2, y = (run.p.y + run.dead.y) / 2;
     g.translate(x, y); g.scale(z, z); g.translate(-x, -y);
   }
   world(phase === 'play' || phase === 'title' ? Math.min(1, acc / C.STEP) : 0);
@@ -906,7 +960,7 @@ function frame(now) {
 }
 try { document.fonts.load(`40px "Darumadrop One"`); } catch { /* the fallback font is fine */ }
 pour(); readDare(); layout(); menu(); requestAnimationFrame(frame); askTop(); document.fonts.ready.then(fitNames);
-window.game = { get run() { return run; }, get phase() { return phase; }, get view() { return view; }, get wear() { return wear; }, begin, advance, draw, askTop, fitNames, playWithBot(o) { bot = makeBot(o); } };
+window.game = { get ears() { return ears; }, get run() { return run; }, get phase() { return phase; }, get view() { return view; }, get wear() { return wear; }, begin, advance, draw, askTop, fitNames, playWithBot(o) { bot = makeBot(o); } };
 }
 </script>
 </body>

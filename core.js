@@ -3,7 +3,7 @@
 // Math.sqrt in there (exp, sin, cos and hypot differ in the last digit). Change a rule? Raise RULES and deploy the server again.
 (function (root) {
   const C = {
-    RULES: 1,
+    RULES: 2,
     SIZE: 1000,        // the sheet is SIZE x SIZE on every screen, so scores compare fairly
     WALL: 45,          // how close to the edge you can walk
     STEP: 1 / 120,     // fixed time step
@@ -23,7 +23,10 @@
     HIT: 41,           // distance between centres that counts as a touch
     NEAR: 64,          // closer than this without touching is a close call
     GRAB: 58,          // distance that picks up the star
-    LIFE_MAX: 8, LIFE_MIN: 4.5,
+    LIFE_MAX: 8, LIFE_MIN: 4.5, // seconds a star waits: a little less with every star
+    RUSH_SCORE: 50,    // the higher your score (full from here on) and the emptier the paper, the shorter it waits:
+    RUSH_COPIES: 5,    // with this many copies around there is no rush at all
+    RUSH_SPARE: 1.3,   // at the very worst you have the time to walk there and this much more
   };
 
   const dist = (x, y) => Math.sqrt(x * x + y * y);
@@ -60,8 +63,14 @@
       y = 100 + s.rand() * (C.SIZE - 200);
     } while (dist(x - s.from.x, y - s.from.y) < 300 && ++tries < 60);
     s.from = { x, y };
-    const life = s.stars === 0 ? Infinity : Math.max(C.LIFE_MIN, C.LIFE_MAX - s.stars * 0.1);
+    const life = s.stars === 0 ? Infinity : rush(s, x, y, Math.max(C.LIFE_MIN, C.LIFE_MAX - s.stars * 0.1));
     s.star = { x, y, born: s.t, life };
+  }
+
+  // Killing everybody first and only then taking the star was the safest way to play. Now the star hurries you when there is nobody left.
+  function rush(s, x, y, life) {
+    const least = Math.min(life, dist(x - s.p.x, y - s.p.y) / C.SPEED + C.RUSH_SPARE);
+    return life - (life - least) * Math.min(1, s.score / C.RUSH_SCORE) * Math.max(0, 1 - s.copies.length / C.RUSH_COPIES);
   }
 
   function makeCopy(s) {

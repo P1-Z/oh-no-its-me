@@ -158,16 +158,17 @@ const drip = (m, x, y, r, a, long, n = 0) => stamp(m, shapes.drop[n % 5], x, y, 
 const clump = (m, s, x, y, r, a, long) => stamp(m, shapes.clump[s.i], x, y, r * 2, a, long, s.turn, s.flip);
 
 // everything that comes out of one copy: a pool that spreads, pieces that fly, streams that creep
-function splat(x, y, dx, dy, rand = Math.random) {
+// boom: to all sides, and more of it. color: instead of the gray of the copies.
+function splat(x, y, dx, dy, { boom = false, color = '' } = {}, rand = Math.random) {
   if (!shapes) pour();
-  const a = Math.atan2(dy, dx), side = () => rand() + rand() - 1, bits = [], runs = [];
+  const a = Math.atan2(dy, dx), side = () => rand() + rand() - 1, to = wide => boom ? rand() * 7 : side() * wide, lots = boom ? 1.7 : 1, bits = [], runs = [];
   const add = (turn, v, r) => { const q = a + turn; bits.push({ x: x + side() * 12, y: y + side() * 12, ux: Math.cos(q), uy: Math.sin(q), a: q, v, v0: v, r, wet: 0, n: Math.floor(rand() * 5), beat: rand() * 7, shape: r > 9 ? pick(rand) : null }); };
-  for (let i = 0; i < 11; i++) { const v = 300 + rand() * 1500; add(side() * .55, v, 31 - v / 1800 * 17 + rand() * 7); } // lumps
-  for (let i = 0; i < 16; i++) add(side() * .75, 500 + rand() * 1900, 4 + rand() * 4.5);                                    // drops
-  for (let i = 0; i < 34; i++) add(side() * .95, 400 + rand() ** 1.5 * 2300, 1.8 + rand() ** 2 * 3.2);                         // small drops
+  for (let i = 0; i < 11 * lots; i++) { const v = 300 + rand() * 1500; add(to(.55), v, 31 - v / 1800 * 17 + rand() * 7); } // lumps
+  for (let i = 0; i < 16 * lots; i++) add(to(.75), 500 + rand() * 1900, 4 + rand() * 4.5);                                    // drops
+  for (let i = 0; i < 34 * lots; i++) add(to(.95), 400 + rand() ** 1.5 * 2300, 1.8 + rand() ** 2 * 3.2);                         // small drops
   for (let i = 0; i < 6; i++) add(rand() * 7, 150 + rand() * 350, 4 + rand() * 5);                                           // the bit that goes everywhere
-  for (let i = 0; i < 7; i++) { const q = a + side() * .9, d = 26 + rand() * 70; runs.push({ x: x + Math.cos(q) * d, y: y + Math.sin(q) * d, a: q, v: 90 + rand() * 190, r: 4 + rand() * 4.5, wait: .1 + rand() * .3, step: 0, n: i }); }
-  return { bits, runs, grow: [], wet: [], t: 0, pool: { age: 0, x: x + dx * 14, y: y + dy * 14 + 12, a, r: 42 + rand() * 8, shape: pick(rand) } };
+  for (let i = 0; i < 7 * lots; i++) { const q = a + to(.9), d = 26 + rand() * 70; runs.push({ x: x + Math.cos(q) * d, y: y + Math.sin(q) * d, a: q, v: 90 + rand() * 190, r: 4 + rand() * 4.5, wait: .1 + rand() * .3, step: 0, n: i }); }
+  return { bits, runs, color, grow: [], wet: [], t: 0, pool: { age: 0, x: x + dx * 14, y: y + dy * 14 + 12, a, r: (boom ? 62 : 42) + rand() * 8, shape: pick(rand) } };
 }
 // Moves it all by dt. What lands goes on the splat's lists until the game puts it on its mask; false once nothing moves any more.
 function bleed(s, dt, rand = Math.random) {
@@ -209,7 +210,8 @@ function shine(to, mask, s) {
   put(all, mask.canvas); all.setTransform(at);
   for (const b of s.bits) b.shape ? clump(all, b.shape, b.x, b.y, b.r * .8, b.a, 1 + b.v0 / 2600 + b.v / 700) : drip(all, b.x, b.y, b.r, b.a, 1.2 + b.v / 260, b.n);
   put(lit, all.canvas, 3.4, 4.2); put(lit, all.canvas, 5.6, 7, 'destination-out'); tint(lit, SHINE);
-  put(to, all.canvas); tint(to, DARK); put(to, all.canvas, -1.3, -1.9, 'source-atop'); to.globalAlpha = wet; put(to, lit.canvas, 0, 0, 'source-atop'); to.globalAlpha = 1; to.globalCompositeOperation = 'source-over';
+  if (s.color) { all.setTransform(1, 0, 0, 1, 0, 0); tint(all, s.color); }
+  put(to, all.canvas); tint(to, DARK); if (s.color) { tint(to, s.color); tint(to, 'rgba(0,0,0,.3)'); } put(to, all.canvas, -1.3, -1.9, 'source-atop'); to.globalAlpha = wet; put(to, lit.canvas, 0, 0, 'source-atop'); to.globalAlpha = 1; to.globalCompositeOperation = 'source-over';
 }
 
 root.Looks = { pour, stick, ball, INK, YOU, COPY, BLOOD, BODY, HATS, COLORS, PRIZES, look, guy, hat, SEE, splat, bleed, stain, shine };
