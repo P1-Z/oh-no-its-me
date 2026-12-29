@@ -98,12 +98,12 @@ function meadow(c, v) {
 }
 
 /* ---------- all of them ---------- */
-// tones: [paper, desk], a new pair every 10 points. copy: how a smashed copy bursts, a small version of your own death (SMALL in deaths.js). bells: you hear sleigh bells when somebody bursts
+// tones: [paper, desk], a new pair every 10 points. copy: how a smashed copy bursts, a small version of your own death (SMALL in deaths.js). sound: what you hear on top when somebody bursts, 'bells' or 'firework'
 const THEMES = {
-  newyear: { tones: [['#8E86E6', '#6C62C0'], ['#E88FB8', '#B4567F'], ['#63B6C6', '#3A8798'], ['#EFA468', '#BE7440'], ['#A3AAD0', '#6A73A3']], back: sparkler, copy: 'cork', bells: true },
+  newyear: { tones: [['#8E86E6', '#6C62C0'], ['#E88FB8', '#B4567F'], ['#63B6C6', '#3A8798'], ['#EFA468', '#BE7440'], ['#A3AAD0', '#6A73A3']], back: sparkler, copy: 'cork', sound: 'firework' },
   hanukkah: { tones: [['#7FB4F5', '#4A7FCD'], ['#A9A0EE', '#726BC4'], ['#86CDE0', '#4294B0'], ['#C6B0EA', '#8C70BD'], ['#9DBCE8', '#6187C0']], back: candles, copy: 'donut' },
-  christmas: { tones: [['#F0938A', '#4C9C66'], ['#8CCBEF', '#46917F'], ['#8FD09F', '#4289BC'], ['#E9A5A0', '#4C9C66'], ['#B9A6E6', '#46917F']], back: tree, copy: 'snow', bells: true },
-  july4: { tones: [['#7DB4F2', '#CF5049'], ['#F29A93', '#4474C4'], ['#A9C3E8', '#C24C45'], ['#F0A6A0', '#4E86D6'], ['#86A9EE', '#D0605A']], back: flag, copy: 'paper' },
+  christmas: { tones: [['#F0938A', '#4C9C66'], ['#8CCBEF', '#46917F'], ['#8FD09F', '#4289BC'], ['#E9A5A0', '#4C9C66'], ['#B9A6E6', '#46917F']], back: tree, copy: 'snow', sound: 'bells' },
+  july4: { tones: [['#7DB4F2', '#CF5049'], ['#F29A93', '#4474C4'], ['#A9C3E8', '#C24C45'], ['#F0A6A0', '#4E86D6'], ['#86A9EE', '#D0605A']], back: flag, copy: 'paper', sound: 'firework' },
   oktoberfest: { tones: [['#79B8F0', '#EBA52B'], ['#F0A58A', '#E0961F'], ['#8CCB8B', '#EBA52B'], ['#B7A3E6', '#E0961F'], ['#8FCFDD', '#D98A22']], back: brew, copy: 'beer' },
   halloween: { tones: [['#F2954D', '#7C62B8'], ['#AE92E6', '#D4742F'], ['#E98A8A', '#7C62B8'], ['#8FB0E0', '#D4742F'], ['#F2B07C', '#5F6FB0']], back: bats, copy: 'ghost' },
   easter: { tones: [['#F9B3CF', '#7CC487'], ['#9ADB9C', '#6FB7D9'], ['#B5D3F7', '#8CC47C'], ['#D3BDF3', '#6FBFB0'], ['#F8C3A0', '#7CC487']], back: meadow, copy: 'egg' },

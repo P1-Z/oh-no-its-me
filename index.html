@@ -1078,7 +1078,7 @@ $('save').onclick = save;
 
 /* ---------- sound ---------- */
 // Every kind has a few takes in sounds.js. Never the same take twice in a row (a footstep not until 6 others were heard), and always a little higher, lower, louder or softer.
-const MIX = { star: [.5, 1], dash: [.3, 1.5], step: [.018, 2], rise: [.7, 0], blood: [.45, 2], copy: [1.15, 1.2], me: [.95, 1.2], fuse: [.1, .4], bang: [.3, 1.5], ice: [1.3, 2], skid: [.13, 1], crunch: [.022, 2], bells: [.42, 1.5], jingle: [.4, .5] }; // how loud, and how many semitones up or down at most
+const MIX = { star: [.5, 1], dash: [.3, 1.5], step: [.018, 2], rise: [.7, 0], blood: [.45, 2], copy: [1.15, 1.2], me: [.95, 1.2], fuse: [.1, .4], bang: [.3, 1.5], ice: [1.3, 2], skid: [.13, 1], crunch: [.022, 2], bells: [.42, 1.5], jingle: [.4, .5], firework: [.42, 1.5] }; // how loud, and how many semitones up or down at most
 let ears = null, tape = null, shift = 0, quiet = mem.get('quiet', false); const lastTake = {}, lastTime = {};
 async function tune() { // gets everything ready while the menu is up: starting this on the first click froze the game for up to 80 ms
   const Ears = window.AudioContext || window.webkitAudioContext; if (quiet || tape || !Ears || !window.SOUNDS) return;
@@ -1130,7 +1130,7 @@ function happen(e) {
   if (phase !== 'title') { // the game that plays itself behind the menu is silent
     if (e.type === 'star' || e.type === 'dash') hear(e.type);
     if (e.type === 'blast') hear('bang');
-    else if (e.type === 'pop') { if (!e.blast) hear('blood'); if (run.mode === 'ice') hear('ice', 1, '', 0, 0, .06); hear('copy'); if (theme()?.bells) hear('bells'); }
+    else if (e.type === 'pop') { if (!e.blast) hear('blood'); if (run.mode === 'ice') hear('ice', 1, '', 0, 0, .06); hear('copy'); const own = theme()?.sound; if (own && !(e.blast && own === 'firework')) hear(own); }
     else if (e.type === 'dead') { hear('me'); hear('rise', 1, '', RISE); }
   }
   if (e.type === 'blast') { rings.push({ x: e.x, y: e.y, r: e.r, life: .55 }); explode(e.x, e.y, e.r); shake = 24; buzz(40);  }
@@ -1156,7 +1156,7 @@ function happen(e) {
 const LOOK = 1.9; // how long you can look at the burst before Game over
 const RISE = .75; // how long it all holds still between the touch and the burst
 function boom() {
-  const { x, y } = run.p; burstYet = true; buzz(90); shake = 30; hear('blood', 1.9); if (theme()?.bells) hear('jingle');
+  const { x, y } = run.p; burstYet = true; buzz(90); shake = 30; hear('blood', 1.9); const own = theme()?.sound; if (own) hear(own === 'bells' ? 'jingle' : own, own === 'bells' ? 1 : 1.9);
   const how = feast.death(run.mode), d = run.dead, from = Math.atan2(y - d.y, x - d.x), on = v => Math.min(925, Math.max(75, v)); let X = on(x), Y = on(y);
   for (let i = 0; i < 13 && Math.hypot(X - d.x, Y - d.y) < 78; i++) { const a = from + (i % 2 ? .5 : -.5) * Math.ceil(i / 2); X = on(d.x + Math.cos(a) * 84); Y = on(d.y + Math.sin(a) * 84); } // what is left of you: next to who did it, or he hides your face. Always on the paper
   const wet = how === 'egg' ? [['#FFFDF2'], ['#FFAE00', true]] : how ? Deaths.KINDS[how].liquid || [] : [[mine()]], mix = ['#E8302A', '#FFFFFF', '#2F6FE0'], hat = youHat();
