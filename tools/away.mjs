@@ -1,0 +1,9 @@
+// going to another tab and back must not lose anything on the paper: tools/drive.mjs tools/away.mjs
+export default async p => { console.log(await p.eval(`(async()=>{await document.fonts.ready;location.hash='try-bombs';await new Promise(r=>setTimeout(r,250));document.getElementById('today').click();document.getElementById('dayplay').click();
+  let hid=false;Object.defineProperty(document,'hidden',{get:()=>hid,configurable:true});const cv=document.getElementById('c'),wait=ms=>new Promise(r=>setTimeout(r,ms)),out=[],say=(ok,t)=>out.push((ok?'ok ':'WRONG ')+t);let bad=0;addEventListener('error',()=>bad++);
+  const boom=(x,y)=>{game.run.events.push({type:'blast',x,y,r:265})},flip=v=>{hid=v;document.dispatchEvent(new Event('visibilitychange'))};
+  const dark=()=>{const k=cv.width/innerWidth,d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=0;i<d.length;i+=16)if(d[i]<100&&d[i+1]<130&&d[i+2]<150)n++;return n};
+  const before=dark();boom(300,700);boom(700,700);await wait(3200);game.phase==='play'&&document.getElementById('hold').click();await wait(200);const a=dark(),size=cv.width;
+  flip(true);await wait(300);say(cv.width===1,'the picture is given back while away');flip(false);await wait(300);const b=dark();
+  say(cv.width===size,'and is there again after');say(a>before+300,'the blasts left a mark ('+before+' to '+a+')');say(Math.abs(b-a)<a*.03,'the marks are still there ('+a+', then '+b+')');
+  game.phase==='pause'&&document.getElementById('resume').click();boom(500,300);await wait(200);flip(true);await wait(200);flip(false);await wait(100);game.phase==='pause'&&document.getElementById('resume').click();boom(500,500);await wait(3000);const c=dark();say(c>b*1.05||game.phase!=='play','and new ones still land ('+c+', '+game.phase+')');say(!bad,'no errors ('+bad+')');return out.join('\\n')})()`)); await p.shot?.('away') }

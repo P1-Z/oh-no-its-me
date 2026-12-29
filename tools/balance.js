@@ -1,6 +1,6 @@
 // node tools/balance.js            : every skill level at once, each in its own process, plus the rule checks
 // node tools/balance.js decent 200 : one skill level, 200 runs
-const { C, rng, newRun, step, copyAt, makeBot, assist, tidy, note, replay } = require('../core.js');
+const { C, rng, newRun, step, copyAt, makeBot, assist, tidy, note, replay, MODES, daily, nextDay } = require('../core.js');
 const assert = require('assert');
 for (const k in C) if (process.env[k]) C[k] = +process.env[k]; // try another number: RUSH_SCORE=1e9 node tools/balance.js
 const kinds = {
@@ -11,6 +11,9 @@ const kinds = {
   'clears first':{ react: 0.16, look: 0.54, miss: 0.06, runs: 100, cheat: 1 }, // the cheap way: kill everybody, then take the star
   'only kills':  { react: 0.16, look: 0.54, miss: 0.06, runs: 100, cheat: 2 }, // never takes a star, waits for the copies that late stars make
 };
+for (const m of MODES) for (const who of ['casual', 'decent']) kinds[m + ' ' + who] = { ...kinds[who], mode: m, runs: 100 };
+for (const c of [1, 2]) kinds['bombs cheat ' + c] = { ...kinds.decent, mode: 'bombs', runs: 60, cheat: c };
+delete kinds['dark casual']; delete kinds['dark decent']; // a bot sees in the dark, so that one says nothing
 // The normal bot, but it thinks the star is where the cheat wants to go.
 function cheater(k, r) {
   const bot = makeBot({ ...k, rand: r }), o = {}, go = { x: 0, y: 0, dash: false };
@@ -25,9 +28,9 @@ function cheater(k, r) {
 const MAX = 180; // seconds of play before a run is called endless
 
 function measure(name, N) {
-  const k = kinds[name], sc = [], tm = []; let around = 0, steps = 0, late = 0, endless = 0, early = 0;
+  const k = kinds[name], sc = [], tm = []; let bombed = 0, around = 0, steps = 0, late = 0, endless = 0, early = 0;
   for (let i = 0; i < N; i++) {
-    const r = rng(i * 77 + 5), s = newRun(i + 1), bot = k.cheat ? cheater(k, r) : makeBot({ ...k, rand: r });
+    const r = rng(i * 77 + 5), s = newRun(i + 1, k.mode), bot = k.cheat ? cheater(k, r) : makeBot({ ...k, rand: r });
     while (!s.dead && s.t < MAX) {
       step(s, bot(s)); if (s.score >= 20) { around += s.copies.length; steps++; }
       assert(Number.isFinite(s.p.x + s.p.y) && s.p.x >= C.WALL && s.p.x <= C.SIZE - C.WALL);
@@ -36,11 +39,11 @@ function measure(name, N) {
     late += s.events.filter(e => e.type === 'late').length;
     if (!s.dead) endless++;
     if (s.score <= 2) early++;
-    sc.push(s.score); tm.push(s.t);
+    if (s.dead && s.dead.bomb) bombed++; sc.push(s.score); tm.push(s.t);
   }
   sc.sort((a, b) => a - b); tm.sort((a, b) => a - b);
   const q = (a, f) => a[Math.floor(f * (a.length - 1))];
-  console.log(name.padEnd(12), `${N} runs | score 10/50/90/max`, q(sc, .1), q(sc, .5), q(sc, .9), q(sc, 1), '| seconds 50/90', q(tm, .5).toFixed(0), q(tm, .9).toFixed(0), '| dead by 2:', early, '| late/run', (late / N).toFixed(2), '| endless:', endless, '| copies around after 20:', (around / Math.max(1, steps)).toFixed(1));
+  console.log(name.padEnd(12), `${N} runs | score 10/50/90/max`, q(sc, .1), q(sc, .5), q(sc, .9), q(sc, 1), '| seconds 50/90', q(tm, .5).toFixed(0), q(tm, .9).toFixed(0), '| dead by 2:', early, '| late/run', (late / N).toFixed(2), '| endless:', endless, '| copies around after 20:', (around / Math.max(1, steps)).toFixed(1), k.mode === 'bombs' ? '| died by bomb: ' + bombed : '');
 }
 
 function rules() {
@@ -90,6 +93,18 @@ function rules() {
       return [Math.acos(Math.min(1, (b.x * x + b.y * y) / Math.hypot(b.x, b.y))) * 180 / Math.PI, s.pops]; };
     for (const side of [1, -1]) { let [d, n] = turn(5 * side, 200); assert(d < .5 && n === 1); [d, n] = turn(35 * side, 200); assert(d > 5 && d < C.ASSIST + 1 && n === 1); [d, n] = turn(80 * side, 200); assert(d < .5 && n === 0); [d, n] = turn(25 * side, 600); assert(d < .5 && n === 0); } }
   assert(replay(1, [250, 100, 1], 1e6) === null && replay(1, [100, 100, 127], 50) === null && replay(1, [100, 100, 130], 1e6) === null);
+  // the day changes at 5:00 in Israel, also when the clock there goes forward (27 March 2026) or back (25 October 2026)
+  { const at = (...a) => daily(Date.UTC(...a)).day, U = (...a) => Date.UTC(...a);
+    for (const [y, m, d, h] of [[2026, 11, 28, 3], [2026, 6, 1, 2], [2026, 2, 27, 2], [2026, 9, 25, 3]]) { // h: the UTC hour that is 5:00 there
+      assert.strictEqual(at(y, m, d, h, 0, 1), at(y, m, d, h - 1, 59, 59) + 1); const n = nextDay(U(y, m, d, h - 1, 30)); assert(Math.abs(n - U(y, m, d, h)) < 2000, new Date(n).toISOString()); }
+    const got = new Set(); for (let i = 0; i < 3; i++) got.add(daily(U(2026, 11, 28 + i, 12)).mode); assert(got.size === 3); }
+  // a bomb: a point, then it takes you when you stay, not when you are far away, and it takes every copy it reaches
+  { const go = (away, n) => { const s = newRun(9, 'bombs'); s.p.x = s.star.x; s.p.y = s.star.y; const x = s.star.x, y = s.star.y; step(s, { x: 0, y: 0 }); assert(s.score === 1 && s.bombs.length === 1); s.copies = [];
+      for (let k = 0; k < n; k++) s.copies.push({ n: 1, path: [x + 60 * k, y, 0, x + 60 * k, y, 0], len: 1, born: s.t + .2, walked: 0, nearT: -9 }); if (away) { s.p.x = x > 500 ? 60 : 940; s.p.y = y > 500 ? 60 : 940; }
+      for (let i = 0; i < 200 && !s.dead; i++) step(s, { x: 0, y: 0 }); return s; };
+    assert(go(false, 0).dead.bomb); const s = go(true, 3); assert(!s.dead && s.score === 4 && s.pops === 3 && !s.bombs.length); }
+  for (const m of MODES) for (let k = 0; k < 6; k++) { const s = newRun(k + 40, m), b = makeBot({ react: .2, look: .4, miss: .1, rand: rng(k) }), log = []; while (!s.dead && s.t < 60) { const i = tidy(b(s)); note(log, i); step(s, i); }
+    const q = replay(k + 40, Uint8Array.from(log), 1e6, m); assert.deepStrictEqual([q.score, q.t, q.p.x, q.p.y], [s.score, s.t, s.p.x, s.p.y]); }
   console.log('rules ok');
 }
 

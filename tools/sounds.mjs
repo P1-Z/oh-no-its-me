@@ -9,16 +9,23 @@ const FFMPEG = process.env.FFMPEG ?? (process.platform === 'win32' ? 'C:\\Progra
 
 // quiet: below this (dB) is silence. gap: this much silence (s) splits two takes. eq: [kind, Hz, dB, width]. ring: how far (dB)
 // a whistle may stick out of the sound around it. most: takes are cut off after this long (s). here: the file is in tools/.
-// skip: takes to leave out (the first is 1). up: how many semitones higher every take that is left gets. A new recording of the same kind only needs a new file.
+// level: how loud every take gets, lower for thumps that would hit the ceiling before they are all equal.
+// slices: takes these pieces out of every take (where they start, in seconds, each `most` long). crumbs: mixes in the ends of the takes of that kind, without their first hit. squash: evens out loud and soft parts. skip: takes to leave out (the first is 1). up: how many semitones higher every take that is left gets. A new recording of the same kind only needs a new file.
 const KINDS = {
-  // real steps on stone by Fantozzi, CC0 (free for everything): opengameart.org/content/fantozzis-footsteps-grasssand-stone
-  step: { file: 'footsteps.wav', here: true, quiet: -50, gap: .1, most: .06, eq: [['high', 250], ['low', 2600]] }, // only the tap, not the scrape after it
+  // ten real steps by Kenney (kenney.nl), CC0 (free for everything): opengameart.org/content/50-rpg-sound-effects
+  step: { file: 'footsteps.wav', here: true, quiet: -55, gap: .12, most: .24, level: -26.5, eq: [['high', 80]] }, // almost untouched: cut down to short taps they sounded fake
   star: { file: 'Games, Video, Retro, 8 Bit, Coin Pick Up, Collect SND53222 1.wav', quiet: -62, gap: .03, eq: [['low', 14000]] },
   dash: { file: 'dashes.wav', quiet: -62, gap: .12, eq: [['high', 45]] },
   blood: { file: 'blood splat sfx.wav', quiet: -60, gap: .1, eq: [['high', 40], ['shelf', 7000, -3]] },
   rise: { file: 'blood splat sfx.wav', quiet: -60, gap: .1, eq: [['high', 60], ['low', 7000]], swell: true }, // the splats backwards, for right before you burst
   me: { file: 'death sounds_MC.wav', quiet: -50, gap: .1, eq: [['high', 130], ['bell', 3100, -5, .9], ['shelf', 5000, -3], ['low', 12000]], ring: 4 },
   copy: { file: 'death sounds_cough.wav', quiet: -46, gap: .07, eq: [['high', 90], ['bell', 2700, -2.5, 1]], ring: 10, skip: [4, 5], up: [2, 2, 2, 2, 5, 7] }, // hardly touched: with more cut off he called it muffled. 4 and 5 are too deep
+  // the daily twists
+  fuse: { file: 'Bow_Flintlock_Fuse_Projectile_Timer_02.wav', quiet: -65, gap: .3, most: 3.1, squash: .6, eq: [['high', 150], ['shelf', 7000, -3]] }, // as long as FUSE in core.js
+  bang: { file: 'bomb sounds.wav', quiet: -60, gap: .3, most: 1.8, eq: [['high', 55], ['bell', 2600, -4, .8], ['shelf', 4000, -8], ['low', 8000]] }, // softer on top: raw it was far too big for this game
+  ice: { file: 'Ice, Impact, Chunk, Small, Drop SND31397 4.wav', quiet: -55, gap: .2, eq: [['high', 80]] },
+  skid: { file: 'Glass, Friction, Drinking Glass, Rub, Squeak, Creak, Finger SND17044.wav', quiet: -55, gap: .15, eq: [['high', 110], ['low', 6500]], up: Array(9).fill(-4), crumbs: 'ice' }, // lower, and with ice crumbling under it: by itself it sounds like glass
+  crunch: { file: 'Ice, Impact, Chunk, Small, Drop SND31397 4.wav', quiet: -55, gap: .2, slices: [.08, .2, .32], most: .2, level: -24, eq: [['high', 120], ['low', 3000]] }, // under every step on ice: only what crumbles after the hit, a little muffled
 }
 
 function read(path) { // wav -> one channel
@@ -60,6 +67,13 @@ function snap(m, most = 9) { // recordings swell before they get loud, and in a 
   for (let j = 0; j < 144; j++) t[j] *= j / 144
   if (m.length > SR * most) for (let j = 0; j < out; j++) t[t.length - 1 - j] *= (j / out) ** 2
   return t
+}
+function squash(m, by) { // evens out what is loud and what is soft: 0 leaves it alone, 1 makes it all the same
+  let e = 0; const env = m.map(v => e = Math.max(Math.abs(v), e * .9994)); let f = env[0]; return m.map((v, i) => { f += (env[Math.min(m.length - 1, i + 240)] - f) * .004; return v * (Math.max(f, .004) / .1) ** -by })
+}
+function pieces(m, k) { // the ones with hardly anything in them are left out
+  const all = k.slices.map(s => m.slice(SR * s, SR * (s + k.most))).filter(p => p.length > SR * .1), top = Math.max(...all.map(loudness))
+  return all.filter(p => loudness(p) > top - 14).map(p => { const out = SR * .07; for (let j = 0; j < 144; j++) p[j] *= j / 144; for (let j = 0; j < out; j++) p[p.length - 1 - j] *= (j / out) ** 2; return p })
 }
 function swell(m) { // backwards, and growing evenly from nothing to full
   const b = m.slice().reverse(), n = b.length, env = new Float64Array(n); let e = 0
@@ -115,14 +129,18 @@ function loudness(m) { // the loudest tenth of a second, the way ears hear it
 const sharp = m => { const { N, p } = spectrum(m); let a = 0, all = 0; p.forEach((v, i) => { const f = i * SR / N; all += v; if (f > 2000 && f < 6000) a += v }); return 10 * Math.log10(a / all) }
 const peak = m => m.reduce((a, v) => Math.max(a, Math.abs(v)), 0)
 
-const LOUD = -21, GAP = SR * .06, all = [], cues = {}; let n = SR * .05
+const done = {}, LOUD = -21, GAP = SR * .06, all = [], cues = {}; let n = SR * .05
 for (const [name, k] of Object.entries(KINDS)) {
-  const pairs = chop(read(join(k.here ? 'tools' : from, k.file)), k).filter((_, i) => !k.skip?.includes(i + 1)).map((t, i) => {
-    let u = k.eq.reduce(filter, t); if (k.ring) u = unring(u, k.ring); u = k.swell ? swell(u) : snap(u, k.most); if (k.up) u = higher(u, k.up[i])
-    const lift = x => { const g = Math.min(10 ** ((LOUD - loudness(x)) / 20), .89 / peak(x)); return x.map(v => v * g) }
+  const pairs = chop(read(join(k.here ? 'tools' : from, k.file)), k).filter((_, i) => !k.skip?.includes(i + 1)).flatMap(t => k.slices ? pieces(t, k) : [t]).map((t, i) => {
+    let u = k.eq.reduce(filter, t); if (k.squash) u = squash(u, k.squash); if (k.ring) u = unring(u, k.ring); u = k.swell ? swell(u) : k.slices ? u : snap(u, k.most); if (k.up) u = higher(u, k.up[i])
+    if (k.crumbs) { // both equally loud
+      const from = done[k.crumbs], c = from[i % from.length].slice(SR * .07), a = 10 ** ((LOUD - loudness(u)) / 20), b = 10 ** ((LOUD - loudness(c)) / 20), was = u
+      u = new Float64Array(Math.max(u.length, c.length)).map((_, j) => (was[j] || 0) * a + (c[j] || 0) * b * Math.min(1, j / 480))
+    }
+    const lift = x => { const g = Math.min(10 ** (((k.level ?? LOUD) - loudness(x)) / 20), .89 / peak(x)); return x.map(v => v * g) }
     return [lift(t), lift(u)]
   })
-  cues[name] = pairs.map(([, u]) => { const c = [n / SR, u.length / SR]; all.push([n, u]); n += u.length + GAP; return c.map(v => +v.toFixed(4)) })
+  done[name] = pairs.map(q => q[1]); cues[name] = pairs.map(([, u]) => { const c = [n / SR, u.length / SR]; all.push([n, u]); n += u.length + GAP; return c.map(v => +v.toFixed(4)) })
   console.log(`${name}: ${pairs.length} takes`); if (k.ring) console.log('  share of sharp sound (2-6 kHz) before -> after, dB: ' + pairs.map(([t, u]) => sharp(t).toFixed(0) + ' -> ' + sharp(u).toFixed(0)).join(', '))
   console.log('  loudness ' + pairs.map(([, u]) => loudness(u).toFixed(1)).join(' ') + ' | peak ' + pairs.map(([, u]) => peak(u).toFixed(2)).join(' '))
   if (listen) for (const [i, what] of [[0, 'before'], [1, 'after']]) { const g = pairs.flatMap(q => [...q[i], ...new Float64Array(SR * .35)]); writeFileSync(join(listen, `${name} ${what}.wav`), wav(g)) }

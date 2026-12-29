@@ -77,8 +77,8 @@ body #dash.empty{background:linear-gradient(to top,rgba(255,255,255,.75) var(--f
 body #hold{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));width:48px;height:48px;min-height:0;padding:0;display:flex;gap:6px;align-items:center;justify-content:center}
 #hold i{width:6px;height:18px;border-radius:3px;background:#141414}
 body #dash[hidden],body #hold[hidden]{display:none}
-#help,#dress,#claim{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;touch-action:pan-y;background:linear-gradient(rgba(20,20,20,.5),rgba(20,20,20,.5)); /* as a picture, not a color: Safari paints its own bars in the color of what covers the screen, and kept it after closing */padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + var(--side)) calc(20px + env(safe-area-inset-bottom,0px))}
-#help[hidden],#dress[hidden],#claim[hidden]{display:none}
+#help,#dress,#daycard,#claim{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;touch-action:pan-y;background:linear-gradient(rgba(20,20,20,.5),rgba(20,20,20,.5)); /* as a picture, not a color: Safari paints its own bars in the color of what covers the screen, and kept it after closing */padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + var(--side)) calc(20px + env(safe-area-inset-bottom,0px))}
+#help[hidden],#dress[hidden],#daycard[hidden],#claim[hidden]{display:none}
 .card{width:min(100%,500px);background:#fff;border:3px solid #141414;border-radius:26px 32px 24px 34px/32px 25px 33px 24px;padding:22px 20px 24px;display:grid;gap:16px}
 .card h2{margin:0;text-align:center;font-size:30px}
 .card .steps{display:grid;gap:14px}
@@ -90,7 +90,7 @@ body #dash[hidden],body #hold[hidden]{display:none}
 @media (max-width:340px),(max-height:380px){#help .card{padding:10px 14px 12px;gap:8px}#help .card h2{font-size:22px}#help .card .steps{gap:8px}#help .card canvas{width:92px;height:70px}#help .card p{font-size:13.5px;line-height:1.2}#help .card b{font-size:16px}#help .card button{font-size:19px;padding:0 1em;min-height:44px}}
 @media (max-width:340px){#help .card .steps div{grid-template-columns:92px 1fr;gap:10px}}
 #over h1{font-size:calc(var(--u)*9)}.wide #over h1{font-size:min(calc(var(--c)*.2),84px)}.tall #over h1{font-size:min(9vw,42px)}
-/* the three best, for everybody */
+/* the five best, for everybody */
 #king{display:flex;align-items:center;justify-content:center;gap:5px;font-size:max(20px,calc(var(--u)*4.4));line-height:1}
 #king[hidden],#rest[hidden]{display:none}
 #kingname,#rest span{white-space:nowrap;flex:none}
@@ -98,6 +98,8 @@ body #dash[hidden],body #hold[hidden]{display:none}
 #rest{display:flex;justify-content:center;gap:4px 18px;font-size:max(15px,calc(var(--u)*3));line-height:1.1;margin-top:calc(var(--u)*-1)}
 .wide #rest{display:grid;font-size:clamp(15px,calc(var(--c)*.085),25px);margin-top:-6px}.wide #rest[hidden]{display:none}
 .tall #rest{font-size:15px;margin-top:-3px}
+#rest.two{display:grid;grid-template-columns:auto auto;gap:1px 14px}#rest.two[hidden]{display:none} /* long names: two next to each other instead of four */
+@media (max-height:480px){body:not(.wide) #title #king{font-size:21px}body:not(.wide) #title h1{font-size:38px;line-height:1}body:not(.wide) #title h1 br,body:not(.wide) #title #pitch,body:not(.wide) #title #how{display:none}body:not(.wide) #title .row{flex-wrap:nowrap}body:not(.wide) #title .row button{font-size:15px;padding-left:12px;padding-right:12px;white-space:nowrap}}
 #king canvas{width:38px;height:34px;margin-top:-8px}
 .wide #king{font-size:clamp(20px,calc(var(--c)*.135),42px)}.wide #king canvas{width:56px;height:50px;margin-top:-12px}
 .tall #king{font-size:22px}
@@ -110,6 +112,14 @@ body .card.crowned{width:min(100%,400px)}
 #claimnote{min-height:1.3em}
 body .crowned #skip{font-size:16px;min-width:0;min-height:44px;border:0;box-shadow:none;background:none;text-decoration:underline;text-underline-offset:3px}
 @media (max-height:480px){.crowned{gap:6px;padding:10px 20px}.card.crowned>canvas{display:none}.card.crowned h2{font-size:23px}.crowned input{font-size:22px;padding:4px 10px 7px}}
+/* today */
+#today i,#today b{font-style:normal;font-weight:400}.tall #today i{display:none}.tall #today b{display:block}.tall .menu #today{line-height:1.12}
+body .card.today{width:min(100%,400px);text-align:center;gap:12px}
+.card.today canvas{width:100%;height:auto;aspect-ratio:600/260}
+.today .say{display:grid;gap:9px}.today .say p:empty{display:none}
+#daytop{line-height:1.25;overflow-wrap:anywhere}#daytop span{display:inline-block;margin:0 8px}
+body .today #dayback{font-size:16px;min-width:0;min-height:44px;border:0;box-shadow:none;background:none;text-decoration:underline;text-underline-offset:3px;margin:-8px 0 -12px}
+@media (max-height:520px) and (min-width:560px){body .card.today{width:min(100%,640px);grid-template-columns:1fr 1fr;align-items:center;gap:8px 20px}.today h2{grid-column:1/3}.today .main{grid-column:1}.today #dayback{grid-column:2;margin:0}}
 /* dress up */
 .outfit{gap:12px}
 .who{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -156,7 +166,7 @@ body .crowned #skip{font-size:16px;min-width:0;min-height:44px;border:0;box-shad
   </div>
   <div class="stack menu">
     <button class="main" id="play">Play</button>
-    <div class="row"><button id="today">Today's level</button><button id="howto">How to play</button><button id="outfit">Dress up</button></div>
+    <div class="row"><button id="today">Today<i>: </i><b id="twist"></b></button><button id="howto">How to play</button><button id="outfit">Dress up</button></div>
     <p class="small" id="how"></p>
   </div>
 </section>
@@ -194,6 +204,14 @@ body .crowned #skip{font-size:16px;min-width:0;min-height:44px;border:0;box-shad
   <button class="main" id="gotit">Got it</button>
 </div></section>
 
+<section id="daycard" role="dialog" aria-label="Today" hidden><div class="card today">
+  <h2 id="dayname"></h2>
+  <canvas id="daypic" width="600" height="260"></canvas>
+  <div class="say"><p id="dayhow"></p><p id="daytop"></p><p class="small" id="daynext"></p></div>
+  <button class="main" id="dayplay">Play</button>
+  <button id="dayback">Back</button>
+</div></section>
+
 <section id="claim" role="dialog" aria-label="New record" hidden><form class="card crowned" id="claimform">
   <canvas id="bigcrown" width="330" height="294"></canvas>
   <h2 id="claimhead"></h2>
@@ -213,13 +231,13 @@ body .crowned #skip{font-size:16px;min-width:0;min-height:44px;border:0;box-shad
   <button class="main" id="dressed">Done</button>
 </div></section>
 
-<script src="core.js?v=3"></script>
-<script src="looks.js?v=2"></script>
-<script src="sounds.js?v=2" async></script> <!-- raise v with every release, or browsers mix old and new files for some minutes -->
+<script src="core.js?v=5"></script>
+<script src="looks.js?v=5"></script>
+<script src="sounds.js?v=4" async></script> <!-- raise v with every release, or browsers mix old and new files for some minutes -->
 <script>
 {
-const { C, rng, newRun, step, copyAt, makeBot, assist, tidy, note } = Core;
-const { INK, YOU, COPY, HATS, COLORS, PRIZES, look, guy, hat, SEE, stick: stamped, ball, splat, bleed, stain, shine, pour } = Looks;
+const { C, rng, newRun, step, copyAt, makeBot, assist, tidy, note, MODES, daily, nextDay } = Core;
+const { burn, cloud, roll, cloudDone, mark, letGo, WIDE, LAST, INK, YOU, COPY, HATS, COLORS, PRIZES, look, guy, hat, SEE, stick: stamped, ball, splat, bleed, stain, shine, pour } = Looks;
 const $ = id => document.getElementById(id);
 const cv = $('c'), g = cv.getContext('2d', { alpha: false });
 const FONT = '"Darumadrop One","Chalkboard SE","Comic Sans MS",sans-serif';
@@ -240,8 +258,11 @@ let got = mem.get('got', best ? Math.min(4, 1 + Math.floor(best / 10)) : 0), pri
 const wear = Object.assign({ you: '', copy: '', color: '', copyColor: '' }, mem.get('wear', {})); // '' is bare-headed, or the color they were drawn in
 const have = id => location.hash === '#everything' || PRIZES.indexOf(id) < got; // open index.html#everything to try on all of it
 const mine = () => COLORS[wear.color] || YOU, theirs = () => COLORS[wear.copyColor] || COPY;
-const dayKey = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
-const dayBest = () => { const d = mem.get('day', null); return d && d.day === dayKey() ? d.score : 0; };
+// index.html#try-bombs, #try-dark and #try-ice show another day; those scores do not count anywhere
+const TWIST = { bombs: 'Bombs', dark: 'Lights out', ice: 'Ice' };
+const thisDay = () => { const t = /^#try-(\w+)$/.exec(location.hash); return t && Object.hasOwn(TWIST, t[1]) ? { day: -1 - MODES.indexOf(t[1]), mode: t[1], seed: 4242 } : daily(Date.now()); };
+let today = thisDay(); // the day being played
+const dayBest = () => { const d = mem.get('daily', null); return d && d.day === thisDay().day ? d.score : 0; };
 
 /* ---------- state ---------- */
 let phase = 'title';        // title, play, pause, dying, over
@@ -251,6 +272,7 @@ let target = null;          // the challenge being played right now
 let run, seen = 0, bot = null, demoWait = 0;
 let clock = 0, acc = 0, freeze = 0, shake = 0, bump = 0, deadAt = 0, burstYet = false, overAt = 0, denied = 0, readyAt = -9, wasReady = true;
 let stage = 0, wipe = null, bits = [], words = [], after = [];
+let rings = [], fires = []; // shockwaves and fireballs
 let drops = [], loose = []; // splatter that is still wet, hats without a head
 let prev = { x: 0, y: 0 }, wantDash = 0, beaten = false;
 const lines = new WeakMap(); // copy -> Path2D
@@ -267,10 +289,18 @@ const sheetOf = st => big.find(q => q.st === st) || big.find(q => q.st !== stage
 function clean(q, st) { q.st = st; if (q.used || q.c.canvas.width !== Math.ceil(SPAN * sharp())) blank(q.c, SPAN, -320, -320, sharp()); q.used = q.out = false; }
 function wipeUp() { for (const w of small) { w.by = null; if (w.c.canvas.width !== Math.ceil(WET * sharp())) for (const m of [w.c, w.mask]) blank(m, WET, 0, 0, sharp()); } clean(big[0], 0); clean(big[1], 1); }
 function spill(d, x, y, dx, dy) { // a new splat gets a small canvas around where it will fly
-  let w = small.find(q => !q.by); if (!w) { dry(drops[0]); drops.shift(); w = small.find(q => !q.by); }
+  let w = small.find(q => !q.by); if (!w) { if (!drops[0].done) { bleed(drops[0], 2); soak(drops[0]); } dry(drops[0]); drops.shift(); w = small.find(q => !q.by); }
   w.by = d; w.x = x + dx * 160 - WET / 2; w.y = y + dy * 160 - WET / 2; for (const m of [w.c, w.mask]) blank(m, WET, w.x, w.y, sharp());
   d.on = w; d.wait = 0; d.st = wipe ? wipe.to : Math.max(stage, Math.floor(run.score / 10)); // the kill that turns the page bleeds on the new one
    drops.push(d);
+}
+function scorch(x, y, r) { // a bomb burns the paper, for as long as this sheet lies there. Round, and still never the same twice
+  const st = wipe ? wipe.to : Math.max(stage, Math.floor(run.score / 10)), q = sheetOf(st), c = q.c, R = Math.random; if (q.st !== st) return;
+  const put = (img, x, y, h) => { c.save(); c.translate(x, y); c.rotate(R() * 7); c.scale(R() < .5 ? -1 : 1, 1); c.drawImage(img, -h, -h, h * 2, h * 2); c.restore(); };
+  put(mark('soot'), x, y, r * .95); put(burn(Math.floor(R() * 6)), x, y, r * (.66 + R() * .12)); // smoke stain, then the burnt middle
+  for (let i = 0; i < 34; i++) { const a = R() * 7, d = r * (.24 + .42 * R() ** 1.3), k = d / r; put(burn(Math.floor(R() * 6), true), x + Math.cos(a) * d, y + Math.sin(a) * d, r * (.17 - k * .17) * (.5 + R() * .8)); }
+  for (let i = 0; i < 60; i++) { const a = R() * 7, d = r * (.38 + .62 * R() ** 1.5), z = 1 + R() ** 4 * 5; ball(c, INK, x + Math.cos(a) * d, y + Math.sin(a) * d, z * (1 + R() * .6), z, a); }
+  if (x < r || y < r || x + r > 1000 || y + r > 1000) q.out = true; q.used = true;
 }
 function soak(d) { stain(d.on.mask, d); shine(d.on.c, d.on.mask, d); }
 function dry(d) { // onto the big one, in one go
@@ -292,7 +322,7 @@ function blood(st, inside) {
 
 function begin(seed, how) {
   if (how === 'dare' && dare) target = dare;
-  mode = how; run = newRun(seed); log = []; seen = 0; bot = null;
+  mode = how; run = newRun(seed, how === 'today' ? today.mode : how === 'dare' && target ? target.mode : ''); log = []; rings = []; fires = []; if (run.mode === 'bombs') { burn(0); mark('glow'); } seen = 0; bot = null;
   acc = freeze = shake = bump = 0; lastDash = -9; stage = 0; wipe = null; bits = []; words = []; after = []; wantDash = 0; beaten = false;
   prev.x = run.p.x; prev.y = run.p.y; drops = []; loose = []; wipeUp();
   aim.on = false; stick = null;
@@ -301,11 +331,12 @@ function begin(seed, how) {
 const fresh = () => (Math.random() * 0xffffffff) >>> 0;
 function again() {
   if (mode === 'free') begin(fresh(), 'free');
-  else begin(mode === 'today' ? daySeed() : target.seed, mode);
+  else if (mode === 'today') playDay();
+  else begin(target.seed, mode);
 }
-const daySeed = () => Math.imul(dayKey(), 2654435761) >>> 0;
+const playDay = () => { today = thisDay(); begin(today.seed, 'today'); };
 function demo() {
-  run = newRun(fresh()); seen = 0; bot = makeBot({ react: 0.09 }); stage = 0; wipe = null; bits = []; words = []; after = []; demoWait = 0;
+  rings = []; fires = []; run = newRun(fresh()); seen = 0; bot = makeBot({ react: 0.09 }); stage = 0; wipe = null; bits = []; words = []; after = []; demoWait = 0;
   acc = freeze = shake = bump = 0; prev.x = run.p.x; prev.y = run.p.y; drops = []; loose = []; wipeUp();
 }
 function menu() { phase = 'title'; mode = 'free'; demo(); panels(); }
@@ -317,12 +348,12 @@ function panels() {
   $('pause').hidden = phase !== 'pause';
   $('dash').hidden = !(touch && (phase === 'play' || phase === 'dying'));
   $('hold').hidden = !(touch && phase === 'play');
-  $('help').hidden = $('dress').hidden = $('claim').hidden = true;
+  $('help').hidden = $('dress').hidden = $('daycard').hidden = $('claim').hidden = true;
   fitNames();
   if (phase === 'title') {
     $('play').textContent = dare ? 'Beat ' + dare.score : 'Play';
-    $('pitch').innerHTML = dare ? `A friend got ${dare.score} on this level.<br>Every star makes a copy of you. Don't run into it.` : `Every star you grab makes a copy of you.<br>Don't run into it.`;
-    const d = dayBest();
+    $('pitch').innerHTML = dare ? `A friend got ${dare.score} on this ${dare.mode ? TWIST[dare.mode] + ' ' : ''}level.<br>Every star makes a copy of you. Don't run into it.` : `Every star you grab makes a copy of you.<br>Don't run into it.`;
+    $('twist').textContent = TWIST[thisDay().mode]; const d = dayBest();
     $('how').textContent = best ? `Best ${best}` + (d ? `  ·  Today ${d}` : '') : touch ? 'Slide your thumb to walk, tap Dash to dash' : 'Mouse or WASD to walk, click or Space to dash';
   }
   document.body.style.cursor = phase === 'play' && !touch ? 'crosshair' : '';
@@ -331,6 +362,7 @@ function panels() {
 
 /* ---------- the end of a run ---------- */
 function deathLine() {
+  if (run.dead.bomb) return 'Blown up by your own bomb';
   const n = run.dead.ago;
   return `Killed by yourself, from ${n} second${n === 1 ? '' : 's'} ago`;
 }
@@ -339,11 +371,11 @@ function finish() {
   const s = run.score; let extra = '';
   const old = mode === 'today' ? dayBest() : best;
   if (mode === 'dare') extra = s > target.score ? `You beat ${target.score}!` : s === target.score ? `Tied at ${s}. So close.` : `${target.score - s} short of ${target.score}`;
-  else if (s > old && old > 0) extra = mode === 'today' ? "Your best on today's level" : 'New best!';
+  else if (s > old && old > 0) extra = mode === 'today' ? 'Your best today!' : 'New best!';
   else if (old) extra = (mode === 'today' ? 'Best today ' : 'Best ') + old;
-  if (mode === 'today' && s > dayBest()) mem.set('day', { day: dayKey(), score: s });
+  if (mode === 'today' && s > dayBest()) mem.set('daily', { day: today.day, score: s });
   prize = null;
-  if (s > best) { best = s; mem.set('best', best); if (got < PRIZES.length) { prize = PRIZES[got++]; mem.set('got', got); } }
+  if (s > best && !run.mode) { best = s; mem.set('best', best); if (got < PRIZES.length) { prize = PRIZES[got++]; mem.set('got', got); } }
   $('prize').hidden = !prize;
   if (prize) { $('prizename').textContent = prize[0] === '#' ? 'New color: ' + prize.slice(1) : 'New hat: ' + HATS[prize][0]; badge($('prizepic'), prize); }
   $('points').textContent = s;
@@ -353,19 +385,21 @@ function finish() {
   $('note').textContent = '';
   $('save').hidden = framed;
   panels();
-  if (!top || place(s) < 3) reachTop(s);
+  if (counts() && s && (!list() || place(s) < C.LIST)) reachTop(s);
 }
 
-/* ---------- the three best, for everybody ---------- */
+/* ---------- the five best, for everybody ---------- */
 // The server plays the run again from the recorded moves, so it works out the score itself. It also decides which names are fine.
 const TOP_URL = 'https://oh-no-its-me.pages.dev';
-let top = null, log = [], claiming = null; // top: [{ name, score }], the best one first
-const place = s => top.filter(q => q.score >= s).length; // 0 is first place
+let top = null, dayTop = null, log = [], claiming = null; // top: [{ name, score }], the best one first. dayTop: { day, top }, only for today's twist
+const list = () => mode === 'today' ? dayTop && dayTop.day === today.day ? dayTop.top : null : top; // the list this run is for
+const counts = () => mode === 'today' ? today.day > 0 : !run.mode;
+const place = s => list().filter(q => q.score >= s).length; // 0 is first place
 function fitNames() { // long names get smaller letters, so they never run off the side or onto the paper
   if ($('title').hidden || $('king').hidden) return;
   const room = document.body.classList.contains('wide') ? view.x - 2 * Math.max(18, parseFloat(document.documentElement.style.getPropertyValue('--m'))) : innerWidth - 24;
   for (const e of [$('king'), $('rest')]) {
-    e.style.fontSize = ''; const kids = [...e.children].map(k => k.getBoundingClientRect()); if (!kids.length) continue;
+    e.style.fontSize = ''; e.classList.remove('two'); if (e.id === 'rest' && !document.body.classList.contains('wide') && e.scrollWidth > room) e.classList.add('two'); const kids = [...e.children].map(k => k.getBoundingClientRect()); if (!kids.length) continue;
     const need = Math.max(...kids.map(k => k.right)) - Math.min(...kids.map(k => k.left));
     if (need > room) { const fixed = e.id === 'king' ? kids[0].width + 8 : kids.length > 1 && kids[1].top === kids[0].top ? 18 : 0; e.style.fontSize = Math.floor(parseFloat(getComputedStyle(e).fontSize) * (room - fixed) / (need - fixed) * 10) / 10 + 'px'; }
   }
@@ -378,19 +412,19 @@ function crowned() {
 }
 async function askTop() {
   if (!TOP_URL) return;
-  try { const a = await fetch(TOP_URL + '/top', { signal: AbortSignal.timeout(8000) }); if (a.ok) { top = (await a.json()).top; crowned(); } } catch { /* no internet: the game works without it */ }
+  try { const a = await fetch(TOP_URL + '/top', { signal: AbortSignal.timeout(8000) }); if (a.ok) { const q = await a.json(); top = q.top; dayTop = q.day ?? null; crowned(); } } catch { /* no internet: the game works without it */ }
 }
-async function reachTop(score) { // still one of the three best? then ask for a name
-  const mine = { seed: run.seed, log, score }; await askTop();
-  if (!top || place(score) > 2 || phase !== 'over' || run.seed !== mine.seed) return;
+async function reachTop(score) { // still one of the best? then ask for a name
+  const mine = { seed: run.seed, log, score, day: mode === 'today' ? today.day : undefined }; await askTop();
+  const top = list(); if (!top || place(score) >= C.LIST || phase !== 'over' || run.seed !== mine.seed) return;
   claiming = mine; badge($('bigcrown'), 'crown');
   const at = place(score);
-  $('claimhead').textContent = at ? `${score} is number ${at + 1}!` : `${score} is the new record!`;
+  $('claimhead').textContent = at ? `${score} is number ${at + 1}${mine.day ? ' today' : ''}!` : mine.day ? `${score} is the best of today!` : `${score} is the new record!`;
   $('claimsay').textContent = `${top[at] ? `You beat ${top[at].name} (${top[at].score}). ` : ''}Everybody will see your name.`;
   $('claimnote').textContent = ''; $('myname').value = mem.get('name', ''); $('crownme').disabled = false;
   $('claim').hidden = false; if (!touch) $('myname').focus();
 }
-const NO = { taken: 'That name already has a higher score. Type another one.', letters: 'Use normal letters and numbers.', name: 'Not that name. Pick another one.', old: 'The game was updated. Refresh the page.', run: 'Something went wrong with this run.' };
+const NO = { taken: 'That name already has a higher score. Type another one.', letters: 'Use normal letters and numbers.', name: 'Not that name. Pick another one.', old: 'The game was updated. Refresh the page.', run: 'Something went wrong with this run.', used: 'This run is already on the list.', day: 'This level is over. A new one just started.', slow: 'Too many tries. Wait a few minutes.' };
 $('claimform').onsubmit = async e => {
   e.preventDefault(); const name = $('myname').value.trim(), said = t => { $('claimnote').textContent = t; };
   if (!name) { said('Type a name first.'); $('myname').focus(); return; }
@@ -398,12 +432,12 @@ $('claimform').onsubmit = async e => {
   let a = null;
   try {
     let raw = ''; for (let i = 0; i < claiming.log.length; i += 3000) raw += String.fromCharCode(...claiming.log.slice(i, i + 3000));
-    a = await (await fetch(TOP_URL + '/claim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ rules: C.RULES, name, seed: claiming.seed, log: btoa(raw) }), signal: AbortSignal.timeout(15000) })).json();
+    a = await (await fetch(TOP_URL + '/claim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ rules: C.RULES, name, day: claiming.day, seed: claiming.seed, log: btoa(raw) }), signal: AbortSignal.timeout(15000) })).json();
   } catch { /* said below */ }
   $('crownme').disabled = false;
   if (!a) return said('No connection. Try again.');
-  if (a.top) { top = a.top; crowned(); }
-  if (a.ok) { mem.set('name', name); $('claim').hidden = true; $('note').textContent = ["You're on top!", "You're number 2!", "You're number 3!"][a.place]; return; }
+  if (a.top) { if (claiming.day) dayTop = { day: claiming.day, top: a.top }; else top = a.top; crowned(); }
+  if (a.ok) { mem.set('name', name); $('claim').hidden = true; $('note').textContent = a.place ? `You're number ${a.place + 1}!` : "You're on top!"; return; }
   if (a.why === 'low') { $('claim').hidden = true; $('note').textContent = 'Too late, somebody just beat that score.'; return; }
   said(NO[a.why] || NO.run); $('myname').focus();
 };
@@ -411,13 +445,13 @@ $('skip').onclick = () => { $('claim').hidden = true; };
 
 /* ---------- challenge links: #beat-<score>-<seed> ---------- */
 function readDare() {
-  const m = /^#beat-(\d{1,4})-([0-9a-z]{1,7})$/.exec(location.hash);
+  const m = /^#beat-(\d{1,4})-([0-9a-z]{1,7})(?:-(bombs|dark|ice))?$/.exec(location.hash);
   const seed = m ? parseInt(m[2], 36) : NaN;
-  dare = m && seed <= 0xffffffff ? { score: +m[1], seed } : null;
+  dare = m && seed <= 0xffffffff ? { score: +m[1], seed, mode: m[3] || '' } : null;
 }
 async function challenge() {
-  const tag = `#beat-${run.score}-${run.seed.toString(36)}`;
-  let text = `I got ${run.score} in "Oh no, it's me" before I ran into myself. Same level, your turn.`;
+  const tag = `#beat-${run.score}-${run.seed.toString(36)}${run.mode && '-' + run.mode}`;
+  let text = `I got ${run.score} in "Oh no, it's me" ${run.mode ? `with ${TWIST[run.mode]} ` : ''}before I ${run.dead.bomb ? 'blew myself up' : 'ran into myself'}. Same level, your turn.`;
   let done = 'Copied. Paste it to a friend.';
   if (framed) { try { location.hash = tag; } catch { /* the frame said no */ } done = "Copied. Send it with this page's link."; }
   else if (online) text += ' ' + location.origin + location.pathname + tag;
@@ -433,7 +467,7 @@ async function challenge() {
   }
   $('note').textContent = done;
 }
-addEventListener('hashchange', () => { if (framed && phase === 'over') return; readDare(); if (phase === 'title') panels(); else if (phase === 'over' && dare) menu(); });
+addEventListener('hashchange', () => { if (framed && phase === 'over') return; readDare(); if (phase === 'title') $('twist').textContent = TWIST[thisDay().mode]; if (phase === 'title') panels(); else if (phase === 'over' && dare) menu(); });
 
 /* ---------- input ---------- */
 let touch = matchMedia('(pointer: coarse)').matches;
@@ -443,18 +477,20 @@ const MOVES = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1]
 const dashNow = () => { if (phase === 'play') wantDash = 0.12; };
 const buzz = ms => { if (touch && phase !== 'title' && navigator.vibrate) navigator.vibrate(ms); };
 
+const go = code => code === 'Space' || code === 'Enter';
 addEventListener('keydown', e => {
   if (!$('claim').hidden) { if (e.code === 'Escape') $('claim').hidden = true; return; } // typing a name
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (MOVES[e.code]) { keys.add(e.code); aim.on = false; e.preventDefault(); return; }
   if (e.repeat) return;
-  const card = [$('help'), $('dress')].find(q => !q.hidden);
+  if (!$('daycard').hidden && go(e.code) && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); return playDay(); }
+  const card = [$('help'), $('dress'), $('daycard')].find(q => !q.hidden);
   if (card) { if (e.code === 'Escape' || (e.code === 'Enter' || e.code === 'Space') && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); card.hidden = true; } return; }
-  const onButton = e.target instanceof HTMLButtonElement, go = e.code === 'Space' || e.code === 'Enter';
+  const onButton = e.target instanceof HTMLButtonElement;
   if (e.code === 'Escape' || e.code === 'KeyP') { if (phase === 'play') hold(); else if (phase === 'pause') resume(); return; }
   if (e.code === 'KeyM') return hush(!quiet);
   if (e.code === 'KeyR' && (phase === 'pause' || phase === 'over')) return again();
-  if (!go || onButton) return;
+  if (!go(e.code) || onButton) return;
   e.preventDefault();
   if (phase === 'play') dashNow();
   else if (phase === 'title') $('play').click();
@@ -491,7 +527,7 @@ function lift(e) {
 }
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('#help,#dress,#claim')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('#help,#dress,#daycard,#claim')) e.preventDefault(); }, { passive: false });
 document.addEventListener('gesturestart', e => e.preventDefault()); // no pinch zoom on iPhones
 
 const want = { x: 0, y: 0, dash: false };
@@ -511,10 +547,16 @@ function read() {
 function hold() { phase = 'pause'; keys.clear(); stick = null; panels(); }
 function resume() { phase = 'play'; keys.clear(); panels(); }
 addEventListener('blur', () => { if (phase === 'play') hold(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && phase === 'play') hold(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && phase === 'play') hold();
+  if (document.hidden) { // give the graphics memory back: only the blood on this sheet stays
+    letGo(); waysKey = ''; ways.canvas.width = 0; cv.width = cv.height = 1; for (const w of small) if (!w.by) w.c.canvas.width = w.mask.canvas.width = 0; for (const q of big) if (!q.used) q.c.canvas.width = 0;
+  } else { layout(); for (const q of big) if (!q.c.canvas.width) blank(q.c, SPAN, -320, -320, sharp()); draw(); }
+});
 
 $('play').onclick = () => dare ? begin(dare.seed, 'dare') : begin(fresh(), 'free');
-$('today').onclick = () => begin(daySeed(), 'today');
+$('today').onclick = openDay; $('dayplay').onclick = playDay; $('dayback').onclick = () => { $('daycard').hidden = true; };
+$('daycard').onclick = e => { if (e.target.id === 'daycard') $('daycard').hidden = true; };
 $('again').onclick = again; $('home').onclick = menu; $('quit').onclick = menu; $('resume').onclick = resume;
 $('dare').onclick = challenge; $('hold').onclick = () => { if (phase === 'play') hold(); }; $('restart').onclick = again;
 $('howto').onclick = help; $('gotit').onclick = () => { $('help').hidden = true; };
@@ -678,7 +720,9 @@ const TIPS = [
   () => 'Kills fill your dash bar faster',
 ];
 function tip(s) {
-  if (mode === 'dare' && dashed) return '';
+  if (s.mode && !s.made) return { bombs: 'Touch the bomb, then run!', dark: 'Follow the light', ice: 'Careful, it is slippery' }[s.mode];
+  if (s.mode === 'bombs' && s.made < 3 && s.bombs.length) return 'Get out of the circle!';
+  if ((mode === 'dare' || s.mode) && dashed) return '';
   if (dashed <= 3 && s.t - lastDash < 5) return s.t - lastDash < 2.5 ? 'Your copy will dash there too' : TIPS[3]();
   if (s.made < 2) return runs < 3 ? TIPS[s.made]() : '';
   return !dashed && s.charge >= 1 ? TIPS[2]() : '';
@@ -699,6 +743,7 @@ function world(alpha) {
     const hint = tip(s); if (hint) text(g, hint, 500, 868, 46, 'rgba(20,20,20,.72)');
   }
   g.lineCap = g.lineJoin = 'round';
+  if (s.mode === 'ice') stamped(g, 'ice', 0, 0, 1000, 1000, px() / 2, shineOn);
   drawWays(s);
   if (s.rec.length > 6) { g.fillStyle = 'rgba(255,255,255,.88)'; g.fill(swell(s.rec, s.rec.length / 3 - 1)); }
   // the walk being recorded right now
@@ -706,13 +751,8 @@ function world(alpha) {
   if (L > 0) {
     dots(flow(s.rec, L), px1, py1);
   }
-  // star with its timer ring
-  const st = s.star, left = st.life === Infinity ? 1 : Math.max(0, 1 - (t - st.born) / st.life), pop = Math.min(1, (t - st.born) / .18);
-  const jitter = left < .3 && !calm.matches ? Math.sin(clock * 50) * 3 : 0;
-  g.save(); g.translate(st.x + jitter, st.y); g.scale(pop * boost, pop * boost);
-  if (st.life !== Infinity) { g.strokeStyle = left < .3 ? INK : 'rgba(20,20,20,.55)'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 46, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); g.stroke(); }
-  { const z = 1 + Math.sin(clock * 5) * .06; g.rotate(Math.sin(clock * 2.2) * .18); g.scale(z, z); stamped(g, 'star' + look.frame, -40, -40, 80, 80, px() * boost * 1.25, c => { starShape(c, 0, 0, 33, 0); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 5; c.stroke(); }); }
-  g.restore();
+  burning(s, t); fireballs(); // under the star and everybody, so the smoke never hides what can kill you
+  prey(s, t); const st = s.star;
 
   for (const a of after) { g.globalAlpha = a.life / .24 * .6; ball(g, a.you ? mine() : theirs(), a.x, a.y - 10, 32, 17 * (.4 + a.life / .4), a.dir); }
   g.globalAlpha = 1;
@@ -729,12 +769,12 @@ function world(alpha) {
       const c = o.c, d = Math.hypot(px1 - o.x, py1 - o.y), killer = s.dead && s.dead.by === c;
       const born = t - c.born;
       if (Math.abs(o.dx) > Math.abs(o.dy) * .2 + .3) c.face = Math.sign(o.dx); // faces where it walks, eyes on you
-      guy(g, o.x, o.y, { copy: true, fill: theirs(), hat: wear.copy, face: c.face || 1, size: boost, fast: px() * boost, look: Math.atan2(py1 - o.y, px1 - o.x), moving: o.moving && !s.dead, step: t * 15 + c.n, dash: o.dash ? Math.atan2(o.dy, o.dx) : null,
+      guy(g, o.x, o.y, { copy: true, fill: theirs(), hat: wear.copy, face: c.face || 1, size: boost, fast: px() * boost, look: Math.atan2(py1 - o.y, px1 - o.x), moving: o.moving && !s.dead, step: c.stride ?? c.n, dash: o.dash ? Math.atan2(o.dy, o.dx) : null,
         mood: killer || d < 130 && o.solid ? 'grin' : '', alpha: o.solid ? 1 : .25 + .3 * Math.min(1, born / C.GHOST), flash: o.soon && !s.dead && Math.floor(clock * 20) % 2 === 0 });
     } else if (!(phase === 'dying' && burstYet)) {
       const v = Math.hypot(s.p.vx, s.p.vy), dead = !!s.dead, rise = phase === 'dying' ? Math.min(1, (clock - deadAt) / RISE) : 0, tense = calm.matches ? 0 : rise * rise; // about to burst: swells, shivers, blinks
       if (Math.abs(s.p.vx) > Math.abs(s.p.vy) * .2 + 30) s.p.face = Math.sign(s.p.vx);
-      guy(g, px1 + Math.sin(clock * 95) * tense * 5, py1 + Math.cos(clock * 81) * tense * 3, { fill: mine(), hat: wear.you, face: s.p.face || 1, size: boost * (1 + tense * .38), flash: tense > .2 && Math.floor(clock * 18) % 2 === 0, fast: px() * boost, look: v > 40 ? Math.atan2(s.p.vy, s.p.vx) : Math.atan2(st.y - py1, st.x - px1), moving: v > 40 && !dead, step: (clock - walkFrom) * 17, dash: s.p.dash > 0 && !dead ? Math.atan2(s.p.fy, s.p.fx) : null, mood: dead ? 'dead' : fear < 105 ? 'scared' : '' });
+      guy(g, px1 + Math.sin(clock * 95) * tense * 5, py1 + Math.cos(clock * 81) * tense * 3, { fill: mine(), hat: wear.you, face: s.p.face || 1, size: boost * (1 + tense * .38), flash: tense > .2 && Math.floor(clock * 18) % 2 === 0, fast: px() * boost, look: v > 40 ? Math.atan2(s.p.vy, s.p.vx) : Math.atan2(st.y - py1, st.x - px1), moving: v > 40 && !dead, step: stride, dash: s.p.dash > 0 && !dead ? Math.atan2(s.p.fy, s.p.fx) : null, mood: dead ? 'dead' : fear < 105 ? 'scared' : '' });
       // dash bar under your feet: full and yellow means ready
       if (!dead && !demoing) {
         const no = clock - denied < .3 ? Math.sin(clock * 60) * 5 : 0, full = s.charge >= 1, z = boost * (1 + .35 * Math.max(0, 1 - (clock - readyAt) / .25)), w = 58, h = 13;
@@ -746,6 +786,7 @@ function world(alpha) {
     }
   }
   for (const h of loose) { g.save(); g.globalAlpha = Math.min(1, h.life * 3); g.translate(h.x, h.y); g.rotate(h.turn); g.scale(1.25 * boost, 1.25 * boost); g.translate(0, 8); stamped(g, 'loose' + h.id, -32, -44, 64, 54, px() * boost * 1.6, c => hat(c, h.id)); g.restore(); }
+  if (s.mode === 'dark' && !(phase === 'dying' && burstYet)) { night(px1, py1, s); prey(s, t); }
   for (const b of bits) { g.globalAlpha = Math.min(1, b.life * 3); ball(g, b.col, b.x, b.y, b.r); }
   g.globalAlpha = 1;
   for (const w of words) {
@@ -783,7 +824,62 @@ function sticker(c, x, y, o) {
   b.globalCompositeOperation = 'source-in'; b.fillStyle = '#fff'; b.fillRect(0, 0, 480, 480); b.globalCompositeOperation = 'source-over'; b.drawImage(cut, 0, 0);
   c.drawImage(rim, x - 100, y - 290 / 2.4, 200, 200);
 }
+function bombShape(c, x, y, z = 1, lit = false, hot = false) { // round and black, with a fuse
+  c.save(); c.translate(x, y); c.scale(z, z); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK;
+  c.lineWidth = 9; c.beginPath(); c.moveTo(12, -22); c.quadraticCurveTo(17, -42, 31, -36); c.stroke(); c.strokeStyle = '#E9D9B0'; c.lineWidth = 4; c.stroke();
+  c.fillStyle = hot ? '#F4512C' : '#2B2B2B'; c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.ellipse(0, 3, 28 + boil[0] * .4, 27 + boil[1] * .4, 0, 0, 7); c.fill(); c.stroke();
+  c.save(); c.translate(11, -21); c.rotate(.45); c.beginPath(); c.roundRect(-9, -5, 18, 10, 3); c.fill(); c.stroke(); c.restore();
+  c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 5; c.beginPath(); c.arc(0, 3, 17, 3.5, 4.4); c.stroke();
+  if (lit) { starShape(c, 33, -37, 14, .3); c.fillStyle = YOU; c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke(); }
+  c.restore();
+}
+function glow(c, x, y, r) { const q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(255,240,170,.75)'); q.addColorStop(1, 'rgba(255,240,170,0)'); c.fillStyle = q; c.fillRect(x - r, y - r, r * 2, r * 2); }
+function shineOn(c) { // the paper is frozen: long glints and some scratches
+  c.lineCap = 'round'; const line = (x, y, l, w, a) => { c.strokeStyle = `rgba(255,255,255,${a})`; c.lineWidth = w; c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y - l); c.stroke(); };
+  for (const [x, y, l, w] of [[90, 330, 190, 34], [175, 345, 120, 15], [640, 890, 230, 34], [745, 900, 140, 15], [620, 330, 120, 24], [215, 800, 110, 24], [285, 805, 60, 11]]) line(x, y, l, w, .3);
+}
+const LIGHT = [240, 305]; let light = LIGHT[0]; // how far you see in the dark, standing still and at full speed
+function night(x, y, s) { // black, with a round hole that has a clean edge. The hole is one picture that only gets bigger and smaller
+  g.save(); paper(g, 0, 0, 1000); g.clip(); const r = light * 1.02, col = '#12121A'; g.fillStyle = col;
+  g.fillRect(-20, -20, 1040, y - r + 21); g.fillRect(-20, y + r - 1, 1040, 1040); g.fillRect(-20, y - r, x - r + 21, r * 2); g.fillRect(x + r - 1, y - r, 1040, r * 2);
+  g.translate(x, y); g.scale(light, light); stamped(g, 'hole', -1.02, -1.02, 2.04, 2.04, LIGHT[1] * px(), c => { c.fillStyle = col; c.beginPath(); c.rect(-1.1, -1.1, 2.2, 2.2); c.arc(0, 0, 1, 0, 7); c.fill('evenodd'); });
+  g.restore(); text(g, s.score, 500, 95, 90, 'rgba(255,255,255,.5)');
+}
+function prey(s, t) { // the star, or whatever is there today, with its timer ring
+  const st = s.star, left = st.life === Infinity ? 1 : Math.max(0, 1 - (t - st.born) / st.life), pop = Math.min(1, (t - st.born) / .18), dark = s.mode === 'dark';
+  const jitter = left < .3 && !calm.matches ? Math.sin(clock * 50) * 3 : 0;
+  g.save(); g.translate(st.x + jitter, st.y); g.scale(pop * boost, pop * boost);
+  if (dark) stamped(g, 'glow', -120, -120, 240, 240, .6, c => glow(c, 0, 0, 120));
+  if (st.life !== Infinity) { g.strokeStyle = dark ? '#fff' : left < .3 ? INK : 'rgba(20,20,20,.55)'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 46, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); g.stroke(); }
+  const z = 1 + Math.sin(clock * 5) * .06; g.rotate(Math.sin(clock * 2.2) * .18); g.scale(z, z);
+  if (s.mode === 'bombs') stamped(g, 'bomb' + look.frame, -40, -56, 96, 96, px() * boost * 1.25, c => bombShape(c, 0, 0));
+  else stamped(g, 'star' + look.frame, -40, -40, 80, 80, px() * boost * 1.25, c => { starShape(c, 0, 0, 33, 0); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 5; c.stroke(); });
+  g.restore();
+}
+function burning(s, t) { // bombs with the circle you have to get out of: it slowly fills up, and then it blows
+  for (const b of s.bombs) {
+    if (b.went) continue; const f = Math.min(1, Math.max(0, 1 - (b.at - t) / C.FUSE)), hot = f > .35 && Math.floor(clock * (4 + f * 14)) % 2 === 0, pop = Math.min(1, (t - b.born) / .16);
+    g.save(); g.translate(b.x, b.y); g.scale(pop, pop);
+    stamped(g, 'zone' + b.r, -b.r - 5, -b.r - 5, b.r * 2 + 10, b.r * 2 + 10, px(), c => { c.fillStyle = 'rgba(244,81,44,.17)'; c.strokeStyle = '#F4512C'; c.lineWidth = 6; c.beginPath(); c.arc(0, 0, b.r, 0, 7); c.fill(); c.stroke(); });
+    g.save(); g.scale(f * b.r, f * b.r); stamped(g, 'heat', -1.02, -1.02, 2.04, 2.04, 260, c => { c.fillStyle = 'rgba(244,81,44,.3)'; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); }); g.restore();
+    g.translate(calm.matches ? 0 : Math.sin(clock * 70) * 4 * f * f, 0); const z = boost * (1 + f * f * .4); g.scale(z, z);
+    stamped(g, 'lit' + hot + look.frame, -40, -60, 100, 100, px() * boost * 1.6, c => bombShape(c, 0, 0, 1, true, hot)); g.restore();
+  }
+  for (const q of rings) { const a = 1 - q.life / .55, r = Math.min(q.r, a * .55 * C.WAVE), v = Math.min(1, q.life / .3); g.strokeStyle = `rgba(20,20,20,${v})`; g.lineWidth = 17; g.beginPath(); g.arc(q.x, q.y, r, 0, 7); g.stroke(); g.strokeStyle = `rgba(255,255,255,${v})`; g.lineWidth = 9; g.stroke(); } // the wave: this far it kills
+}
+function explode(x, y, r) {
+  const R = Math.random; if (fires.length > 3) cloudDone(fires.shift().smoke);
+  fires.push({ x, y, r, t: 0, smoke: cloud(touch ? 96 : 128), sparks: Array.from({ length: 26 }, () => ({ a: R() * 7, v: r * (.5 + R() * .75), r: 1.3 + R() * 1.7, last: .25 + R() * .5 })) });
+}
+function fireballs() { // a flash, a ball of fire that cools down, and the smoke that is left of it
+  for (const f of fires) {
+    const glow = Math.max(0, 1 - f.t / .5); if (glow) { g.globalAlpha = glow ** 1.5 * .9; const r = f.r * (1.05 + f.t); g.drawImage(mark('glow'), f.x - r, f.y - r, r * 2, r * 2); g.globalAlpha = 1; }
+    const h = f.r * WIDE; g.drawImage(roll(f.smoke, f.t + .012, 1.3 / fires.length), f.x - h, f.y - h, h * 2, h * 2);
+    for (const p of f.sparks) { const k = f.t / p.last; if (k >= 1) continue; const d = p.v * (1 - Math.exp(-f.t * 6)), z = 1 - k; ball(g, k < .45 ? '#FFD98A' : '#FF8A2B', f.x + Math.cos(p.a) * d, f.y + Math.sin(p.a) * d + f.t * f.t * 40, p.r * (1 + z * z * 4), p.r * z + .4, p.a); }
+  }
+}
 function culprits(c) {
+  if (run.dead.bomb) { bombShape(c, run.dead.x, run.dead.y, 1.1, true, true); if (!drops.some(q => q.color)) sticker(c, run.p.x, run.p.y, { fill: mine(), hat: wear.you, look: 0, mood: 'dead' }); return; }
   const d = run.dead, x = run.p.x, y = run.p.y, side = d.x >= x ? 1 : -1;
   sticker(c, d.x + 12 * side, d.y, { copy: true, fill: theirs(), hat: wear.copy, face: -side, look: Math.atan2(y - d.y, x - d.x), mood: 'grin' });
   if (!drops.some(q => q.color)) sticker(c, x - 12 * side, y, { fill: mine(), hat: wear.you, face: side, look: side > 0 ? 0 : Math.PI, mood: 'dead' });
@@ -797,10 +893,33 @@ function help() {
   const dots = (c, ...p) => { c.strokeStyle = '#fff'; c.lineWidth = 6; c.setLineDash([1, 13]); c.beginPath(); c.moveTo(p[0], p[1]); c.quadraticCurveTo(p[2], p[3], p[4], p[5]); c.stroke(); c.setLineDash([]); };
   pic('pic1', STAGES[0][0], c => { dots(c, 12, 128, 20, 88, 66, 92); starShape(c, 150, 58, 32, .1); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = INK; c.lineWidth = 5; c.stroke(); guy(c, 80, 90, { fill: mine(), hat: wear.you, look: -.4, moving: true, step: 1 }); });
   pic('pic2', STAGES[1][0], c => { c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 6; c.beginPath(); c.moveTo(10, 40); c.quadraticCurveTo(60, 140, 192, 104); c.stroke(); guy(c, 62, 90, { copy: true, fill: theirs(), hat: wear.copy, look: 0, moving: true, step: 1, mood: 'grin' }); guy(c, 142, 70, { fill: mine(), hat: wear.you, look: 0, moving: true, step: 2, mood: 'scared' }); });
-  pic('pic3', STAGES[2][0], c => { c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 17; c.beginPath(); c.moveTo(18, 84); c.lineTo(110, 84); c.stroke(); const m = document.createElement('canvas'); m.width = 640; m.height = 300; const b = m.getContext('2d'), q = rng(7), one = splat(130, 150, 1, 0, q), n = document.createElement('canvas').getContext('2d'); bleed(one, 2, q); stain(b, one); one.pool.age = 0; shine(n, b, one); c.globalAlpha = SEE; c.drawImage(n.canvas, 76, 14, 269, 126); c.globalAlpha = 1; guy(c, 92, 84, { fill: mine(), hat: wear.you, look: 0, dash: 0 }); });
+  pic('pic3', STAGES[2][0], c => { c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 17; c.beginPath(); c.moveTo(18, 84); c.lineTo(110, 84); c.stroke(); const m = document.createElement('canvas'); m.width = 640; m.height = 300; const b = m.getContext('2d'), q = rng(7), one = splat(130, 150, 1, 0, {}, q), n = document.createElement('canvas').getContext('2d'); bleed(one, 2, q); stain(b, one); one.pool.age = 0; shine(n, b, one); c.globalAlpha = SEE; c.drawImage(n.canvas, 76, 14, 269, 126); c.globalAlpha = 1; guy(c, 92, 84, { fill: mine(), hat: wear.you, look: 0, dash: 0 }); });
   $('help').hidden = false;
 }
 
+const DAYHOW = {
+  bombs: 'Touch a bomb, then run! The blast takes every copy it hits, and each one is a point. It takes you too.',
+  dark: 'You only see what is close to you. The stars glow, your copies do not.',
+  ice: 'You keep sliding. Turn early, and do not trust the edges.',
+};
+function openDay() {
+  const d = thisDay(); $('dayname').textContent = 'Today: ' + TWIST[d.mode]; $('dayhow').textContent = DAYHOW[d.mode];
+  const c = $('daypic').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = STAGES[{ bombs: 3, dark: 4, ice: 0 }[d.mode]][0]; c.fillRect(0, 0, 600, 260); c.setTransform(2, 0, 0, 2, 0, 0); c.lineCap = c.lineJoin = 'round';
+  const me = { fill: mine(), hat: wear.you, moving: true, step: 1 }, him = { copy: true, fill: theirs(), hat: wear.copy, look: 0, moving: true, step: 2 };
+  if (d.mode === 'bombs') { c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(168, 70, 92, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 7; c.stroke(); bombShape(c, 168, 72, 1, true); guy(c, 106, 84, { ...him, mood: 'scared' }); guy(c, 232, 66, { ...him, look: Math.PI, face: -1 }); guy(c, 38, 84, { ...me, look: Math.PI, face: -1, mood: 'scared' }); }
+  if (d.mode === 'dark') { guy(c, 122, 78, { ...me, look: 0 }); guy(c, 178, 60, { ...him, look: Math.PI, face: -1, mood: 'grin' }); c.fillStyle = '#12121A'; c.beginPath(); c.rect(0, 0, 300, 130); c.arc(142, 72, 76, 0, 7); c.fill('evenodd'); glow(c, 252, 48, 46); starShape(c, 252, 48, 22, .1); c.fillStyle = '#fff'; c.fill(); }
+  if (d.mode === 'ice') { c.save(); c.translate(-20, -30); c.scale(.34, .34); shineOn(c); c.restore(); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 5; for (const y of [96, 108]) { c.beginPath(); c.moveTo(24, y - 18); c.quadraticCurveTo(80, y + 14, 146, y - 6); c.stroke(); } guy(c, 172, 74, { ...me, moving: false, look: 0, mood: 'scared' }); guy(c, 256, 70, { ...him, look: Math.PI, face: -1, mood: 'grin' }); }
+  if (d.mode === 'bombs') setTimeout(() => { burn(0); mark('glow'); }, 60); // takes a moment: better now than at the first blast
+  dayText(); $('daycard').hidden = false; askTop().then(dayText);
+}
+function dayText() {
+  const d = thisDay(), best = dayBest(), five = dayTop && dayTop.day === d.day ? dayTop.top : null;
+  $('daytop').textContent = d.day < 0 ? 'Just trying. This does not count.' : five && !five.length ? 'Nobody is on the list yet. Be the first!' : '';
+  if (d.day > 0 && five?.length) $('daytop').replaceChildren(...five.map((q, i) => { const e = document.createElement('span'); e.textContent = `${i + 1}. ${q.name} ${q.score}`; return e; }));
+  const m = Math.ceil((nextDay(Date.now()) - Date.now()) / 6e4), wait = m > 59 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+  $('daynext').textContent = (best ? `Your best today: ${best}  ·  ` : '') + `New one in ${wait}`;
+}
+setInterval(() => { if (!$('daycard').hidden) dayText(); else if (phase === 'title') $('twist').textContent = TWIST[thisDay().mode]; }, 15000);
 function save() {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const q = c.getContext('2d');
   q.fillStyle = STAGES[stage % STAGES.length][0]; q.fillRect(0, 0, 1080, 1350);
@@ -816,8 +935,8 @@ function save() {
 $('save').onclick = save;
 
 /* ---------- sound ---------- */
-// Every kind has a few takes in sounds.js. Never the same take twice in a row, and always a little higher, lower, louder or softer.
-const MIX = { star: [.5, 1], dash: [.3, 1.5], step: [.027, 1.5], rise: [.7, 0], blood: [.45, 2], copy: [1.15, 1.2], me: [.95, 1.2] }; // how loud, and how many semitones up or down at most
+// Every kind has a few takes in sounds.js. Never the same take twice in a row (a footstep not until 6 others were heard), and always a little higher, lower, louder or softer.
+const MIX = { star: [.5, 1], dash: [.3, 1.5], step: [.018, 2], rise: [.7, 0], blood: [.45, 2], copy: [1.15, 1.2], me: [.95, 1.2], fuse: [.1, .4], bang: [.3, 1.5], ice: [1.3, 2], skid: [.13, 1], crunch: [.022, 2] }; // how loud, and how many semitones up or down at most
 let ears = null, tape = null, shift = 0, quiet = mem.get('quiet', false); const lastTake = {}, lastTime = {};
 async function tune() { // gets everything ready while the menu is up: starting this on the first click froze the game for up to 80 ms
   const Ears = window.AudioContext || window.webkitAudioContext; if (quiet || tape || !Ears || !window.SOUNDS) return;
@@ -830,15 +949,34 @@ async function tune() { // gets everything ready while the menu is up: starting 
 function wake() { tune(); if (!quiet && ears && ears.state !== 'running') ears.resume().catch(() => {}); } // browsers only allow sound after a click, tap or key
 addEventListener('load', tune);
 for (const e of ['pointerdown', 'pointerup', 'keydown', 'click']) addEventListener(e, wake, true);
-function hear(kind, vol = 1, who = '', fit = 0) { // fit: exactly this many seconds long, and climbing while it lasts. who: copies are counted apart, so they never make your own sounds softer
+function hear(kind, vol = 1, who = '', fit = 0, from = 0, wait = 0) { // from: skip this many seconds. wait: start this much later.
+  // fit: exactly this many seconds long, and climbing while it lasts. who: copies are counted apart, so they never make your own sounds softer
   if (quiet || !ears || ears.state !== 'running' || !tape?.getChannelData) return;
-  const takes = SOUNDS.cues[kind], [loud, bend] = MIX[kind], now = ears.currentTime, had = lastTake[kind];
-  let n = Math.floor(Math.random() * (takes.length - (had === undefined ? 0 : 1))); if (n >= had) n++; lastTake[kind] = n;
-  const crowd = now - (lastTime[kind + who] ?? -9) < .2 && kind !== 'step' ? .6 : 1; lastTime[kind + who] = now; // several smashed at once do not pile up into one loud bang
+  const takes = SOUNDS.cues[kind], [loud, bend] = MIX[kind], now = ears.currentTime, had = lastTake[kind] ||= [];
+  let n; do n = Math.floor(Math.random() * takes.length); while (had.includes(n)); had.push(n); if (had.length > Math.min(takes.length - 1, kind === 'step' || kind === 'crunch' ? 6 : 1)) had.shift();
+  const crowd = now - (lastTime[kind + who] ?? -9) < .2 && !'step crunch skid'.includes(kind) ? .6 : 1; lastTime[kind + who] = now; // several smashed at once do not pile up into one loud bang
   const s = ears.createBufferSource(), v = ears.createGain();
   s.buffer = tape; s.playbackRate.value = 2 ** ((Math.random() * 2 - 1) * bend / 12); v.gain.value = loud * vol * crowd * (.85 + Math.random() * .3);
   if (fit) { const r = takes[n][1] / fit; s.playbackRate.value = r * .6; s.playbackRate.setValueAtTime(r * .6, now); s.playbackRate.linearRampToValueAtTime(r * 1.4, now + fit); }
-  s.connect(v).connect(ears.destination); s.start(now, Math.max(0, takes[n][0] + shift), takes[n][1]);
+  s.connect(v).connect(ears.destination); s.start(now + wait, Math.max(0, takes[n][0] + shift + from), takes[n][1] - from); return { s, v, loud: v.gain.value, pitch: s.playbackRate.value, until: now + wait + (takes[n][1] - from) / s.playbackRate.value };
+}
+let slide = null; // the squeak you hear right now
+function slides() { // on ice the squeak goes with the slip: it starts when you lose your grip, louder the harder you slip, lower the slower you go, and it ends when you have your grip back
+  const p = run.p, v = Math.hypot(p.vx, p.vy) / C.SPEED, off = Math.hypot(push.x * C.SPEED - p.vx, push.y * C.SPEED - p.vy) / C.SPEED;
+  const slip = phase === 'play' && !quiet && run.mode === 'ice' && p.dash <= 0 ? off / 2 * Math.min(1, v) : 0, now = ears?.currentTime ?? 0; // 1: turning right around at full speed, .5: letting go
+  if (slide && (slip < .14 || now > slide.until - .07)) { slide.v.gain.setTargetAtTime(0, now, .03); slide.s.stop(now + .2); const more = slip >= .14; slide = null; if (more) slide = squeak(); }
+  else if (!slide && slip > .28) slide = squeak();
+  if (slide) { slide.v.gain.setTargetAtTime(slide.loud * Math.min(1, slip * 1.35), now, .025); slide.s.playbackRate.setTargetAtTime(slide.pitch * (.78 + .27 * Math.min(1, v)), now, .04); }
+}
+const squeak = () => { const q = hear('skid'); if (q) q.v.gain.value = 0; return q; };
+let lit = []; // the fuses you hear. They stop when the bomb goes off, when you die and when you pause, and go on where they were
+function fuses() {
+  const on = phase === 'play' && !quiet;
+  lit = lit.filter(q => { if (on && !q.b.went && run.bombs.includes(q.b)) return true; q.v.gain.cancelScheduledValues(0); q.v.gain.setTargetAtTime(0, ears.currentTime, .02); q.s.stop(ears.currentTime + .15); return false; });
+  if (on) for (const b of run.bombs) if (!b.went && b.at - run.t > .1 && !lit.some(q => q.b === b)) {
+    const q = hear('fuse', 1, 'n' + b.n, 0, run.t - b.born); if (!q) continue;
+    const a = q.v.gain.value, now = ears.currentTime, f = (run.t - b.born) / C.FUSE; q.v.gain.setValueAtTime(a * (1 + f), now); q.v.gain.linearRampToValueAtTime(a * 2, now + b.at - run.t); lit.push({ b, ...q }); // louder and louder
+  }
 }
 function hush(on) { quiet = on; mem.set('quiet', on); $('sound').textContent = on ? 'Sound off' : 'Sound on'; if (on) ears?.suspend(); else wake(); }
 $('sound').onclick = () => hush(!quiet); if (quiet) hush(true);
@@ -849,10 +987,12 @@ const say = (str, x, y, size = 44, col = '#fff') => words.push({ str, x: Math.mi
 function happen(e) {
   if (phase !== 'title') { // the game that plays itself behind the menu is silent
     if (e.type === 'star' || e.type === 'dash') hear(e.type);
-    else if (e.type === 'pop') { hear('blood'); hear('copy'); }
+    if (e.type === 'blast') hear('bang');
+    else if (e.type === 'pop') { if (!e.blast) hear('blood'); if (run.mode === 'ice') hear('ice', 1, '', 0, 0, .06); hear('copy'); }
     else if (e.type === 'dead') { hear('me'); hear('rise', 1, '', RISE); }
   }
-  if (e.type === 'star') {
+  if (e.type === 'blast') { rings.push({ x: e.x, y: e.y, r: e.r, life: .55 }); explode(e.x, e.y, e.r); shake = 24; buzz(40);  }
+  else if (e.type === 'star') {
     bump = 1; burst(e.x, e.y, 14, ['#fff', YOU, INK], 420);
   } else if (e.type === 'pop') {
     buzz(18); freeze = .06; shake = 14; bump = 1; spill(splat(e.x, e.y, e.dx, e.dy), e.x, e.y, e.dx, e.dy);
@@ -866,7 +1006,7 @@ function happen(e) {
   }
   else if (e.type === 'dead') { if (phase === 'title') { burstYet = false; shake = 26; burst(e.x, e.y, 30, [YOU, INK, '#fff'], 700); } else { buzz(30); shake = 9; } }
   if (phase === 'title') return;
-  if (top && !beaten && run.score > top[0].score) { beaten = true; say('new record!', 500, 420, 90, YOU); }
+  const best3 = counts() ? list() : null; if (best3?.length && !beaten && run.score > best3[0].score) { beaten = true; say('new record!', 500, 420, 90, YOU); }
   if (mode === 'dare' && !beaten && run.score > target.score) { beaten = true; say(`beat ${target.score}!`, 500, 420, 90, YOU); }
 }
 const RISE = .75; // how long it all holds still between the touch and the burst
@@ -875,17 +1015,19 @@ function boom() {
   spill(splat(x, y, 0, 0, { boom: true, color: mine() }), x, y, 0, 0); burst(x, y, 26, [mine(), mine(), '#fff'], 900);
   if (wear.you) loose.push({ id: wear.you, x, y: y - 40, vx: (Math.random() - .5) * 700, vy: -620, turn: 0, spin: (Math.random() < .5 ? -1 : 1) * 9, life: 1.1 });
 }
-const spot = {}; let lastFoot = 0, walkFrom = 0, walkedAt = -9;
-function dashes() { // afterimages for you and for every copy, and a puff where a copy takes off
+const spot = {}; let lastFoot = 0, stride = 0, walkedAt = -9, push = { x: 0, y: 0 }; // push: where you want to go right now. stride: how far the legs have swung. Slow walking = slow legs = slow footsteps
+function dashes(dt) { // afterimages for you and for every copy, and a puff where a copy takes off
   if (run.dead) return;
-  const p = run.p;
-  if (Math.hypot(p.vx, p.vy) > 40) { // a tap every time a foot comes down (see `step` where you are drawn), the first one as soon as you go
-    if (clock - walkedAt > .15) { walkFrom = clock; lastFoot = -1; } walkedAt = clock;
-    const foot = Math.floor((clock - walkFrom) * 17 / Math.PI); if (foot !== lastFoot && phase === 'play' && p.dash <= 0) hear('step'); lastFoot = foot;
+  const p = run.p, v = Math.hypot(p.vx, p.vy), pace = Math.min(1, v / C.SPEED);
+  if (v > 40) { // a tap every time a foot comes down (see `step` where you are drawn), the first one as soon as you go
+    if (clock - walkedAt > .15) { stride = 0; lastFoot = -1; } else stride += dt * 17 * pace; walkedAt = clock;
+    const foot = Math.floor(stride / Math.PI); if (foot !== lastFoot && phase === 'play' && p.dash <= 0) { hear('step', .5 + .5 * pace); if (run.mode === 'ice') hear('crunch', .5 + .5 * pace); } lastFoot = foot;
   }
+  light += (LIGHT[0] + (LIGHT[1] - LIGHT[0]) * pace - light) * (1 - Math.exp(-dt * 5));
   if (p.safe > 0) after.push({ x: p.x, y: p.y, dir: Math.atan2(p.fy, p.fx), life: .24, you: true });
   for (const c of run.copies) {
     const o = copyAt(c, run.t, spot);
+    c.stride = (c.stride ?? c.n) + (o.moving ? dt * 15 * Math.min(1, Math.hypot(o.dx, o.dy) / (C.SPEED * C.STEP * C.REC)) : 0);
     if (o.dash) { after.push({ x: o.x, y: o.y, dir: Math.atan2(o.dy, o.dx), life: .24 }); if (!c.dashing) { burst(o.x, o.y, 9, ['#fff', INK], 330); if (phase === 'play') hear('dash', .42 - .3 * Math.min(1, Math.hypot(o.x - p.x, o.y - p.y) / 600), 'copy'); } } // the closer, the louder
     c.dashing = o.dash;
   }
@@ -903,7 +1045,7 @@ function advance(dt) {
   clock += dt;
   look.frame = calm.matches ? 0 : Math.floor(clock * 8) % 3; look.clock = calm.matches ? 0 : clock; boil = wob[look.frame];
   bump = Math.max(0, bump - dt * 5); shake *= Math.exp(-dt * 11);
-  if (phase === 'pause') return;
+  fuses(); slides(); if (phase === 'pause') return;
   for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= Math.exp(-dt * 5); b.vy *= Math.exp(-dt * 5); b.life -= dt; }
   bits = bits.filter(b => b.life > 0);
   lean(dt);
@@ -915,14 +1057,16 @@ function advance(dt) {
   });
   for (const h of loose) { h.x += h.vx * dt; h.y += h.vy * dt; h.vx *= Math.exp(-dt * 3); h.vy *= Math.exp(-dt * 3); h.turn += h.spin * dt; h.spin *= Math.exp(-dt * 2); h.life -= dt; } loose = loose.filter(h => h.life > 0);
   for (const a of after) a.life -= dt; after = after.filter(a => a.life > 0);
+  for (const q of rings) q.life -= dt; rings = rings.filter(q => q.life > 0);
+  for (const f of fires) if ((f.t += dt) > .28 && !f.burnt) { f.burnt = true; scorch(f.x, f.y, f.r); } fires = fires.filter(f => f.t < LAST || cloudDone(f.smoke));
   for (const w of words) w.life -= dt; words = words.filter(w => w.life > 0);
   if (wipe) { wipe.r += dt * (900 + wipe.r * 5); if (wipe.r > 1500 * Math.max(1, view.w / view.s, view.h / view.s)) { stage = wipe.to; wipe = null; clean(big.find(q => q.st !== stage) || big[1], stage + 1); } }
   if (freeze > 0) { freeze -= dt; return; }
   if (phase === 'play' || phase === 'title') {
     if (run.dead) { demoWait += dt; if (demoWait > 1.3) demo(); return; }
     acc += dt;
-    while (acc >= C.STEP && !run.dead) { acc -= C.STEP; prev.x = run.p.x; prev.y = run.p.y; { const i = tidy(bot ? bot(run) : read()); if (phase === 'play') note(log, i); step(run, i); } }
-    react(); dashes();
+    while (acc >= C.STEP && !run.dead) { acc -= C.STEP; prev.x = run.p.x; prev.y = run.p.y; { const i = tidy(bot ? bot(run) : read()); if (phase === 'play') note(log, i); step(run, i); push = i; } }
+    react(); dashes(dt);
     if (run.dead) { acc = 0; prev.x = run.p.x; prev.y = run.p.y; if (phase === 'play') { phase = 'dying'; deadAt = clock; burstYet = false; } }
   } else if (phase === 'dying') {
     if (!burstYet && clock - deadAt >= RISE) boom();
@@ -945,7 +1089,7 @@ function draw() {
   world(phase === 'play' || phase === 'title' ? Math.min(1, acc / C.STEP) : 0);
   if (phase === 'play') {
     g.setTransform(k, 0, 0, k, view.x * d, view.y * d);
-    const px = 17 / view.k, goal = mode === 'dare' ? `To beat: ${target.score}` : mode === 'today' ? (dayBest() ? `Today's best: ${dayBest()}` : "Today's level") : best ? `Best: ${best}` : '';
+    const px = 17 / view.k, goal = mode === 'dare' ? `To beat: ${target.score}` : mode === 'today' ? TWIST[run.mode] + (dayBest() ? `, your best: ${dayBest()}` : '') : best ? `Best: ${best}` : '';
     if (goal) text(g, goal, 500, -20 / view.k, px * 1.1, INK);
   }
 }
@@ -958,7 +1102,7 @@ function thumb() {
 }
 let shade = '';
 function frame(now) {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); if (document.hidden) return; // browsers still ask a hidden tab for a picture now and then
   const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
   const w = $('dash'); if (!w.hidden) { w.classList.toggle('empty', run.charge < 1); const f = Math.floor(run.charge * 25) * 4 + '%'; if (f !== fillOf) w.style.setProperty('--fill', fillOf = f); }
   advance(dt); draw(); thumb(); if (!$('dress').hidden) mirror();

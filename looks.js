@@ -30,16 +30,16 @@ const look = { frame: 0, clock: 0 }; // set by the game every frame
 /* ---------- stickers ---------- */
 // Firefox and Zen stop using the graphics chip, for good, once most of a frame is freshly drawn shapes (165 fps falls to 12).
 // So in the game every shape is drawn once on a small canvas of its own and that picture is used from then on.
-const stickers = new Map();
+const stickers = new Map(); let held = 0; // held: how many pixels they are together
 function sticker(key, x, y, w, h, res, draw) {
   key += '@' + res.toFixed(2); let s = stickers.get(key);
   if (!s) {
-    if (stickers.size > 400) stickers.clear();
+    if (held > 12e6 || stickers.size > 400) for (const [k, q] of stickers) if (performance.now() - q.used > 1500) { held -= q.width * q.height; q.width = 0; stickers.delete(k); } // every score is a big one: old ones have to go
     const cv = document.createElement('canvas'); cv.width = Math.ceil(w * res); cv.height = Math.ceil(h * res); const c = cv.getContext('2d');
     c.setTransform(cv.width / w, 0, 0, cv.height / h, -x * cv.width / w, -y * cv.height / h); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; c.fillStyle = INK; draw(c);
-    stickers.set(key, s = cv);
+    stickers.set(key, s = cv); held += cv.width * cv.height;
   }
-  return s;
+  s.used = performance.now(); return s;
 }
 const stick = (c, key, x, y, w, h, res, draw) => c.drawImage(sticker(key, x, y, w, h, res, draw), x, y, w, h);
 const ball = (c, col, x, y, rx, ry = rx, turn = 0) => { const img = sticker('ball' + col, -1.05, -1.05, 2.1, 2.1, 30, q => { q.fillStyle = col; q.beginPath(); q.arc(0, 0, 1, 0, 7); q.fill(); }); if (turn) { c.save(); c.translate(x, y); c.rotate(turn); c.drawImage(img, -rx * 1.05, -ry * 1.05, rx * 2.1, ry * 2.1); c.restore(); } else c.drawImage(img, x - rx * 1.05, y - ry * 1.05, rx * 2.1, ry * 2.1); };
@@ -214,5 +214,92 @@ function shine(to, mask, s) {
   put(to, all.canvas); tint(to, DARK); if (s.color) { tint(to, s.color); tint(to, 'rgba(0,0,0,.3)'); } put(to, all.canvas, -1.3, -1.9, 'source-atop'); to.globalAlpha = wet; put(to, lit.canvas, 0, 0, 'source-atop'); to.globalAlpha = 1; to.globalCompositeOperation = 'source-over';
 }
 
-root.Looks = { pour, stick, ball, INK, YOU, COPY, BLOOD, BODY, HATS, COLORS, PRIZES, look, guy, hat, SEE, splat, bleed, stain, shine };
+/* ---------- burn marks ---------- */
+// What a bomb leaves on the paper: soot blown outwards in ragged streaks, a burnt middle with some ash in it. Made once, pixel by pixel.
+let burns;
+function burn(i, small = false) { // small: the lumps around it, without ash
+  if (!burns) {
+    let n = 7411; const rand = () => (n = n * 16807 % 2147483647) / 2147483647, grid = Float32Array.from({ length: 4096 }, rand), at = (x, y) => grid[(y & 63) << 6 | x & 63];
+    const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u *= u * (3 - 2 * u); v *= v * (3 - 2 * v); return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v; }, one = v => Math.max(0, Math.min(1, v));
+    burns = [360, 150].map(N => Array.from({ length: 6 }, () => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d'), im = c.createImageData(N, N), ox = rand() * 60, oy = rand() * 60;
+      for (let j = 0, p = 0; j < N; j++) for (let i = 0; i < N; i++, p += 4) {
+        const X = i / N * 2 - 1, Y = j / N * 2 - 1, r = Math.hypot(X, Y) || 1e-6; if (r > .99) continue;
+        const u = X / r, v = Y / r, ray = noise(u * 5 + ox, v * 5 + oy) * .55 + noise(u * 17 + oy, v * 17 + ox) * .45; // the same all the way out: that makes the streaks
+        const grain = noise(X * 34 + ox, Y * 34 + oy) * .6 + noise(X * 75, Y * 75 + ox) * .4, reach = .4 + 1.05 * Math.max(0, ray - .32) ** 1.1, body = .3 + .12 * noise(u * 2.4 + oy, v * 2.4 + oy);
+        const soot = r < body ? 1 : one(((1 - (r - body) / Math.max(.05, reach - body)) - grain * .8) * 5), fleck = one((noise(X * 21 + oy, Y * 21) - .84 - r * .06) * 16);
+        const ash = N < 200 ? 0 : one((.2 - r + (grain - .5) * .3) * 9) * .5, k = 20 + ash * 120;
+        im.data[p] = im.data[p + 1] = im.data[p + 2] = k; im.data[p + 3] = Math.max(soot, fleck) * 255;
+      }
+      c.putImageData(im, 0, 0); return cv;
+    }));
+  }
+  return burns[+small][i % 6];
+}
+
+/* ---------- fire and smoke ---------- */
+// Every blast is worked out live, point by point: noise that is carried outwards, folds into itself, glows while it is hot and is then eaten away
+// until only wisps are left. A picture of it takes a few milliseconds, so only a piece is done every time the game draws.
+const one = v => v < 0 ? 0 : v > 1 ? 1 : v, soft = (a, b, v) => { v = one((v - a) / (b - a)); return v * v * (3 - 2 * v); };
+const field = (() => { let n = 90211; return Float32Array.from({ length: 4096 }, () => (n = n * 16807 % 2147483647) / 2147483647); })();
+function haze(x, y) {
+  const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u *= u * (3 - 2 * u); v *= v * (3 - 2 * v);
+  const a = (j & 63) << 6, b = (j + 1 & 63) << 6, l = i & 63, r = i + 1 & 63; return (field[a | l] * (1 - u) + field[a | r] * u) * (1 - v) + (field[b | l] * (1 - u) + field[b | r] * u) * v;
+}
+const HEAT = [[0, 40, 14, 10], [.25, 120, 26, 8], [.45, 214, 66, 12], [.65, 255, 138, 28], [.82, 255, 208, 92], [1, 255, 248, 214]];
+const HOT = new Float32Array(256 * 3); for (let i = 0; i < 256; i++) { const v = i / 255; let k = 1; while (k < HEAT.length - 1 && v > HEAT[k][0]) k++; const a = HEAT[k - 1], b = HEAT[k], f = one((v - a[0]) / (b[0] - a[0])); for (let c = 0; c < 3; c++) HOT[i * 3 + c] = a[c + 1] + (b[c + 1] - a[c + 1]) * f; }
+const WIDE = 1.2, LAST = 2.6; // how far it reaches, in blast sizes, and how long it takes
+let spare = [];
+const heaps = () => { const R = Math.random, turn = R() * 7; return Array.from({ length: 11 }, (_, i) => { const a = turn + i * 2.4 + R() * .5, d = i ? .2 + .3 * Math.sqrt(i / 10) + R() * .08 : 0; return { x: Math.cos(a) * d, y: Math.sin(a) * d, r: i ? .2 + R() * .13 : .4, up: .05 + R() * .13, end: LAST * (.62 + R() * .38), cx: 0, cy: 0, k: 0, s: 0 }; }); }; // the billows it is made of
+function cloud(size) { // size: points across. Fewer on phones
+  const old = spare.pop(); if (old && old.N === size) { old.t = old.row = 0; old.seen = false; old.ox = Math.random() * 60; old.oy = Math.random() * 60; old.heaps = heaps(); old.c.clearRect(0, 0, size, size); return old; }
+  const cv = document.createElement('canvas'); cv.width = cv.height = size; const c = cv.getContext('2d');
+  return { N: size, heaps: heaps(), cv, c, im: c.createImageData(size, size), H: new Float32Array(size * size), row: 0, t: 0, now: 0, seen: false, ox: Math.random() * 60, oy: Math.random() * 60 };
+}
+const done = q => { if (spare.length < 4) spare.push(q); };
+function roll(q, t, ms) { // works on the picture of the smoke at time t, for at most ms milliseconds: a slow computer gets fewer pictures of smoke, never a slower game
+  if (t === q.t && q.seen) return q.cv; q.t = t;
+  for (const end = performance.now() + ms; ;) {
+    if (!q.row) q.now = t; const to = Math.min(q.N, q.row + 4); strip(q, q.now, q.row, to); q.row = to;
+    if (to === q.N) { q.c.putImageData(q.im, 0, 0); q.row = 0; q.seen = true; break; }
+    if (q.seen && performance.now() > end) break; // the very first picture has to be there at once, and is small
+  }
+  return q.cv;
+}
+function strip(q, t, from, to) {
+  const { N, H, ox, oy } = q, d = q.im.data, k = t / LAST, go = 1 - Math.exp(-t * 8), wide = .42 + go * .42 + t * .13, lift = .09 * t ** 1.4;
+  for (const b of q.heaps) { const out = go * (1 + t * .16), r = b.r * (.35 + .65 * go) + .075 * t; b.cx = b.x * out; b.cy = b.y * out - b.up * t ** 1.4 + lift; b.k = 1 / (r * r); b.s = 1 - soft(b.end * .45, b.end, t); }
+  const eaten = .12 + .98 * k ** 1.5, hot = one(1 - t / .62), z = t * .5, thin = 1 - .55 * k, fold = .13 + .3 * k, C = Math.cos(ox), S = Math.sin(ox); // C, S: every blast lies turned another way.
+  // eaten: everything thinner than this is gone
+  for (let j = from; j < to; j++) {
+    const Y0 = (j / N * 2 - 1) * WIDE + lift;
+    for (let i = 0, p = j * N; i < N; i++, p++) {
+      const X0 = (i / N * 2 - 1) * WIDE, e = p * 4; let near = false; for (const b of q.heaps) if (((X0 - b.cx) ** 2 + (Y0 - b.cy) ** 2) * b.k < 2.3) { near = true; break; }
+      if (!near) { H[p] = 0; d[e + 3] = 0; continue; }
+      const u = (X0 * C - Y0 * S) / wide, v = (X0 * S + Y0 * C) / wide, wx = haze(u * 1.7 + ox + z, v * 1.7 + oy) - .5, wy = haze(u * 1.7 + oy, v * 1.7 + ox - z) - .5; // the folding
+      const X = X0 + wx * fold, Y = Y0 + wy * fold; let a = (u + wx * .3) * 3.6, b = (v + wy * .3) * 3.6, lump = 0, amp = .5, f = 1;
+      for (let o = 0; o < 3; o++) { // every finer layer is turned a bit, or you would see the grid
+        const n = haze(a + ox + z * f, b + oy) + haze(a + oy + 31, b + ox - z * f) - 1; lump += amp * Math.sqrt(n * n * 1.8 + .004); amp *= .52; f *= 1.6; const q = a * 1.62 - b * 1.18; b = a * 1.18 + b * 1.62; a = q;
+      }
+      let left = 1, top = 0; for (const h of q.heaps) { const w = (1 - ((X - h.cx) ** 2 + (Y - h.cy) ** 2) * h.k) * h.s; if (w > 0) { left *= 1 - w * .8; if (w > top) top = w; } }
+      const body = 1 - left, thick = body * .5 + top * .42 + lump * .85; H[p] = thick;
+      const A = soft(eaten, eaten + .42 + .3 * k, thick) * soft(0, .34, body); if (A <= .004) { d[e + 3] = 0; continue; }
+      const back = p - 2 - 2 * N, light = back >= 0 ? one(.42 + (thick - H[back]) * .75) : .42, grey = 26 + light * 104 + k * 52;
+      let R = grey * 1.02, G = grey * .97, B = grey * 1.03;
+      if (hot > 0) { const h = one(hot * 1.25 - .25 + (thick - .72) * .9 * hot), w = one(h * 2.6 - (1 - hot) * .7), c = (h * 255 | 0) * 3; R += (HOT[c] - R) * w; G += (HOT[c + 1] - G) * w; B += (HOT[c + 2] - B) * w; }
+      d[e] = R; d[e + 1] = G; d[e + 2] = B; d[e + 3] = A * 246 * thin;
+    }
+  }
+}
+// the light of the flash, and the stain the smoke leaves on the paper
+let marks;
+function mark(kind) {
+  const N = 180, make = paint => { const cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d'), im = c.createImageData(N, N); for (let p = 0; p < N * N; p++) { const X = p % N / N * 2 - 1, Y = Math.floor(p / N) / N * 2 - 1; paint(im.data, p * 4, X, Y, one(1 - Math.hypot(X, Y))); } c.putImageData(im, 0, 0); return cv; };
+  marks ||= { glow: make((d, e, X, Y, r) => { d[e] = 255; d[e + 1] = 226; d[e + 2] = 160; d[e + 3] = r ** 1.5 * 255; }), soot: make((d, e, X, Y, r) => { d[e] = 22; d[e + 1] = 18; d[e + 2] = 16; d[e + 3] = r ** 1.1 * (.45 + .4 * haze(X * 5 + 20, Y * 5 + 20)) * (.75 + .5 * (haze(X * 60 + 80, Y * 60 + 80) - .5)) * 215; }) };
+  return marks[kind];
+}
+// Browsers share one pot of graphics memory between all tabs of the game. Three open tabs were enough to make it stutter, so a hidden one gives everything back.
+function letGo() { for (const s of stickers.values()) s.width = 0; stickers.clear(); held = 0; for (const c of pots) c.canvas.width = 0; for (const q of spare) q.cv.width = 0; spare = []; }
+
+root.Looks = { burn, cloud, roll, cloudDone: done, mark, letGo, WIDE, LAST, pour, stick, ball, INK, YOU, COPY, BLOOD, BODY, HATS, COLORS, PRIZES, look, guy, hat, SEE, splat, bleed, stain, shine };
 })(window);

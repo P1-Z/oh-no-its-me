@@ -30,7 +30,7 @@ export default async p => {
     if (b64) (await import('node:fs')).writeFileSync('tools/shots/poster.png', Buffer.from(b64.split(',')[1], 'base64'))
     await hit('again'); ok(await st(live) === 'play', 'Again restarts')
     await die(); await hit('home'); ok(await st(live) === 'title', 'Menu goes back')
-    await hit('today'); const a = await st('[game.run.seed,game.run.star.x]'); await die(); await hit('again'); ok(JSON.stringify(a) === JSON.stringify(await st('[game.run.seed,game.run.star.x]')), "today's level is the same level every try")
+    await hit('today'); await p.wait(150); await hit('dayplay'); const a = await st('[game.run.seed,game.run.star.x]'); await die(); await hit('again'); ok(JSON.stringify(a) === JSON.stringify(await st('[game.run.seed,game.run.star.x]')), "today's level is the same level every try")
   }
   if (part === 'keys') {
     await p.wait(1000) // the first third of a second the browser is still busy opening the page, and the walk below is timed

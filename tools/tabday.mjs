@@ -1,0 +1,3 @@
+// what the other open tabs of the game are doing while one is played: tools/zen.mjs tools/tabday.mjs --real=1 --level=bombs --tabs=4
+const look = `(()=>{window.__n??=(()=>{const f=()=>{window.__f=(window.__f||0)+1;requestAnimationFrame(f)};f();return 1})();const a=window.__f||0,t=performance.now(),was=window.__t||t;window.__t=t;const r='hidden '+document.hidden+', phase '+game.phase+', canvas '+c.width+'x'+c.height+', frames/s '+(t>was?((a-(window.__a||0))*1000/(t-was)).toFixed(1):'-');window.__a=a;return r})()`
+export default async p => { await p.others(look); await (await import('./speedday.mjs')).default(p); console.log((await p.others(look)).join('\n')) }

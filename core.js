@@ -30,6 +30,15 @@
     RUSH_SPARE: 1.3,   // at the very worst you have the time to walk there and this much more
   };
 
+  C.LIST = 5; // names on a scoreboard, here and on the server
+  Object.assign(C, { // the daily twists
+    FUSE: 1.15,        // seconds between touching a bomb and the blast
+    BLAST: 265,        // how far the shockwave reaches
+    WAVE: 1000,        // how fast it gets there
+    ICE_GRIP: 0.014,   // GRIP on ice
+    ICE_GLIDE: 0.009,  // and when you let go: the lower, the farther you slide
+  });
+
   const dist = (x, y) => Math.sqrt(x * x + y * y);
 
   function rng(seed) {
@@ -43,8 +52,23 @@
     };
   }
 
-  function newRun(seed) {
+  // Every day another twist, the same for everybody. A day starts at 5 in the morning in Israel, wherever you are.
+  const MODES = ['bombs', 'dark', 'ice'];
+  const israel = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric' });
+  function daily(ms) {
+    const q = {}; for (const p of israel.formatToParts(ms)) q[p.type] = +p.value;
+    const day = Math.round(Date.UTC(q.year, q.month - 1, q.day) / 864e5) - (q.hour < 5 ? 1 : 0);
+    return { day, mode: MODES[(day + 1) % MODES.length], seed: Math.imul(day + 77, 2654435761) >>> 0 };
+  }
+  function nextDay(ms) { // when the next one starts
+    const { day } = daily(ms); let a = ms, b = ms + 27 * 36e5;
+    while (b - a > 1000) { const m = (a + b) / 2; if (daily(m).day === day) a = m; else b = m; }
+    return b;
+  }
+
+  function newRun(seed, mode = '') {
     const s = {
+      mode, bombs: [],
       seed: seed >>> 0, rand: rng(seed), t: 0, steps: 0, score: 0, stars: 0, pops: 0, close: 0,
       charge: 1, dead: null, made: 0,
       p: { x: 500, y: 560, vx: 0, vy: 0, fx: 0, fy: -1, hx: 0, hy: -1, dash: 0, safe: 0, dashPops: 0 },
@@ -55,6 +79,8 @@
     s.rec.push(s.p.x, s.p.y, 0);
     return s;
   }
+
+  const gripOf = (s, push) => s.mode === 'ice' ? C.ICE_GLIDE + (C.ICE_GRIP - C.ICE_GLIDE) * Math.min(1, push) : C.GRIP; // push: how hard you want to go somewhere, 0 to 1
 
   // Places come only from the seed and the star before, never from the player: same seed, same level.
   function placeStar(s) {
@@ -113,6 +139,30 @@
     return o;
   }
 
+  const light = (s, at) => { if (s.mode === 'bombs') s.bombs.push({ n: s.made, x: at.x, y: at.y, r: C.BLAST, born: s.t, at: s.t + C.FUSE, went: false, hits: 0 }); };
+
+  // The shockwaves. They take you, unless you are dashing, and every copy they reach. True when it got you.
+  function blasts(s) {
+    const p = s.p;
+    for (let k = s.bombs.length - 1; k >= 0; k--) {
+      const b = s.bombs[k]; if (s.t < b.at) continue;
+      if (!b.went) { b.went = true; s.events.push({ type: 'blast', x: b.x, y: b.y, r: b.r }); }
+      const r = Math.min(b.r, (s.t - b.at) * C.WAVE);
+      for (let i = s.copies.length - 1; i >= 0; i--) {
+        const c = s.copies[i], o = copyAt(c, s.t); if (!o.solid) continue;
+        const dx = o.x - b.x, dy = o.y - b.y, d = dist(dx, dy); if (d > r) continue;
+        s.copies.splice(i, 1); c.popped = true; s.pops++; s.score++; b.hits++;
+        s.events.push({ type: 'pop', x: o.x, y: o.y, dx: d ? dx / d : 1, dy: d ? dy / d : 0, n: c.n, count: b.hits, blast: true });
+      }
+      if (p.safe <= 0 && dist(p.x - b.x, p.y - b.y) < r) {
+        s.dead = { by: null, bomb: true, x: b.x, y: b.y, ago: 0 };
+        s.events.push({ type: 'dead', x: p.x, y: p.y }); return true;
+      }
+      if (r >= b.r) s.bombs.splice(k, 1);
+    }
+    return false;
+  }
+
   // input: { x, y } is a direction with length 0..1; dash is true on the step it was pressed
   function step(s, input) {
     if (s.dead) return;
@@ -132,15 +182,17 @@
       p.dash -= dt; p.vx = p.fx * C.DASH_SPEED; p.vy = p.fy * C.DASH_SPEED;
       if (p.dash <= 0) { p.vx = p.fx * C.SPEED; p.vy = p.fy * C.SPEED; }
     } else {
-      const k = C.GRIP;
+      const k = gripOf(s, il);
       p.vx += (ix * C.SPEED - p.vx) * k; p.vy += (iy * C.SPEED - p.vy) * k;
     }
     if (p.safe > 0) p.safe -= dt;
     const lo = C.WALL, hi = C.SIZE - C.WALL;
     p.x = Math.min(hi, Math.max(lo, p.x + p.vx * dt));
     p.y = Math.min(hi, Math.max(lo, p.y + p.vy * dt));
+    if (s.mode === 'ice' && p.dash <= 0) { if (p.x === lo && p.vx < 0 || p.x === hi && p.vx > 0) p.vx = 0; if (p.y === lo && p.vy < 0 || p.y === hi && p.vy > 0) p.vy = 0; } // or you would stick to the edge
     if (s.steps % C.REC === 0) s.rec.push(p.x, p.y, p.dash > 0 ? 1 : 0);
 
+    if (s.bombs.length && blasts(s)) return;
     for (let i = s.copies.length - 1; i >= 0; i--) {
       const c = s.copies[i], o = copyAt(c, s.t);
       if (!o.solid) continue;
@@ -166,11 +218,11 @@
     if (dist(s.star.x - p.x, s.star.y - p.y) < C.GRAB) {
       const at = s.star;
       s.score++; s.stars++;
-      makeCopy(s); placeStar(s);
+      light(s, at); makeCopy(s); placeStar(s);
       s.events.push({ type: 'star', x: at.x, y: at.y });
     } else if (s.t - s.star.born > s.star.life) {
       const at = s.star;
-      makeCopy(s); placeStar(s);
+      light(s, at); makeCopy(s); placeStar(s); // it goes off by itself
       s.events.push({ type: 'late', x: at.x, y: at.y });
     }
   }
@@ -196,6 +248,7 @@
             const d = dist(g.x - x, g.y - y);
             if (d < 84) cost += (84 - d) * 60 * (1.1 - h);
           }
+          for (const b of s.bombs) { const d = dist(b.x - x, b.y - y); if (d < b.r + 40) cost += (b.r + 40 - d) * (b.at - s.t < 0.75 ? 9 : 4); }
         }
         const r = 0.3, ex = p.x + dx * C.SPEED * r, ey = p.y + dy * C.SPEED * r;
         cost += dist(s.star.x - ex, s.star.y - ey);
@@ -218,7 +271,7 @@
   // It only changes the input, never the rules, so the record server does not need to know about it.
   const probe = {};
   function assist(s, x, y) {
-    const p = s.p, dt = C.STEP, l = dist(x, y), grip = C.GRIP;
+    const p = s.p, dt = C.STEP, l = dist(x, y), grip = gripOf(s, l);
     const fx = l > 0.15 ? x / l : p.fx, fy = l > 0.15 ? y / l : p.fy, lo = C.WALL, hi = C.SIZE - C.WALL;
     const hits = (ax, ay, closer) => { // plays the dash ahead, copies walking on, until you stop being safe
       let px = p.x, py = p.y, vx = ax * C.DASH_SPEED, vy = ay * C.DASH_SPEED, left = C.DASH_TIME;
@@ -247,8 +300,8 @@
     if (!i.dash && n && log[n - 3] === x && log[n - 2] === y && log[n - 1] < 127) log[n - 1]++;
     else log.push(x, y, i.dash ? 129 : 1);
   }
-  function replay(seed, log, most) { // the run that belongs to a log, or null when it is not a real one
-    const s = newRun(seed); let steps = 0;
+  function replay(seed, log, most, mode) { // the run that belongs to a log, or null when it is not a real one
+    const s = newRun(seed, mode); let steps = 0;
     for (let i = 0; i + 2 < log.length; i += 3) {
       const dash = log[i + 2] > 127, n = log[i + 2] & 127, x = (log[i] - 100) / 100, y = (log[i + 1] - 100) / 100;
       if (!n || (dash && n > 1) || Math.abs(x) > 1 || Math.abs(y) > 1 || (steps += n) > most) return null;
@@ -257,6 +310,6 @@
     return s;
   }
 
-  root.Core = { C, rng, newRun, step, copyAt, makeBot, assist, tidy, note, replay };
+  root.Core = { C, rng, newRun, step, copyAt, makeBot, assist, tidy, note, replay, MODES, daily, nextDay };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);

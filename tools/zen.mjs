@@ -16,10 +16,18 @@ async function main() {
   ws.onmessage = m => { const d = JSON.parse(m.data), p = wait.get(d.id); if (p) { wait.delete(d.id); d.type === 'error' ? p.rej(new Error(d.message)) : p.res(d.result) } }
   await send('session.new', { capabilities: {} })
   try { const c = (await send('browsingContext.getTree', { 'moz:scope': 'chrome' })).contexts[0].context; const q = await send('script.evaluate', { expression: `(()=>{window.moveTo(0,0);window.resizeTo(1463,860);const g=Cc['@mozilla.org/gfx/info;1'].getService(Ci.nsIGfxInfo);return window.windowUtils.layerManagerType+' | '+g.adapterDescription+' | '+(()=>{try{return JSON.stringify(g.getFeatureLog().features.filter(f=>/WEBRENDER|HW_COMP|D3D11_COMP|DIRECT_COMP|CANVAS/.test(f.name)).map(f=>f.name+':'+f.status+':'+f.log.map(l=>l.type+' '+l.status+' '+(l.message||'')).join('/')))}catch(e){return e.message}})()+' | '+window.outerWidth+'x'+window.outerHeight})()`, target: { context: c }, awaitPromise: false }); console.log('drawn by', q.result?.value ?? JSON.stringify(q).slice(0, 200)) } catch (e) { console.log('drawn by ?', e.message.slice(0, 120)) }
-  const context = (await send('browsingContext.getTree')).contexts[0].context
+  // --tabs=8: that many other tabs of the game were played first and are still open. They all share one process, like in a real browser
+  const others = []
+  for (let i = 0; i < +(opt.tabs ?? 0); i++) {
+    const c = (await send('browsingContext.create', { type: 'tab' })).context // never the first tab: under remote control that one counts as visible for ever, and keeps playing
+    await send('browsingContext.navigate', { context: c, url: pathToFileURL(resolve(opt.page ?? 'index.html')).href + '#try-' + ['bombs', 'ice', 'dark'][i % 3], wait: 'complete' }); await sleep(250)
+    await send('script.evaluate', { expression: "today.click();dayplay.click();game.playWithBot({react:.08});1", target: { context: c }, awaitPromise: true }); await sleep(1800); others.push(c)
+  }
+  const context = opt.tabs ? (await send('browsingContext.create', { type: 'tab' })).context : (await send('browsingContext.getTree')).contexts[0].context
+  if (opt.close) { for (const c of others) await send('browsingContext.close', { context: c }); await sleep(1500) } // --close=1: and closed again before this one starts
 
   await send('browsingContext.navigate', { context, url: pathToFileURL(resolve(opt.page ?? 'index.html')).href, wait: 'complete' }); await sleep(800)
-  await (await import(pathToFileURL(resolve(script)).href)).default({ opt, wait: sleep, async eval(expression) { const r = await send('script.evaluate', { expression, target: { context }, awaitPromise: true }); if (r.type === 'exception') throw new Error(r.exceptionDetails.text); return r.result.value } })
+  await (await import(pathToFileURL(resolve(script)).href)).default({ opt, wait: sleep, async others(expression) { const out = []; for (const c of others) { const r = await send('script.evaluate', { expression, target: { context: c }, awaitPromise: true }); out.push(r.result?.value ?? r.exceptionDetails?.text) } return out }, async eval(expression) { const r = await send('script.evaluate', { expression, target: { context }, awaitPromise: true }); if (r.type === 'exception') throw new Error(r.exceptionDetails.text); return r.result.value } })
 }
 const quit = setTimeout(() => { console.log('FAILED too slow'); end() }, +(opt.limit ?? 45) * 1000)
 const mine = `Get-CimInstance Win32_Process -Filter "Name='zen.exe' or Name='firefox.exe'" | ? { $_.CommandLine -like '*${dir.split('\\').pop()}*' } | % { taskkill /PID $_.ProcessId /T /F }` // everything on this throwaway profile, and nothing else

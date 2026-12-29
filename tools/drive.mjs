@@ -26,6 +26,7 @@ async function main() {
   for (const x of ['Runtime', 'Page', 'Log']) await send(x + '.enable')
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: +(opt.dpr ?? 1), mobile: !!opt.touch })
   if (opt.touch) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+  await send('Network.enable'); await send('Network.setBlockedURLs', { urls: ['*oh-no-its-me.pages.dev*'], urlPatterns: [{ urlPattern: 'https://oh-no-its-me.pages.dev/*', block: true }] }).catch(() => send('Network.setBlockedURLs', { urls: ['*oh-no-its-me.pages.dev*'] })) // tests never talk to the real scoreboard
   await send('Page.navigate', { url: (opt.url ?? pathToFileURL(resolve('index.html')).href) + (opt.hash ? '#' + opt.hash : '') })
   for (let i = 0; i < 100; i++) { const r = await send('Runtime.evaluate', { expression: '!!window.game' }); if (r.result.value) break; if (i === 99) throw new Error('the game never started'); await sleep(100) }
   const p = {
