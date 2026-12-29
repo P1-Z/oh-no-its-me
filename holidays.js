@@ -13,7 +13,7 @@ const night = ms => { for (let n = 0; n < 8; n++) { const [m, d] = hebrew(evenin
 const LIST = {
   hanukkah: { on: ms => night(ms) > 0, hat: 'candle', death: 'donut', menorah: true, treat: 'donut' },
   christmas: { on: (ms, y, m, d) => m === 12 && d >= 20 || m === 1 && d === 1, hat: 'santa', death: 'snow', snow: true, treat: 'cane', in: 'ice' },
-  newyear: { on: (ms, y, m, d) => m === 12 && d === 31 || m === 1 && d === 1, first: true, hat: 'year', death: 'paper', rockets: true, treat: 'glass' },
+  newyear: { on: (ms, y, m, d) => m === 12 && d === 31 || m === 1 && d === 1, first: true, hat: 'year', death: 'cork', rockets: true, treat: 'glass' },
   july4: { on: (ms, y, m, d) => m === 7 && d === 4, hat: 'sam', death: 'paper', rockets: true },
   oktoberfest: { on: (ms, y, m, d) => { const s = new Date(y, 8, 16, 12); while (s.getDay() !== 6) s.setDate(s.getDate() + 1); const e = new Date(y, 9, 1, 12); while (e.getDay()) e.setDate(e.getDate() + 1); if (e.getDate() < 3) e.setDate(3); return at(y, m, d) >= s.getTime() && at(y, m, d) <= e.getTime(); }, hat: 'stein', death: 'beer', treat: 'beer' },
   halloween: { on: (ms, y, m, d) => m === 10 && d >= 30, hat: 'alien', death: 'ghost', treat: 'corn' },

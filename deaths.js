@@ -28,7 +28,7 @@ const pop = (t, from = .1) => { const u = t - from; return u <= 0 ? 0 : 1 - Math
 /* ---------- the holidays ---------- */
 // liquid: [color, small]. pieces: add(how many, shape, size from, to, distance from, to, colors, more). rest: what is left, drawn around 0,0. t: since the burst, T: the clock
 const KINDS = {
-  paper: { // 4 July and New Year: he was made of paper all along
+  paper: { // 4 July: he was made of paper all along
     pieces(add, cols, skin) { add(120, 'square', 7, 13, 50, 520, [...cols, ...cols, skin], { last: [1.1, 2.7], fall: [30, 85], flip: true, sway: 24 }); add(11, 'ribbon', 26, 40, 90, 400, cols, { last: [1, 1.9], fall: [20, 60] }); },
     rest(c, t, T, o) {
       const u = Math.min(1, t / 1.15), flip = u < 1 ? Math.cos((1 - u) * 11) : 1, up = 1 + .7 * Math.sin(Math.PI * u); c.translate(Math.sin(u * 9) * 30 * (1 - u), 0); c.rotate(-.08 + Math.sin(T * 1.9) * .07 + (1 - u) * 2.4); c.scale(up, up * (Math.sign(flip) || 1) * Math.max(.08, Math.abs(flip)));
@@ -62,6 +62,21 @@ const KINDS = {
     pieces(add) { add(22, 'suds', 8, 24, 60, 300, ['#fff'], { last: [.4, .9], high: .4 }); add(34, 'bubble', 3, 10, 40, 360, ['#fff'], { last: [.5, 1.1] }); add(5, 'pretzel', 24, 31, 130, 300, ['#B5652B'], { last: [.6, 1] }); },
     rest(c, t, T) { const k = pop(t), fall = 1 - Math.exp(-Math.max(0, t - .12) * 5) * Math.cos(Math.max(0, t - .12) * 9); if (!k) return; c.rotate(-.95 * fall + Math.sin(T * 1.9) * .07); c.scale(k, k);
       c.save(); c.scale(2.05, 2.05); root.Feast.mug(c, L / 2.05); c.restore(); face(c, T, -2, 17, .8); } },
+  cork: { // New Year: he is the cork. Up he goes, and the champagne keeps fizzing
+    liquid: [['#FFD95C'], ['#FFF6DC', true]],
+    pieces(add) { add(54, 'bubble', 3, 15, 50, 430, ['#fff'], { last: [.5, 1.4], high: .5 }); add(12, 'suds', 8, 22, 60, 260, ['#fff'], { last: [.4, .9], high: .4 }); },
+    make(q, R) { q.fizz = Array.from({ length: 22 }, () => ({ a: R() * TAU, d: 40 + R() * 125, r: 4 + R() ** 2 * 11, long: .7 + R() * 1.1, ph: R() * 9 })); },
+    ground(c, q, res) { // bubbles that come up in the puddle, swell and pop, every time somewhere else
+      for (const b of q.fizz) { const v = q.calm ? .6 : (q.t + b.ph) / b.long, n = Math.floor(v), f = v - n, a = b.a + n * 2.4, far = 40 + (b.d - 40 + n * 47) % 125, r = Math.round(b.r), z = f < .88 ? .25 + .75 * Math.sqrt(f / .88) : 1 + (f - .88) * 4, w = r * 1.35 + 5; if (q.t < .3) break;
+        c.save(); c.globalAlpha *= f < .88 ? 1 : (1 - f) / .12; c.translate(q.x + Math.cos(a) * far, q.y + Math.sin(a) * far * .8); c.scale(z, z); stick(c, 'bitbubble' + r + '#fff', -w, -w, w * 2, w * 2, res, s => PIECES.bubble(s, r)); c.restore(); } },
+    rest(c, t, T) {
+      const u = Math.min(1, t / 1.05), v = Math.min(1, Math.max(0, t - 1.05) / .34), up = 4 * u * (1 - u) + .12 * 4 * v * (1 - v), hit = t > 1.05 ? Math.exp(-(t - 1.05) * 8) : 0, grow = Math.min(1, .35 + t * 6);
+      c.save(); c.globalAlpha *= .22; c.translate(3 + 60 * up, 50 + 40 * up); c.scale(1 - up * .4, 1 - up * .4); flat(c, '#000', dot(0, 0, 46, 13)); c.restore();
+      c.translate(Math.sin(u * Math.PI) * 40, -130 * up); c.rotate((1 - u) * -13 + .1 + Math.sin(T * 1.9) * .07 * u); const z = grow * (1 + up * 1.05); c.scale(z * (1 + hit * .16), z * (1 - hit * .2));
+      const foot = new Path2D('M-34 -14C-31 4 -33 22 -42 44Q-43 53 -33 55Q0 60 34 55Q44 53 42 44C33 22 32 4 35 -14z'), top = new Path2D('M-45 -42L-44 -17Q-43 -9 -35 -9Q0 -4 36 -9Q44 -9 45 -17L46 -42z'), cap = new Path2D('M-47 -42C-47 -57 -26 -60 0 -60C27 -60 48 -56 48 -42C48 -36 -47 -36 -47 -42z');
+      for (const [p, specks] of [[foot, [[-24, 4, 2.8], [30, 44, 3.4], [-29, 43, 2.6], [25, 1, 2.2], [4, 50, 2.8]]], [top, [[-32, -21, 3], [-8, -17, 2.4], [15, -25, 3.2], [35, -18, 2.4]]]]) { flat(c, '#DDA76B', p); c.save(); c.clip(p); for (const [x, y, r] of specks) flat(c, '#A66E35', dot(x, y, r, r * .75)); c.restore(); paint(c, '', p, L); }
+      paint(c, '#FFC90E', cap, L); line(c, '#FFF0A8', 5, 'M-30 -49Q-22 -52 -10 -52.6');
+      face(c, T, -1, 25, .8); } },
   ghost: { // Halloween: pumpkin everywhere, and he leaves it as a ghost
     liquid: [['#FF8A26'], ['#D65A0C', true]],
     pieces(add) { add(30, 'seed', 6, 10, 60, 380, ['#FFF0C8'], { last: [.5, 1.1] }); add(11, 'shard', 14, 34, 80, 300, ['#FF8A26'], { inner: '#FFC98A', last: [.5, .9] }); add(1, 'shard', 40, 40, 110, 130, ['#FF8A26'], { inner: '#FFC98A', last: [.7, .7] }); },
