@@ -80,7 +80,7 @@ function guy(c, x, y, o) {
   const lx = Math.cos(o.look) * side * 1.4 - .7, ly = Math.sin(o.look) * 2.2; // the face slides a little towards what it is looking at
   c.translate(lx, ly); put('face' + (o.copy ? 'c' : '') + (o.mood || ''), 21, 17, 32, 34, q => face(q, o.copy, o.mood)); c.translate(-lx, -ly);
   if (o.hat && HATS[o.hat]) {
-    c.translate(32.3, 15 - hop * .4); c.rotate(.04 + [0, .02, -.02][f]);
+    const suit = SUITS.includes(o.hat); c.translate(32.3, 15 - (suit ? 0 : hop * .4)); c.rotate(.04 + (suit ? 0 : [0, .02, -.02][f])); // a hat wobbles and bounces on his head, a suit sits still on him
     const spin = o.hat === 'propeller' && o.fast ? Math.round(look.clock * 11 / Math.PI / 2 * 12) % 12 : 0;
     put('hat' + o.hat + spin, -50, -46, 100, 92, q => { const t = look.clock; if (o.fast) look.clock = spin / 12 * Math.PI * 2 / 11; HATS[o.hat][1](q); look.clock = t; });
     if (HATS[o.hat][2]) { // the part that moves by itself: a flame. o.wind: how fast he goes, 1 is walking
@@ -94,6 +94,7 @@ function guy(c, x, y, o) {
 
 /* ---------- hats ---------- */
 const HOLE = 'M3 4.8C12.4 4.2 17.6 10.4 17.6 20C17.6 31 12.2 35.8 3 35.8C-6.2 35.8 -11.4 31 -11.4 20C-11.4 10.4 -6.2 5.2 3 4.8z'; // where his face looks out of a costume
+const SUITS = ['alien', 'candle'];
 // 0,0 is the middle of the brim, up is negative, the guy faces right.
 const paint = (c, fill, d, line = 3) => { const p = typeof d === 'string' ? new Path2D(d) : d; if (fill) { c.fillStyle = fill; c.fill(p); } if (line) { c.lineWidth = line; c.stroke(p); } };
 const dot = (x, y, r, ry = r) => { const p = new Path2D(); p.ellipse(x, y, r, ry, 0, 0, 7); return p; };
