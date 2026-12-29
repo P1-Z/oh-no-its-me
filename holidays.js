@@ -16,7 +16,7 @@ const LIST = {
   newyear: { on: (ms, y, m, d) => m === 12 && d === 31 || m === 1 && d === 1, death: 'paper', rockets: true },
   july4: { on: (ms, y, m, d) => m === 7 && d === 4, hat: 'sam', death: 'paper', rockets: true },
   oktoberfest: { on: (ms, y, m, d) => { const s = new Date(y, 8, 16, 12); while (s.getDay() !== 6) s.setDate(s.getDate() + 1); const e = new Date(y, 9, 1, 12); while (e.getDay()) e.setDate(e.getDate() + 1); if (e.getDate() < 3) e.setDate(3); return at(y, m, d) >= s.getTime() && at(y, m, d) <= e.getTime(); }, hat: 'stein', death: 'beer', treat: 'beer' },
-  halloween: { on: (ms, y, m, d) => m === 10 && d >= 30, hat: 'witch', death: 'ghost', treat: 'pumpkin' },
+  halloween: { on: (ms, y, m, d) => m === 10 && d >= 30, hat: 'alien', death: 'ghost', treat: 'corn' },
   thanksgiving: { on: (ms, y, m, d) => m === 11 && new Date(y, 10, d).getDay() === 4 && d > 21 && d < 29, treat: 'drumstick' },
   easter: { on: (ms, y, m, d) => { const n = Math.round((at(y, m, d) - easter(y)) / DAY); return n >= -2 && n <= 1; }, hat: 'flowers', also: 'shell', death: 'egg', treat: 'egg' },
   purim: { on: ms => is(ms, 'Adar', 14, 15), treat: 'hamantash' },
@@ -47,7 +47,9 @@ const TREATS = {
     const bun = 'M-31 3C-31 -15 -17 -24 0 -24C17 -24 31 -15 31 3C31 19 17 26 0 26C-17 26 -31 19 -31 3z'; flat(c, '#DE9A4E', bun); c.save(); c.clip(P(bun)); line(c, '#F6D9A2', 6, 'M-36 6Q0 21 36 6'); c.restore();
     for (const [x, y, r] of [[-19, -6, 1.7], [-13, -14, 1.5], [-22, 2, 1.4], [18, -8, 1.7], [13, -15, 1.4], [23, 1, 1.5], [-12, -3, 1.3], [14, -1, 1.4], [-3, 3, 1.4], [6, 5, 1.2]]) flat(c, '#fff', dot(x, y, r));
     paint(c, '', bun, 5); paint(c, '#D8232F', 'M-10 -19C-11 -27 -4 -30 0 -30C5 -30 11 -27 10 -19C9 -13 -9 -13 -10 -19z', 4); flat(c, '#FF9AA2', dot(-3.5, -24, 2.6, 1.7)); }],
-  pumpkin: ['pumpkin', c => { paint(c, '#5B9C3E', 'M-4 -19Q-3 -30 5 -33L10 -28Q5 -26 5 -18z', 4); paint(c, '#FF8A26', 'M0 -19C10 -26 34 -21 33 5C32 27 13 30 0 27C-13 30 -32 27 -33 5C-34 -21 -10 -26 0 -19z', 5); line(c, 'rgba(160,70,0,.45)', 3.5, 'M-13 -18Q-22 4 -13 25M13 -18Q22 4 13 25'); flat(c, INK, 'M-19 -1L-11 -11L-5 0z'); flat(c, INK, 'M19 -1L11 -11L5 0z'); flat(c, INK, 'M-21 8Q0 14 21 8Q14 23 5 21L4 16L-3 16L-4 21Q-15 21 -21 8z'); }],
+  corn: ['candy corn', c => { // three colors and his face
+    const e = 'M-2 -33Q4 -34 7 -28L29 20Q31 29 22 30Q0 34 -23 30Q-32 28 -29 20L-9 -28Q-7 -33 -2 -33z'; c.rotate(.12); c.save(); c.clip(P(e)); c.fillStyle = '#FFF6E0'; c.fillRect(-40, -40, 80, 80); flat(c, '#FF8A26', 'M-40 -13Q0 -7 40 -14L40 40L-40 40z'); flat(c, '#FFC90E', 'M-40 15Q0 21 40 14L40 40L-40 40z'); c.restore(); paint(c, '', e, 5);
+    flat(c, INK, dot(-8, -2, 3.1)); flat(c, INK, dot(7, -3.5, 3.1)); line(c, INK, 4.6, 'M-4 9Q2 8.4 8 8.8'); }],
   drumstick: ['drumstick', c => { line(c, INK, 17, 'M8 8L23 22'); for (const [x, y] of [[29, 19], [20, 28]]) paint(c, '#fff', dot(x, y, 6), 4); line(c, '#fff', 8, 'M8 8L23 22'); paint(c, '#B5652B', 'M12 13C2 22 -20 14 -28 -3C-34 -19 -20 -33 -4 -28C13 -23 23 0 12 13z', 5); line(c, '#E09A57', 5, 'M-20 -12Q-17 -21 -8 -21'); }],
   egg: ['egg', c => { const e = 'M-4 -34C13 -36 27 -8 27 9C27 25 14 33 -1 33C-18 33 -28 23 -27 7C-26 -10 -18 -32 -4 -34z'; c.rotate(.13); c.save(); c.clip(P(e)); c.fillStyle = '#FF8FB9'; c.fillRect(-40, -40, 80, 80); line(c, '#fff', 7, 'M-32 -9L-20 -17L-11 -6L1 -18L9 -9L20 -20L32 -10'); line(c, '#FFD93B', 10, 'M-34 8Q-5 0 34 5'); for (const [x, y, r] of [[-15, 21, 4.6], [-2, 17, 3.4], [9, 24, 5], [20, 15, 3.6]]) flat(c, '#4AA3FF', dot(x, y, r)); c.restore(); paint(c, '', e, 5); }],
   hamantash: ['hamantash', c => { paint(c, '#E3A95B', 'M-4 -28Q0 -32 4 -28L32 20Q34 27 27 27L-27 27Q-34 27 -32 20z', 5); paint(c, '#5A2636', 'M0 -8Q3 -8 5 -3L13 12Q14 16 9 16L-9 16Q-14 16 -13 12L-5 -3Q-3 -8 0 -8z', 3.4); line(c, '#F6D49C', 4, 'M-22 17L-7 -11'); }],

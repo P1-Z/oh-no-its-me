@@ -82,7 +82,7 @@ function guy(c, x, y, o) {
   if (o.hat && HATS[o.hat]) {
     c.translate(32.3, 15 - hop * .4); c.rotate(.04 + [0, .02, -.02][f]);
     const spin = o.hat === 'propeller' && o.fast ? Math.round(look.clock * 11 / Math.PI / 2 * 12) % 12 : 0;
-    put('hat' + o.hat + spin, -50, -46, 100, 84, q => { const t = look.clock; if (o.fast) look.clock = spin / 12 * Math.PI * 2 / 11; hat(q, o.hat); look.clock = t; });
+    put('hat' + o.hat + spin, -50, -46, 100, 92, q => { const t = look.clock; if (o.fast) look.clock = spin / 12 * Math.PI * 2 / 11; hat(q, o.hat); look.clock = t; });
   }
   c.restore();
 }
@@ -123,7 +123,11 @@ const FESTIVE = {
     const dome = P('M-23 2C-26 -16 -14 -30 1 -30C16 -30 26 -17 23 2z'); c.save(); c.clip(dome); c.fillStyle = '#fff'; c.fillRect(-30, -34, 60, 40); c.save(); c.translate(1, -13); c.rotate(.12); c.fillStyle = '#3F8DEB'; c.beginPath();
     for (let j = -2; j < 3; j++) for (let i = -3; i < 4; i++) { const x = i * 15, y = j * 19; c.moveTo(x, y - 9.5); c.lineTo(x + 7.5, y); c.lineTo(x, y + 9.5); c.lineTo(x - 7.5, y); c.closePath(); } c.fill(); c.restore(); c.restore();
     paint(c, '', dome, L); paint(c, '#3F8DEB', 'M-25 -2Q0 3 25 -3Q28 3 24 6Q0 10 -24 7Q-28 4 -25 -2z', L); }],
-  witch: ['witch hat', c => { paint(c, '#4A3A66', 'M-12 0Q-7 -12 -5 -21Q-4 -30 9 -35Q3 -27 6 -21Q9 -9 12 0z'); paint(c, '#FF8A26', 'M-11 -2L-9.4 -8L9.4 -8L11 -2z', 2.2); paint(c, '#4A3A66', dot(0, 1, 22, 3.8)); }],
+  alien: ['alien costume', c => { // from a drawing by a friend of p1z. All of him is in it, only his face looks out
+    const P = d => new Path2D(d), L = 3.4, suit = P('M-1 -34C14 -35 23 -25 22 -13L22.8 4L23.2 32Q22 42.4 12 42.8L-12 41.4Q-23.4 41 -23.4 30L-23.6 4L-24 -12C-25 -25 -16 -34 -1 -34z'), hole = P('M3 4.8C12.4 4.2 17.6 10.4 17.6 20C17.6 31 12.2 35.8 3 35.8C-6.2 35.8 -11.4 31 -11.4 20C-11.4 10.4 -6.2 5.2 3 4.8z'), both = new Path2D(suit);
+    both.addPath(hole); c.save(); c.clip(both, 'evenodd'); c.fillStyle = '#9BCB6B'; c.fillRect(-40, -50, 80, 110); c.restore(); paint(c, '', suit, L); paint(c, '', hole, L);
+    paint(c, INK, 'M-3 -5C-7 -2 -16 -7 -17 -14C-18 -21 -12 -23 -8 -20C-4 -17 -1 -10 -3 -5z', 0); paint(c, INK, 'M4 -5C8 -2 16 -7 17 -14C18 -21 12 -23 9 -20C5 -17 2 -10 4 -5z', 0);
+    for (const [x, y, r, q] of [[-12.6, -16.4, 2.1, 2.5], [-7.4, -10.4, 1.1, 1.2], [10, -16.2, 2.2, 2.6], [12.4, -9.8, 1.1, 1.2]]) paint(c, '#fff', dot(x, y, r, q), 0); }],
   shell: ['eggshell', c => { // the top half of an egg, tight around his head. The cracks go up over his eyes
     const p = new Path2D('M-20.3 11C-20 -4 -12 -15 -1 -15.4C10 -15.4 17 -4 18.4 10L12 2.6L4.6 9.4L-2 2.2L-9 9.4L-14 3z'); c.save(); c.clip(p); c.fillStyle = '#B49AE8'; c.fillRect(-30, -30, 60, 60);
     for (const [x, y, r] of [[-11, -4, 2.7], [-1, -10.4, 2.1], [4, -1, 3.1], [12, -6.4, 1.9], [-16, 5, 1.6]]) paint(c, '#fff', dot(x, y, r), 0); c.restore(); paint(c, '', p, 3.4); }],

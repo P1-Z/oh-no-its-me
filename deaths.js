@@ -65,9 +65,12 @@ const KINDS = {
   ghost: { // Halloween: pumpkin everywhere, and he leaves it as a ghost
     liquid: [['#FF8A26'], ['#D65A0C', true]],
     pieces(add) { add(30, 'seed', 6, 10, 60, 380, ['#FFF0C8'], { last: [.5, 1.1] }); add(11, 'shard', 14, 34, 80, 300, ['#FF8A26'], { inner: '#FFC98A', last: [.5, .9] }); add(1, 'shard', 40, 40, 110, 130, ['#FF8A26'], { inner: '#FFC98A', last: [.7, .7] }); },
-    rest(c, t, T) {
-      const u = 1 - Math.exp(-Math.max(0, t - .25) * 2.2), k = Math.min(1, Math.max(0, t - .2) * 4), w = i => Math.sin(T * 3.4 + i * 1.3) * 6; if (!k) return; c.translate(Math.sin(T * 1.1) * 12 * u, -95 * u + Math.sin(T * 1.9) * 7); c.rotate(Math.sin(T * 1.1 - .7) * .1); c.scale(k, .4 + .6 * k); c.globalAlpha *= .94;
-      paint(c, '#FFFFFF', `M-42 ${44 + w(0)}C-48 10 -47 -22 -31 -42C-16 -57 18 -57 33 -41C49 -20 48 12 45 ${42 + w(5)}Q${36} ${62 + w(4)} 25 ${46 + w(4)}Q13 ${34 + w(3)} 4 ${50 + w(3)}Q-6 ${66 + w(2)} -16 ${48 + w(2)}Q-26 ${34 + w(1)} -34 ${49 + w(1)}Q-41 ${55 + w(0)} -42 ${44 + w(0)}z`, L); face(c, T, -1, -11); } },
+    rest(c, t, T, o) { // up and away, faster and faster, with a tail that ends in a point and is always a little late
+      const v = o.calm ? .8 : Math.max(0, t - .25), k = Math.min(1, Math.max(0, t - .2) * 4), up = 90 * (1 - Math.exp(-v * 2.5)) + 75 * v ** 1.6; if (!k || up > 1700) return;
+      c.translate(Math.sin(v * 2.1) * 30 * Math.min(1, v), 26 - up); c.rotate(Math.cos(v * 2.1) * .13 * Math.min(1, v)); c.scale(k, .4 + .6 * k); c.globalAlpha *= .94;
+      const n = 12, left = [], right = []; for (let j = 0; j <= n; j++) { const s = j / n, x = Math.sin(T * 4.2 - s * 3.6) * 24 * s ** 1.4 - 8 * s, y = -10 + 138 * s, w = 43 * (1 - s ** 1.55); left.push([x - w, y]); right.unshift([x + w, y]); }
+      const p = new Path2D(), side = q => { for (let j = 1; j < q.length - 1; j++) p.quadraticCurveTo(...q[j], (q[j][0] + q[j + 1][0]) / 2, (q[j][1] + q[j + 1][1]) / 2); p.lineTo(...q.at(-1)); };
+      p.moveTo(...right.at(-1)); p.bezierCurveTo(45, -41, 24, -59, -2, -58); p.bezierCurveTo(-29, -57, -46, -38, ...left[0]); side(left); side(right); p.closePath(); paint(c, '#FFFFFF', p, L); face(c, T, -1, -8); } },
   donut: { // Hanukkah: jam and powdered sugar
     liquid: [['#D8232F']],
     pieces(add) { add(110, 'dust', 1.6, 5, 40, 420, ['#FFFFFF'], { last: [.5, 1.3] }); add(13, 'shard', 12, 28, 90, 300, ['#DE9A4E'], { inner: '#F6D9A2', last: [.5, .9] }); },
@@ -80,7 +83,7 @@ function burst(kind, x, y, { cols = [], skin = '#FFC90E', hat = null, few = fals
   K.pieces((n, shape, r0, r1, d0, d1, col, { last = [.5, 1], fall = [0, 0], sway = 0, flip = false, high = .7, inner } = {}) => {
     for (let i = few ? Math.ceil(n * .6) : n; i--;) { const a = R() * TAU, one = 1 + .28 * Math.cos(a - lean); parts.push({ shape, inner, col: col[i % col.length], r: r0 + (r1 - r0) * R() ** 1.6, a, d: (d0 + (d1 - d0) * R() ** .8) * one, last: pick(last), fall: pick(fall), sway: sway * (.4 + R()), w: 2 + R() * 3, ph: R() * 7, turn: R() * TAU, spin: (R() - .5) * (shape === 'suds' ? 1 : 9), flip: flip ? 5 + R() * 9 : 0, high }); }
   }, cols, skin);
-  const q = { kind, x, y, t: calm ? 9 : 0, parts, skin, hat }; K.make?.(q, R); return q;
+  const q = { kind, x, y, t: calm ? 9 : 0, parts, skin, hat, calm }; K.make?.(q, R); return q;
 }
 function piece(c, q, p, res) { // where it is depends only on the time
   const u = Math.min(q.t, p.last), go = (1 - Math.exp(-5 * u)) / (1 - Math.exp(-5 * p.last)), up = 1 + p.high * Math.sin(Math.PI * u / p.last), f = p.flip ? Math.cos(p.flip * (p.last - u)) : 1, r = Math.max(2, Math.round(p.r)), col = f < 0 ? BACK[p.col] || p.col : p.col, h = r * 1.35 + 5;

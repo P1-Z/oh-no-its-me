@@ -235,6 +235,7 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
   <dl>
     <dt>Game design</dt><dd>p1z &amp; Claude</dd>
     <dt>Drawings</dt><dd>p1z &amp; Claude</dd>
+    <dt>Halloween alien</dt><dd>Pedro</dd>
     <dt>Code</dt><dd>Claude</dd>
     <dt>Sound effects</dt><dd>p1z &amp; bearo</dd>
     <dt>Enemy coughs</dt><dd>lil bro</dd>
@@ -265,9 +266,9 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
 </div></section>
 
 <script src="core.js?v=7"></script>
-<script src="looks.js?v=12"></script>
-<script src="holidays.js?v=7"></script>
-<script src="deaths.js?v=2"></script>
+<script src="looks.js?v=13"></script>
+<script src="holidays.js?v=8"></script>
+<script src="deaths.js?v=3"></script>
 <script src="sounds.js?v=4" async></script> <!-- raise v with every release, or browsers mix old and new files for some minutes -->
 <script>
 {
@@ -622,7 +623,7 @@ let dressing = 'you';
 function badge(cv, id) { // one prize, as big as fits in its canvas
   const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
   if (id[0] === '#') return guy(c, cv.width / 2, cv.height * .56, { fill: COLORS[id.slice(1)], look: 0, size: cv.height / 76, air: true });
-  const k = cv.height / ({ cap: 48, cowboy: 56, viking: 56, top: 48, santa: 50, sam: 52, stein: 88, witch: 60, flowers: 60, shell: 40 }[id] || 44); c.setTransform(k, 0, 0, k, cv.width / 2 - k * ({ party: 1, cap: 6, duck: 2, santa: -4 }[id] || 0), cv.height * (['cap', 'egg', 'crown', 'viking', 'propeller', 'cowboy', 'top', 'santa'].includes(id) ? .7 : id === 'stein' ? .46 : ['flowers', 'shell'].includes(id) ? .6 : .8)); hat(c, id);
+  const k = cv.height / ({ cap: 48, cowboy: 56, viking: 56, top: 48, santa: 50, sam: 52, stein: 88, alien: 92, flowers: 60, shell: 40 }[id] || 44); c.setTransform(k, 0, 0, k, cv.width / 2 - k * ({ party: 1, cap: 6, duck: 2, santa: -4 }[id] || 0), cv.height * (['cap', 'egg', 'crown', 'viking', 'propeller', 'cowboy', 'top', 'santa'].includes(id) ? .7 : ['stein', 'alien'].includes(id) ? .46 : ['flowers', 'shell'].includes(id) ? .6 : .8)); hat(c, id);
 }
 function tiles() {
   const row = $('hats'), hues = $('colors'), now = dressing === 'you' ? youHat() : copyHat();
@@ -648,7 +649,7 @@ function tiles() {
 function dress(who) { dressing = who; tiles(); mirror(); $('dress').hidden = false; }
 function mirror() { // you and a copy, posing in the two big buttons
   for (const [id, o] of [['youpic', { fill: mine(), hat: youHat() }], ['copypic', { copy: true, fill: theirs(), hat: copyHat() }]]) {
-    const c = $(id).getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 372, 372); guy(c, 186, 262, { ...o, look: 0, size: 3 });
+    const c = $(id).getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 372, 372); guy(c, 186, o.hat === 'alien' ? 272 : 262, { ...o, look: 0, size: o.hat === 'alien' ? 2.7 : 3 });
   }
 }
 $('outfit').onclick = () => dress('you'); $('prize').onclick = () => dress('you');
@@ -860,7 +861,7 @@ function world(alpha) {
       }
     }
   }
-  for (const h of loose) { g.save(); g.globalAlpha = Math.min(1, h.life * 3); g.translate(h.x, h.y); g.rotate(h.turn); g.scale(1.25 * boost, 1.25 * boost); g.translate(0, 8); stamped(g, 'loose' + h.id, -50, -46, 100, 84, px() * boost * 1.6, c => hat(c, h.id)); g.restore(); }
+  for (const h of loose) { g.save(); g.globalAlpha = Math.min(1, h.life * 3); g.translate(h.x, h.y); g.rotate(h.turn); g.scale(1.25 * boost, 1.25 * boost); g.translate(0, 8); stamped(g, 'loose' + h.id, -50, -46, 100, 92, px() * boost * 1.6, c => hat(c, h.id)); g.restore(); }
   if (s.mode === 'dark' && !(phase === 'dying' && burstYet)) { night(px1, py1, s); prey(s, t); }
   if (feast.candles && s.mode === 'dark' && !s.dead) { // carried in front of you
     const side = s.p.face || 1, f = calm.matches ? 0 : Math.floor(clock * 9) % 3; g.save(); g.translate(px1 + side * 45 * boost, py1 + 4 * boost - Math.abs(Math.sin(stride)) * 4); g.scale(boost * 1.15, boost * 1.15);
@@ -893,7 +894,7 @@ function drawing(c, shown, dark) {
     if (L > 0) { c.strokeStyle = '#fff'; c.lineWidth = 7; c.setLineDash([1, 16]); c.stroke(trail(run.rec, L)); c.setLineDash([]); }
     if (by) { c.strokeStyle = INK; c.lineWidth = 28; c.stroke(lineOf(by)); c.strokeStyle = YOU; c.lineWidth = 15; c.stroke(lineOf(by)); }
   }
-  c.globalAlpha = 1; if (!dark) mess(c);
+  c.globalAlpha = 1; if (!dark) { const t = wreck?.t; if (wreck) wreck.t = Math.min(t, 1.3); mess(c); if (wreck) wreck.t = t; } // the ghost flies away, but not out of the picture you save
   c.restore(); if (dark) mess(c);
 }
 // on the black sheet everybody gets a white edge, or their outlines and legs would disappear
