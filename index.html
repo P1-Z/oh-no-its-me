@@ -146,6 +146,17 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
 #guide .but{transition:transform .06s,fill .06s}#guide .but.on{transform:translateY(2px);fill:#E3A900}
 #guide .zap{opacity:0;stroke-width:3}#guide .zap.l{transform-origin:13px 17px}#guide .zap.r{transform-origin:33px 17px}#guide .zap.on{animation:zap .4s both}
 @keyframes zap{0%{opacity:0;transform:scale(.7)}22%{opacity:.6;transform:none}60%{opacity:.5;transform:scale(1.08)}100%{opacity:0;transform:scale(1.22)}}
+/* Play: the menu slides off to where it stands, while the paper opens (enter() below). It is already [hidden] then, so nothing on it can be pressed */
+.leave{pointer-events:none}.leave *{pointer-events:none!important}
+#title.leave[hidden]{display:flex}:is(.tall,.wide) #title.leave[hidden],#daycard.leave[hidden]{display:grid}#guide.leave[hidden]{display:flex}body #about.leave[hidden]{display:block}
+.leave,#title.leave>*{animation:gone .2s ease-in both}
+:is(.tall,.wide) #title.leave{animation:none}
+:is(.tall,.wide) #title.leave>*{animation:off .28s cubic-bezier(.55,-.16,.85,.6) both}
+.wide #title.leave>*{--to:calc(-1*var(--x)),0}.wide #title.leave>:last-child{--to:var(--x),0}
+.tall #title.leave>*{--to:0,calc(-1*var(--y))}.tall #title.leave>:last-child{--to:0,60vh}
+#guide.leave{--to:0,130px;animation:off .22s ease-in both}
+.enter :is(#side,#dash,#hold){animation:gone .25s .25s ease-out reverse both}
+@keyframes off{to{transform:translate(var(--to))}}@keyframes gone{to{opacity:0}}
 /* dress up */
 .outfit{gap:12px}
 .who{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -394,6 +405,27 @@ function begin(seed, how) {
   aim.on = false; stick = null;
   panels();
 }
+// From the menu into a run: the menu slides away, the paper grows to its full size, and a blob of ink pops up around you, then bursts open with the new sheet inside.
+// The run is already going underneath, so you never wait for it. The old screen is one still picture.
+let door = null; const oldScreen = document.createElement('canvas').getContext('2d');
+function enter(go) {
+  shut(); if (calm.matches || phase !== 'title') return go();
+  const { x, y, s } = view, css = document.documentElement.style, body = document.body.classList, side = () => body.contains('wide') + ',' + body.contains('tall'), was = side();
+  const kept = ['--x', '--y', '--s', '--u', '--c', '--m', '--side'].map(k => [k, css.getPropertyValue(k)]), going = ['title', 'guide', 'about', 'daycard'].map($).filter(e => !e.hidden);
+  oldScreen.canvas.width = cv.width; oldScreen.canvas.height = cv.height; oldScreen.drawImage(cv, 0, 0);
+  go(); door = { x, y, s, t: 0 }; body.add('enter');
+  if (was === side()) for (const e of going) { if (e.id === 'title') for (const [k, v] of kept) e.style.setProperty(k, v); e.classList.add('leave'); } // it stays the size it was
+}
+const pop = t => { t = Math.max(0, Math.min(1, t)) - 1; return 1 + 3.2 * t ** 3 + 2.2 * t * t; }; // shoots a little too far and comes back
+const inkAt = t => 165 * pop(t / .17) + 60 * (Math.exp(Math.max(0, t - .2) * 9) - 1), holeAt = t => t < .05 ? 0 : 122 * pop((t - .05) / .17) + 60 * (Math.exp(Math.max(0, t - .235) * 9) - 1); // the hole runs after the edge of the ink
+function blot(r, turn) { // a round spot with an uneven edge, drawn a little differently every time like all the lines
+  const n = 40, f = look.frame * 2.1 + turn, at = i => { const a = i / n * Math.PI * 2, q = r * (1 + .032 * Math.sin(3 * a + turn) + .022 * Math.sin(5 * a + f) + .013 * Math.sin(9 * a - f)); return [500 + Math.cos(a) * q, 545 + Math.sin(a) * q]; };
+  g.beginPath(); for (let i = 0; i < n; i++) { const [x, y] = at(i), [u, v] = at(i + 1); if (!i) { const [p, q] = at(-1); g.moveTo((p + x) / 2, (q + y) / 2); } g.quadraticCurveTo(x, y, (x + u) / 2, (y + v) / 2); } g.closePath();
+}
+function shut() { // done, or something came in between
+  if (!door) return; door = null; oldScreen.canvas.width = oldScreen.canvas.height = 0; document.body.classList.remove('enter');
+  for (const e of document.querySelectorAll('.leave')) e.classList.remove('leave'); for (const k of ['--x', '--y', '--s', '--u', '--c', '--m', '--side']) $('title').style.removeProperty(k);
+}
 const fresh = () => (Math.random() * 0xffffffff) >>> 0;
 function again() {
   if (mode === 'free') begin(fresh(), 'free');
@@ -405,7 +437,7 @@ function demo() {
   rings = []; fires = []; papers = []; puffs = []; run = newRun(fresh()); seen = 0; bot = makeBot({ react: 0.09 }); stage = 0; wipe = null; bits = []; words = []; after = []; demoWait = 0;
   acc = freeze = shake = bump = 0; prev.x = run.p.x; prev.y = run.p.y; drops = []; loose = []; wreck = null; wipeUp();
 }
-function menu() { feast = holiday(); phase = 'title'; mode = 'free'; layout(); demo(); panels(); }
+function menu() { shut(); feast = holiday(); phase = 'title'; mode = 'free'; layout(); demo(); panels(); }
 
 function hints() { // the line under the menu buttons
   const d = dayBest(); $('how').textContent = best ? `Best ${best}` + (d ? `  ·  Today ${d}` : '') : guided ? '' : touch ? 'Slide your thumb to walk, tap Dash to dash' : 'Mouse or WASD to walk, click or Space to dash';
@@ -642,7 +674,7 @@ function read() {
   }
   return want;
 }
-function hold() { phase = 'pause'; keys.clear(); stick = null; panels(); }
+function hold() { shut(); phase = 'pause'; keys.clear(); stick = null; panels(); }
 function resume() { phase = 'play'; keys.clear(); panels(); }
 addEventListener('blur', () => { for (const k in MOVES) press(k, false); click('', false); if (phase === 'play') hold(); });
 document.addEventListener('visibilitychange', () => {
@@ -652,8 +684,8 @@ document.addEventListener('visibilitychange', () => {
   } else { layout(); for (const q of big) if (!q.c.canvas.width) blank(q.c, SPAN, -320, -320, sharp()); draw(); }
 });
 
-$('play').onclick = () => dare ? begin(dare.seed, 'dare') : begin(fresh(), 'free');
-$('today').onclick = openDay; $('dayplay').onclick = playDay; $('dayback').onclick = () => { $('daycard').hidden = true; };
+$('play').onclick = () => enter(() => dare ? begin(dare.seed, 'dare') : begin(fresh(), 'free'));
+$('today').onclick = openDay; $('dayplay').onclick = () => enter(playDay); $('dayback').onclick = () => { $('daycard').hidden = true; };
 $('daycard').onclick = e => { if (e.target.id === 'daycard') $('daycard').hidden = true; };
 $('again').onclick = again; $('home').onclick = menu; $('quit').onclick = menu; $('resume').onclick = resume;
 $('dare').onclick = challenge; $('hold').onclick = () => { if (phase === 'play') hold(); }; $('restart').onclick = again;
@@ -724,7 +756,7 @@ function layout() {
   const m = Math.max(18, il); r.setProperty('--m', m + 'px'); r.setProperty('--side', Math.max(il, ir) + 'px'); r.setProperty('--c', view.x - 2 * m + 'px'); // --c: how wide something next to the paper can be
   r.setProperty('--x', view.x + 'px'); r.setProperty('--y', view.y + 'px'); r.setProperty('--s', s + 'px'); r.setProperty('--u', s / 100 + 'px');
 }
-addEventListener('resize', () => { const was = guided; layout(); if (was !== guided && phase === 'title') hints(); fitNames(); boards(); });
+addEventListener('resize', () => { shut(); const was = guided; layout(); if (was !== guided && phase === 'title') hints(); fitNames(); boards(); });
 
 /* ---------- drawing ---------- */
 // Lines "boil" like hand-drawn animation: three slightly different drawings, swapped 8 times a second.
@@ -1256,6 +1288,7 @@ function advance(dt) {
   for (const f of fires) if ((f.t += dt) > .28 && !f.burnt) { f.burnt = true; scorch(f.x, f.y, f.r); } fires = fires.filter(f => f.smoke ? f.t < LAST || cloudDone(f.smoke) : f.t < 1.7);
   papers = papers.filter(f => (f.t += dt) < f.done || settle(f)); puffs = puffs.filter(f => (f.t += dt) < f.done || drops.includes(f.wet) || lay(f)); // sugar lies on the jam: the jam has to be dry first
   for (const w of words) w.life -= dt; words = words.filter(w => w.life > 0);
+  if (door) { door.t += dt; if (holeAt(door.t) * .93 > Math.hypot(view.w, view.h) / view.s * 500 + 120) shut(); }
   if (wipe) { wipe.r += dt * (900 + wipe.r * 5); if (wipe.r > 1500 * Math.max(1, view.w / view.s, view.h / view.s)) { stage = wipe.to; wipe = null; clean(big.find(q => q.st !== stage) || big[1], stage + 1); } }
   if (freeze > 0) { freeze -= dt; return; }
   if (phase === 'play' || phase === 'title') {
@@ -1281,8 +1314,14 @@ function closer(z, pan) { // the camera on where you died. pan: how far that sli
 let grim = false; // white text next to the paper while it is dark
 function draw() {
   if (grim !== (phase === 'dying' || phase === 'over')) document.body.classList.toggle('grim', grim = !grim);
-  const d = view.d, k = view.k * d, still = calm.matches;
-  g.setTransform(k, 0, 0, k, view.x * d, view.y * d);
+  const d = view.d, still = calm.matches; let k = view.k * d, X = view.x, Y = view.y;
+  if (door) { // the paper is still growing from its size on the menu
+    const f = 1 - (1 - Math.min(1, door.t / .4)) ** 3, s = door.s + (view.s - door.s) * f, z = s / door.s; X = door.x + (view.x - door.x) * f; Y = door.y + (view.y - door.y) * f; k = s / C.SIZE * d;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = tones(stage)[1]; g.fillRect(0, 0, cv.width, cv.height);
+    g.setTransform(z, 0, 0, z, (X - door.x * z) * d, (Y - door.y * z) * d); g.drawImage(oldScreen.canvas, 0, 0);
+    g.setTransform(k, 0, 0, k, X * d, Y * d); g.fillStyle = INK; blot(inkAt(door.t), 1); g.fill(); g.save(); blot(holeAt(door.t), 4); g.clip();
+  }
+  g.setTransform(k, 0, 0, k, X * d, Y * d);
   if (shake > .5 && !still) g.translate(Math.sin(clock * 91) * shake, Math.cos(clock * 77) * shake);
   if (phase === 'over') {
     g.fillStyle = tones(stage)[1]; g.fillRect(-4000, -4000, 9000, 9000); backdrop(); snow();
@@ -1296,10 +1335,11 @@ function draw() {
   }
   world(phase === 'play' || phase === 'title' ? Math.min(1, acc / C.STEP) : 0);
   if (phase === 'play') {
-    g.setTransform(k, 0, 0, k, view.x * d, view.y * d);
+    g.setTransform(k, 0, 0, k, X * d, Y * d);
     const px = 17 / view.k, goal = mode === 'dare' ? `To beat: ${target.score}` : mode === 'today' ? TWIST[run.mode] + (dayBest() ? `, your best: ${dayBest()}` : '') : best ? `Best: ${best}` : '';
     if (goal) text(g, goal, 500, -20 / view.k, px * 1.1, INK);
   }
+  if (door) g.restore();
 }
 // where your thumb is
 function thumb() {
@@ -1319,7 +1359,7 @@ function frame(now) {
 }
 try { document.fonts.load(`40px "Darumadrop One"`); } catch { /* the fallback font is fine */ }
 pour(); readDare(); layout(); menu(); requestAnimationFrame(frame); askTop(); document.fonts.ready.then(fitNames);
-window.game = { get ears() { return ears; }, get run() { return run; }, get phase() { return phase; }, get view() { return view; }, get wear() { return wear; }, begin, advance, draw, askTop, fitNames, playWithBot(o) { bot = makeBot(o); } };
+window.game = { get ears() { return ears; }, get run() { return run; }, get phase() { return phase; }, get view() { return view; }, get door() { return door; }, get wear() { return wear; }, begin, advance, draw, askTop, fitNames, playWithBot(o) { bot = makeBot(o); } };
 }
 </script>
 </body>
