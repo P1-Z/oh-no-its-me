@@ -104,13 +104,13 @@ function meadow(c, v) {
 }
 
 /* ---------- all of them ---------- */
-// tones: [paper, desk], a new pair every 10 points. pop: add(how many, piece, size from, to, how far from, to, colors, more), see PIECES in deaths.js. bells: you hear sleigh bells when somebody bursts
+// tones: [paper, desk], a new pair every 10 points. What is in the background shows through only faintly (FAINT in index.html), so the desk has to be a color it can fade into: a green tree on red turns brown. pop: add(how many, piece, size from, to, how far from, to, colors, more), see PIECES in deaths.js. bells: you hear sleigh bells when somebody bursts
 const THEMES = {
   newyear: { tones: [['#8E86E6', '#6C62C0'], ['#E88FB8', '#B4567F'], ['#63B6C6', '#3A8798'], ['#EFA468', '#BE7440'], ['#A3AAD0', '#6A73A3']], back: sparkler, bells: true,
     pop(add) { add(20, 'square', 6, 11, 50, 260, ['#FFC90E', '#F25C8A', '#62C46A', '#4AA3FF', '#FFFFFF'], { flip: true, sway: 14, fall: [20, 60] }); add(3, 'ribbon', 17, 24, 70, 190, ['#F25C8A', '#FFC90E', '#4AA3FF']); } },
   hanukkah: { tones: [['#7FB4F5', '#4A7FCD'], ['#A9A0EE', '#726BC4'], ['#86CDE0', '#4294B0'], ['#C6B0EA', '#8C70BD'], ['#9DBCE8', '#6187C0']], back: candles,
     pop(add) { add(11, 'coin', 12, 17, 70, 230, ['#FFC90E'], { flip: true, high: 1 }); add(16, 'dust', 2, 5, 50, 220, ['#FFFFFF']); } },
-  christmas: { tones: [['#7FCB93', '#C9524A'], ['#F09A92', '#46965F'], ['#8CCBEF', '#4289BC'], ['#E9A5A0', '#B5483F'], ['#9BD0A0', '#46965F']], back: tree, bells: true,
+  christmas: { tones: [['#F0938A', '#4C9C66'], ['#8CCBEF', '#46917F'], ['#8FD09F', '#4289BC'], ['#E9A5A0', '#4C9C66'], ['#B9A6E6', '#46917F']], back: tree, bells: true,
     pop(add) { add(12, 'snowball', 6, 15, 60, 220, ['#FFFFFF'], { high: 1 }); add(26, 'dust', 2, 5, 50, 260, ['#FFFFFF', '#DCEBF6']); } },
   july4: { tones: [['#7DB4F2', '#CF5049'], ['#F29A93', '#4474C4'], ['#A9C3E8', '#C24C45'], ['#F0A6A0', '#4E86D6'], ['#86A9EE', '#D0605A']], back: flag,
     pop(add) { add(11, 'star', 9, 18, 70, 250, ['#E8302A', '#2F6FE0'], { high: 1 }); add(12, 'square', 6, 10, 50, 240, ['#E8302A', '#FFFFFF', '#2F6FE0'], { flip: true, sway: 14, fall: [20, 60] }); } },
@@ -118,7 +118,7 @@ const THEMES = {
     pop(add) { add(9, 'suds', 8, 19, 40, 170, ['#FFFFFF'], { high: .4 }); add(16, 'bubble', 4, 10, 50, 230, ['#FFFFFF']); add(1, 'pretzel', 21, 21, 90, 150, ['#B5652B'], { high: 1 }); } },
   halloween: { tones: [['#F2954D', '#7C62B8'], ['#AE92E6', '#D4742F'], ['#8FCB7B', '#7C62B8'], ['#E98A8A', '#5F8A62'], ['#8FB0E0', '#D4742F']], back: bats,
     pop(add) { add(1, 'soul', 26, 26, 0, 6, ['#FFFFFF'], { up: 190, last: [1.15, 1.15], high: .15 }); add(7, 'shard', 9, 16, 50, 190, ['#FF8A26'], { inner: '#FFC98A' }); add(8, 'seed', 5, 8, 50, 220, ['#FFF0C8']); } },
-  easter: { tones: [['#9ADB9C', '#E58BB0'], ['#F9B3CF', '#7CC487'], ['#B5D3F7', '#B391DE'], ['#D3BDF3', '#6FB7D9'], ['#F8C3A0', '#8CC47C']], back: meadow,
+  easter: { tones: [['#F9B3CF', '#7CC487'], ['#9ADB9C', '#6FB7D9'], ['#B5D3F7', '#8CC47C'], ['#D3BDF3', '#6FBFB0'], ['#F8C3A0', '#7CC487']], back: meadow,
     pop(add) { add(9, 'shard', 11, 20, 50, 200, ['#F9A8CC', '#A9D4FF', '#C9B0F5'], { inner: '#FFFFFF' }); add(1, 'chick', 20, 20, 0, 20, ['#FFE36B'], { up: 95, last: [.95, .95], high: 1.1 }); } },
 };
 root.Themes = { THEMES };
