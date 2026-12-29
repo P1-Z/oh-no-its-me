@@ -82,7 +82,7 @@ function guy(c, x, y, o) {
   if (o.hat && HATS[o.hat]) {
     c.translate(32.3, 15 - hop * .4); c.rotate(.04 + [0, .02, -.02][f]);
     const spin = o.hat === 'propeller' && o.fast ? Math.round(look.clock * 11 / Math.PI / 2 * 12) % 12 : 0;
-    put('hat' + o.hat + spin, -38, -46, 76, 62, q => { const t = look.clock; if (o.fast) look.clock = spin / 12 * Math.PI * 2 / 11; hat(q, o.hat); look.clock = t; });
+    put('hat' + o.hat + spin, -50, -46, 100, 84, q => { const t = look.clock; if (o.fast) look.clock = spin / 12 * Math.PI * 2 / 11; hat(q, o.hat); look.clock = t; });
   }
   c.restore();
 }
@@ -113,7 +113,16 @@ const FESTIVE = {
     paint(c, '#E8302A', 'M-20.6 -4.5C-19.6 -9.5 -17.9 -15.6 -16.1 -18.5C-13.7 -21.8 -9.9 -22.5 -5.7 -22.5C-2.6 -22.6 -0.8 -22.3 1.3 -20.6C4 -18.4 7.5 -16.2 9.2 -13.1C10.6 -10.6 12 -7.6 12.8 -4.5z'); paint(c, '', 'M-15.3 -11.1C-15.4 -8.9 -14.9 -7.2 -13.6 -5.1', 1.7);
     for (const d of ['M-21.2 -5.1C-22.5 -7.4 -26.3 -6.5 -26 -3C-28.5 -1.2 -27.9 3 -24.5 2.8C-23.2 2.8 -22.5 2.5 -21.8 1.9C-20.7 3.5 -18.3 3.5 -16.5 3.1L-14.6 -0.3L-15.7 -4.5C-16.4 -7.2 -19.6 -7.6 -21.2 -5.1z', 'M-13.2 -4C-13.2 -5.9 -9.9 -5.4 -5.7 -5.9C-1.5 -7.2 4 -7.2 6.8 -6.5C8.5 -6 9 -5.4 9.9 -4.9C14.5 -5.6 18.6 -4 18.5 -1.5C18.3 0.5 16 1.9 12.9 2.2C14.9 3.7 13.5 5.1 11.8 4.9C10.3 4.9 8.8 4.7 7.2 4C6 6.7 1.9 7 -0.1 7C-4.3 7 -8.1 6.7 -9.2 3.7C-11.3 5.5 -15 5.1 -15.2 1.2C-17.2 0.2 -17.9 -0.7 -17.8 -1.7C-17.5 -3.3 -15.4 -4 -13.2 -4z']) { paint(c, '', d, 5); paint(c, '#fff', d, 0); } }],
   sam: ['Uncle Sam hat', c => { const b = 'M-11 0L-13 -27Q0 -30 13 -27L11 0z'; paint(c, '#fff', b, 0); for (const x of [-10, -2, 6]) paint(c, '#E8302A', `M${x} -9L${x - .6} -28L${x + 3.6} -28L${x + 3.8} -9z`, 0); paint(c, '#2F5FCB', 'M-11.4 -2L-12 -10L12 -10L11.4 -2z', 0); for (const x of [-7, 0, 7]) paint(c, '#fff', dot(x, -6, 1.7), 0); paint(c, '', b); paint(c, '#2F5FCB', 'M-20 -1Q0 -4 20 -1Q21 3 18 3Q0 1 -18 3Q-21 3 -20 -1z'); }],
-  tirol: ['Bavarian hat', c => { paint(c, '#fff', 'M8 -8Q9 -26 19 -33Q23 -20 13 -7z', 2.6); paint(c, '#4C8C4A', 'M-12 0C-14 -13 -9 -23 -3 -20Q1 -17 5 -20C11 -21 13 -11 12 0z'); paint(c, '#8A5A2E', 'M-12.4 -1L-12.6 -6.5L12.4 -6.5L12.4 -1z', 2.2); paint(c, '#4C8C4A', 'M-22 -3Q0 -1 21 -4Q24 3 14 4Q0 3 -14 4Q-25 4 -22 -3z'); }],
+  stein: ['drinking helmet', c => { // Bavarian diamonds, a mug on each side (one half empty) because that one has the straw
+    const L = 3.4, P = d => new Path2D(d), tube = (col, w, l, d) => { c.lineWidth = w + l * 2; c.stroke(P(d)); c.strokeStyle = col; c.lineWidth = w; c.stroke(P(d)); c.strokeStyle = INK; };
+    const straw = 'M30 0L28.4 19Q27.4 29 19 29.3L14.5 29.6'; tube('#fff', 3, L, straw); c.lineCap = 'butt'; c.setLineDash([4, 4.4]); c.strokeStyle = '#E8302A'; c.lineWidth = 3; c.stroke(P(straw)); c.setLineDash([]); c.lineCap = 'round'; c.strokeStyle = INK;
+    for (const [x, y, r, m, top] of [[-30, -8, -.12, -1, -4], [30.5, -6, .14, 1, 2]]) {
+      const l = L / .8, glass = P('M-10 -10L-9 12Q-8.6 15 -5 15.4Q0 16 5.4 15.2Q8.6 14.6 9 11.6L10 -10z'); c.save(); c.translate(x, y); c.rotate(r); c.scale(m * .8, .8); tube('#fff', 3, l, 'M8 -5Q18 -7 17 3Q16 11 8 9');
+      c.save(); c.clip(glass); c.fillStyle = '#EAF6FC'; c.fillRect(-20, -20, 40, 50); c.fillStyle = '#FFB31A'; c.fillRect(-20, top, 40, 50); c.fillStyle = '#FFD25E'; c.fillRect(-7.4, top, 4, 50); if (top > 0) paint(c, '#fff', `M-12 ${top - 1}Q-8 ${top - 6} -4 ${top - 2}Q0 ${top - 6} 4 ${top - 2}Q8 ${top - 5} 12 ${top - 1}L12 ${top + 3}L-12 ${top + 3}z`, 0); c.restore(); paint(c, '', glass, l);
+      if (top < 0) paint(c, '#fff', 'M-11 -5C-17 -9 -15 -17 -9 -16C-8 -23 2 -24 4 -18C10 -21 16 -14 12 -9C13 -4 8 -2 6 -5C4 -3 2 -3 1 -5C0 2 -6 2 -6 -4Q-9 -3 -11 -5z', l); c.restore(); }
+    const dome = P('M-23 2C-26 -16 -14 -30 1 -30C16 -30 26 -17 23 2z'); c.save(); c.clip(dome); c.fillStyle = '#fff'; c.fillRect(-30, -34, 60, 40); c.save(); c.translate(1, -13); c.rotate(.12); c.fillStyle = '#3F8DEB'; c.beginPath();
+    for (let j = -2; j < 3; j++) for (let i = -3; i < 4; i++) { const x = i * 15, y = j * 19; c.moveTo(x, y - 9.5); c.lineTo(x + 7.5, y); c.lineTo(x, y + 9.5); c.lineTo(x - 7.5, y); c.closePath(); } c.fill(); c.restore(); c.restore();
+    paint(c, '', dome, L); paint(c, '#3F8DEB', 'M-25 -2Q0 3 25 -3Q28 3 24 6Q0 10 -24 7Q-28 4 -25 -2z', L); }],
   witch: ['witch hat', c => { paint(c, '#4A3A66', 'M-12 0Q-7 -12 -5 -21Q-4 -30 9 -35Q3 -27 6 -21Q9 -9 12 0z'); paint(c, '#FF8A26', 'M-11 -2L-9.4 -8L9.4 -8L11 -2z', 2.2); paint(c, '#4A3A66', dot(0, 1, 22, 3.8)); }],
   shell: ['eggshell', c => { // the top half of an egg, tight around his head. The cracks go up over his eyes
     const p = new Path2D('M-20.3 11C-20 -4 -12 -15 -1 -15.4C10 -15.4 17 -4 18.4 10L12 2.6L4.6 9.4L-2 2.2L-9 9.4L-14 3z'); c.save(); c.clip(p); c.fillStyle = '#B49AE8'; c.fillRect(-30, -30, 60, 60);

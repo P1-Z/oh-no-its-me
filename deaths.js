@@ -9,7 +9,7 @@ const BACK = { '#E8302A': '#B01F1C', '#FFFFFF': '#CFDBEA', '#2F6FE0': '#1F4DAE',
 const PIECES = {
   square: (c, r, col) => { c.fillStyle = col; c.fillRect(-r, -r, r * 2, r * 2); },
   ribbon: (c, r, col) => { line(c, BACK[col], r * .34, `M${-r} ${r * .12}q${r * .25} ${-r * .8} ${r * .5} 0t${r * .5} 0t${r * .5} 0t${r * .5} 0`); line(c, col, r * .34, `M${-r} 0q${r * .25} ${-r * .8} ${r * .5} 0t${r * .5} 0t${r * .5} 0t${r * .5} 0`); },
-  lump: (c, r, col) => { for (const [k, w, y] of [[col, 1, .1], ['#FFFFFF', .92, -.08]]) for (const [a, b, z] of [[0, 0, .72], [-.45, .14, .5], [.46, .1, .52], [.1, -.4, .5], [-.22, .36, .42]]) flat(c, k, dot(a * r, (b + y) * r, z * r * w)); },
+  suds: (c, r) => { const at = [[0, 0, .7], [.1, .55, .44], [.9, .48, .3], [2, .6, .38], [2.9, .74, .2], [3.7, .5, .47], [4.7, .66, .27], [5.4, .56, .4], [.55, 1.08, .1], [4.3, 1.04, .13]].map(([a, d, z]) => [Math.cos(a + r * 1.7) * d, Math.sin(a + r * 1.7) * d, z]); for (const [col, y0] of [['#CBD8E3', .16], ['#FFFFFF', 0]]) for (const [x, y, z] of at) flat(c, col, dot(x * r, (y + y0) * r, z * r)); if (r > 13) for (const [x, y, z] of [[-.22, .12, .1], [.3, -.12, .07]]) flat(c, '#DCE5EC', dot(x * r, y * r, z * r)); }, // foam from above
   dust: (c, r, col) => flat(c, col, dot(0, 0, r)),
   snowball: (c, r) => { flat(c, 'rgba(0,0,0,.22)', dot(r * .16, r * .3, r)); flat(c, '#A9CBE4', dot(0, 0, r)); c.save(); c.clip(dot(0, 0, r)); flat(c, '#FFFFFF', dot(-r * .16, -r * .2, r)); c.restore(); },
   coal: (c, r, col) => { paint(c, col, `M${-r} ${r * .2}L${-r * .5} ${-r * .8}L${r * .5} ${-r * .9}L${r} 0L${r * .4} ${r * .8}L${-r * .5} ${r * .8}z`, 3); line(c, '#6A6A6A', 2, `M${-r * .3} ${-r * .4}L${r * .3} ${-r * .5}`); },
@@ -19,13 +19,11 @@ const PIECES = {
   seed: (c, r) => paint(c, '#FFF0C8', `M0 ${-r}C${r * .75} ${-r * .1} ${r * .6} ${r * .8} 0 ${r * .8}C${-r * .6} ${r * .8} ${-r * .75} ${-r * .1} 0 ${-r}z`, 2.6),
   shard: (c, r, col, inner) => { const d = new Path2D(`M${-r} ${r * .25}C${-r * .9} ${-r * .8} ${r * .7} ${-r * .95} ${r} ${r * .1}L${r * .5} ${r * .02}L${r * .2} ${r * .5}L${-r * .25} ${r * .1}L${-r * .6} ${r * .5}z`); flat(c, col, d); c.save(); c.clip(d); line(c, inner, r * .4, `M${-r} ${r * .5}L${-r * .6} ${r * .4}L${-r * .25} ${r * .05}L${r * .2} ${r * .45}L${r * .5} 0L${r} ${r * .1}`); c.restore(); paint(c, '', d, 3.8); },
 };
-const mound = 'M-62 36C-80 31 -78 7 -59 4C-65 -20 -40 -38 -20 -30C-8 -50 28 -47 35 -26C58 -28 70 -5 58 8C77 14 73 34 58 37C32 44 -34 43 -62 36z';
 function face(c, t, x = 0, y = 0, wide = 1) { // x eyes and a flat mouth, a little late for everything he moves with
   c.save(); c.translate(x + Math.sin(t * 1.9 - .6) * 5, y + Math.cos(t * 1.4 - .5) * 3); c.rotate(Math.sin(t * 1.9 - .9) * .1); c.strokeStyle = INK; c.lineWidth = 6;
   c.stroke(new Path2D(`M${-23 * wide} -14l12 12m0 -12l-12 12M${11 * wide} -17l12 12m0 -12l-12 12M-9 17Q3 15.8 16 16.6`)); c.restore();
 }
 const pop = (t, from = .1) => { const u = t - from; return u <= 0 ? 0 : 1 - Math.exp(-u * 9) * Math.cos(u * 17); }; // jumps up, too big first
-const heap = (c, col, under) => { const p = new Path2D(mound); flat(c, under, p); c.save(); c.clip(p); c.translate(-2, -9); flat(c, col, p); c.restore(); paint(c, '', p, L); };
 
 /* ---------- the holidays ---------- */
 // liquid: [color, small]. pieces: add(how many, shape, size from, to, distance from, to, colors, more). rest: what is left, drawn around 0,0. t: since the burst, T: the clock
@@ -59,11 +57,11 @@ const KINDS = {
       flat(c, '#A9CBE4', head); c.save(); c.clip(head); c.translate(-5, -7); flat(c, '#FFFFFF', head); c.restore(); paint(c, '', head, L);
       face(c, T, -2, 5); c.save(); c.translate(Math.sin(T * 1.9 - .6) * 5, Math.cos(T * 1.4 - .5) * 3); paint(c, '#FF8A26', 'M-1 2Q3 -2 6 2L30 10Q32 13 28 13.6L2 13Q-4 8 -1 2z', 4); c.restore();
       if (o.hat) { const u = Math.min(1, t / .95), y = -43 - 330 * 4 * u * (1 - u); c.save(); c.translate((1 - u) * -30, y); c.rotate((1 - u) * 9 + Math.sin(T * 1.9 - .4) * .06); c.scale(1.9, 1.9); o.hat(c); c.restore(); } } },
-  beer: { // Oktoberfest
+  beer: { // Oktoberfest: he was the mug all along, and it fell over
     liquid: [['#FFB31A'], ['#FFF6DC', true]],
-    pieces(add) { add(20, 'lump', 8, 21, 70, 300, ['#EBD9A8'], { last: [.4, .9] }); add(34, 'bubble', 3, 10, 40, 360, ['#fff'], { last: [.5, 1.1] }); add(5, 'pretzel', 24, 31, 130, 300, ['#B5652B'], { last: [.6, 1] }); },
-    rest(c, t, T) { const k = pop(t); c.rotate(Math.sin(T * 1.9) * .035); c.scale(k * (1 + .02 * Math.sin(T * 3.8)), k * (1 - .02 * Math.sin(T * 3.8))); heap(c, '#FFFDF2', '#EBD9A8'); face(c, T, -2, 2);
-      for (let i = 0; i < 6; i++) { const u = (T * .55 + i * .37) % 1, x = Math.sin(i * 2.4) * 44 + Math.sin(T * 3 + i) * 4; c.save(); c.globalAlpha *= Math.min(1, (1 - u) * 5) * Math.min(1, k); c.translate(x, -34 - u * 62); PIECES.bubble(c, 4 + i % 3 * 2.4 + u * 3); c.restore(); } } },
+    pieces(add) { add(22, 'suds', 8, 24, 60, 300, ['#fff'], { last: [.4, .9], high: .4 }); add(34, 'bubble', 3, 10, 40, 360, ['#fff'], { last: [.5, 1.1] }); add(5, 'pretzel', 24, 31, 130, 300, ['#B5652B'], { last: [.6, 1] }); },
+    rest(c, t, T) { const k = pop(t), fall = 1 - Math.exp(-Math.max(0, t - .12) * 5) * Math.cos(Math.max(0, t - .12) * 9); if (!k) return; c.rotate(-.95 * fall + Math.sin(T * 1.9) * .07); c.scale(k, k);
+      c.save(); c.scale(2.05, 2.05); root.Feast.mug(c, L / 2.05); c.restore(); face(c, T, -2, 17, .8); } },
   ghost: { // Halloween: pumpkin everywhere, and he leaves it as a ghost
     liquid: [['#FF8A26'], ['#D65A0C', true]],
     pieces(add) { add(30, 'seed', 6, 10, 60, 380, ['#FFF0C8'], { last: [.5, 1.1] }); add(11, 'shard', 14, 34, 80, 300, ['#FF8A26'], { inner: '#FFC98A', last: [.5, .9] }); add(1, 'shard', 40, 40, 110, 130, ['#FF8A26'], { inner: '#FFC98A', last: [.7, .7] }); },
@@ -80,13 +78,13 @@ const KINDS = {
 function burst(kind, x, y, { cols = [], skin = '#FFC90E', hat = null, few = false, calm = false } = {}) {
   const R = Math.random, parts = [], K = KINDS[kind], pick = ([a, b]) => a + R() * (b - a), lean = R() * TAU;
   K.pieces((n, shape, r0, r1, d0, d1, col, { last = [.5, 1], fall = [0, 0], sway = 0, flip = false, high = .7, inner } = {}) => {
-    for (let i = few ? Math.ceil(n * .6) : n; i--;) { const a = R() * TAU, one = 1 + .28 * Math.cos(a - lean); parts.push({ shape, inner, col: col[i % col.length], r: r0 + (r1 - r0) * R() ** 1.6, a, d: (d0 + (d1 - d0) * R() ** .8) * one, last: pick(last), fall: pick(fall), sway: sway * (.4 + R()), w: 2 + R() * 3, ph: R() * 7, turn: R() * TAU, spin: (R() - .5) * (shape === 'lump' ? 1 : 9), flip: flip ? 5 + R() * 9 : 0, high }); }
+    for (let i = few ? Math.ceil(n * .6) : n; i--;) { const a = R() * TAU, one = 1 + .28 * Math.cos(a - lean); parts.push({ shape, inner, col: col[i % col.length], r: r0 + (r1 - r0) * R() ** 1.6, a, d: (d0 + (d1 - d0) * R() ** .8) * one, last: pick(last), fall: pick(fall), sway: sway * (.4 + R()), w: 2 + R() * 3, ph: R() * 7, turn: R() * TAU, spin: (R() - .5) * (shape === 'suds' ? 1 : 9), flip: flip ? 5 + R() * 9 : 0, high }); }
   }, cols, skin);
   const q = { kind, x, y, t: calm ? 9 : 0, parts, skin, hat }; K.make?.(q, R); return q;
 }
 function piece(c, q, p, res) { // where it is depends only on the time
   const u = Math.min(q.t, p.last), go = (1 - Math.exp(-5 * u)) / (1 - Math.exp(-5 * p.last)), up = 1 + p.high * Math.sin(Math.PI * u / p.last), f = p.flip ? Math.cos(p.flip * (p.last - u)) : 1, r = Math.max(2, Math.round(p.r)), col = f < 0 ? BACK[p.col] || p.col : p.col, h = r * 1.35 + 5;
-  c.save(); c.translate(q.x + Math.cos(p.a) * p.d * go + Math.sin(u * p.w + p.ph) * p.sway * Math.min(1, u), q.y + Math.sin(p.a) * p.d * go + p.fall * u); c.rotate(p.shape === 'lump' ? 0 : p.turn + p.spin * u); c.scale(up, up * Math.max(.1, Math.abs(f)));
+  c.save(); c.translate(q.x + Math.cos(p.a) * p.d * go + Math.sin(u * p.w + p.ph) * p.sway * Math.min(1, u), q.y + Math.sin(p.a) * p.d * go + p.fall * u); c.rotate(p.shape === 'suds' ? 0 : p.turn + p.spin * u); c.scale(up, up * Math.max(.1, Math.abs(f)));
   stick(c, 'bit' + p.shape + r + col, -h, -h, h * 2, h * 2, res, s => { s.lineCap = s.lineJoin = 'round'; s.strokeStyle = INK; PIECES[p.shape](s, r, col, p.inner); }); c.restore();
 }
 function draw(c, q, T, res) {

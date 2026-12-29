@@ -265,9 +265,9 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
 </div></section>
 
 <script src="core.js?v=7"></script>
-<script src="looks.js?v=11"></script>
-<script src="holidays.js?v=6"></script>
-<script src="deaths.js?v=1"></script>
+<script src="looks.js?v=12"></script>
+<script src="holidays.js?v=7"></script>
+<script src="deaths.js?v=2"></script>
 <script src="sounds.js?v=4" async></script> <!-- raise v with every release, or browsers mix old and new files for some minutes -->
 <script>
 {
@@ -622,7 +622,7 @@ let dressing = 'you';
 function badge(cv, id) { // one prize, as big as fits in its canvas
   const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
   if (id[0] === '#') return guy(c, cv.width / 2, cv.height * .56, { fill: COLORS[id.slice(1)], look: 0, size: cv.height / 76, air: true });
-  const k = cv.height / ({ cap: 48, cowboy: 56, viking: 56, top: 48, santa: 50, sam: 52, tirol: 56, witch: 60, flowers: 60, shell: 40 }[id] || 44); c.setTransform(k, 0, 0, k, cv.width / 2 - k * ({ party: 1, cap: 6, duck: 2, santa: -4 }[id] || 0), cv.height * (['cap', 'egg', 'crown', 'viking', 'propeller', 'cowboy', 'top', 'santa'].includes(id) ? .7 : ['flowers', 'shell'].includes(id) ? .6 : .8)); hat(c, id);
+  const k = cv.height / ({ cap: 48, cowboy: 56, viking: 56, top: 48, santa: 50, sam: 52, stein: 88, witch: 60, flowers: 60, shell: 40 }[id] || 44); c.setTransform(k, 0, 0, k, cv.width / 2 - k * ({ party: 1, cap: 6, duck: 2, santa: -4 }[id] || 0), cv.height * (['cap', 'egg', 'crown', 'viking', 'propeller', 'cowboy', 'top', 'santa'].includes(id) ? .7 : id === 'stein' ? .46 : ['flowers', 'shell'].includes(id) ? .6 : .8)); hat(c, id);
 }
 function tiles() {
   const row = $('hats'), hues = $('colors'), now = dressing === 'you' ? youHat() : copyHat();
@@ -860,7 +860,7 @@ function world(alpha) {
       }
     }
   }
-  for (const h of loose) { g.save(); g.globalAlpha = Math.min(1, h.life * 3); g.translate(h.x, h.y); g.rotate(h.turn); g.scale(1.25 * boost, 1.25 * boost); g.translate(0, 8); stamped(g, 'loose' + h.id, -38, -46, 76, 62, px() * boost * 1.6, c => hat(c, h.id)); g.restore(); }
+  for (const h of loose) { g.save(); g.globalAlpha = Math.min(1, h.life * 3); g.translate(h.x, h.y); g.rotate(h.turn); g.scale(1.25 * boost, 1.25 * boost); g.translate(0, 8); stamped(g, 'loose' + h.id, -50, -46, 100, 84, px() * boost * 1.6, c => hat(c, h.id)); g.restore(); }
   if (s.mode === 'dark' && !(phase === 'dying' && burstYet)) { night(px1, py1, s); prey(s, t); }
   if (feast.candles && s.mode === 'dark' && !s.dead) { // carried in front of you
     const side = s.p.face || 1, f = calm.matches ? 0 : Math.floor(clock * 9) % 3; g.save(); g.translate(px1 + side * 45 * boost, py1 + 4 * boost - Math.abs(Math.sin(stride)) * 4); g.scale(boost * 1.15, boost * 1.15);

@@ -15,7 +15,7 @@ const LIST = {
   christmas: { on: (ms, y, m, d) => m === 12 && d >= 20 || m === 1 && d === 1, hat: 'santa', death: 'snow', snow: true, treat: 'cane', in: 'ice' },
   newyear: { on: (ms, y, m, d) => m === 12 && d === 31 || m === 1 && d === 1, death: 'paper', rockets: true },
   july4: { on: (ms, y, m, d) => m === 7 && d === 4, hat: 'sam', death: 'paper', rockets: true },
-  oktoberfest: { on: (ms, y, m, d) => { const s = new Date(y, 8, 16, 12); while (s.getDay() !== 6) s.setDate(s.getDate() + 1); const e = new Date(y, 9, 1, 12); while (e.getDay()) e.setDate(e.getDate() + 1); if (e.getDate() < 3) e.setDate(3); return at(y, m, d) >= s.getTime() && at(y, m, d) <= e.getTime(); }, hat: 'tirol', death: 'beer', treat: 'beer' },
+  oktoberfest: { on: (ms, y, m, d) => { const s = new Date(y, 8, 16, 12); while (s.getDay() !== 6) s.setDate(s.getDate() + 1); const e = new Date(y, 9, 1, 12); while (e.getDay()) e.setDate(e.getDate() + 1); if (e.getDate() < 3) e.setDate(3); return at(y, m, d) >= s.getTime() && at(y, m, d) <= e.getTime(); }, hat: 'stein', death: 'beer', treat: 'beer' },
   halloween: { on: (ms, y, m, d) => m === 10 && d >= 30, hat: 'witch', death: 'ghost', treat: 'pumpkin' },
   thanksgiving: { on: (ms, y, m, d) => m === 11 && new Date(y, 10, d).getDay() === 4 && d > 21 && d < 29, treat: 'drumstick' },
   easter: { on: (ms, y, m, d) => { const n = Math.round((at(y, m, d) - easter(y)) / DAY); return n >= -2 && n <= 1; }, hat: 'flowers', also: 'shell', death: 'egg', treat: 'egg' },
@@ -35,11 +35,13 @@ function today(ms = Date.now(), only = '') { // everything that is on, put toget
 /* ---------- what lies there instead of the star, about as big as the star ---------- */
 const P = d => new Path2D(d), flat = (c, col, d) => paint(c, col, d, 0), line = (c, col, w, d) => { c.strokeStyle = col; c.lineWidth = w; c.stroke(typeof d === 'string' ? P(d) : d); c.strokeStyle = INK; };
 const HOOK = 'M-3 31L6 -10Q9 -29 -5 -30Q-18 -30 -17 -15';
+function mug(c, L = 5) { // without a face: the one you collect has eyes, the one you turn into has crosses
+  for (const [col, w] of [[INK, 6 + L * 2], ['#fff', 6]]) line(c, col, w, 'M18 -6C36 -10 37 4 35 13C33 24 24 24 16 22');
+  const glass = P('M-24 -14L-21 27Q-20 33 -13 34Q-1 36 11 34Q18 33 18 27L21 -14z'); c.save(); c.clip(glass); c.fillStyle = '#FFB31A'; c.fillRect(-40, -40, 80, 90); flat(c, '#FFD25E', 'M-26 -20L-15 -20L-12 40L-24 40z'); for (const [x, y, r] of [[13, 24, 2.4], [8, 29, 1.7], [14, 14, 1.6]]) flat(c, '#FFE9A8', dot(x, y, r)); c.restore(); paint(c, '', glass, L);
+  paint(c, '#fff', 'M-25 -9C-35 -14 -31 -28 -20 -26C-19 -37 -4 -40 2 -32C11 -40 26 -32 23 -23C32 -19 28 -7 19 -9C16 -3 9 -4 7 -9C3 -7 -1 -7 -4 -10C-6 -2 -16 -1 -17 -9Q-21 -6 -25 -9z', L);
+}
 const TREATS = {
-  beer: ['beer', c => {
-    line(c, INK, 13, 'M16 -8Q33 -10 32 6Q31 20 16 19'); line(c, '#fff', 5, 'M16 -8Q33 -10 32 6Q31 20 16 19');
-    paint(c, '#FFB81F', 'M-22 -14L-19 28Q-2 33 15 28L18 -14z', 0); flat(c, '#FFD25E', 'M-14 -10L-12 25L-5 26L-6 -10z'); flat(c, '#FFD25E', 'M3 -10L3 26L9 25L11 -10z'); paint(c, '', 'M-22 -14L-19 28Q-2 33 15 28L18 -14z', 5);
-    paint(c, '#fff', 'M-25 -10C-33 -18 -26 -29 -17 -27C-14 -36 0 -37 4 -29C13 -34 25 -26 21 -16C22 -8 14 -7 11 -10C10 2 3 3 1 -8C-6 -5 -9 -7 -12 -9C-15 -4 -22 -4 -25 -10z', 5); }],
+  beer: ['beer', c => { c.rotate(.07); mug(c); flat(c, INK, dot(-8, 4, 3.1)); flat(c, INK, dot(7, 2.5, 3.1)); line(c, INK, 4.6, 'M-4 15Q2 14.4 8 14.8'); }],
   cane: ['candy cane', c => { c.lineCap = 'round'; line(c, INK, 19, HOOK); line(c, '#fff', 10, HOOK); c.lineCap = 'butt'; c.setLineDash([8, 9]); line(c, '#E8302A', 10, HOOK); c.setLineDash([]); c.lineCap = 'round'; }],
   donut: ['donut', c => { // a sufganiyah: a pale stripe around it, dusted with sugar, jam on top
     const bun = 'M-31 3C-31 -15 -17 -24 0 -24C17 -24 31 -15 31 3C31 19 17 26 0 26C-17 26 -31 19 -31 3z'; flat(c, '#DE9A4E', bun); c.save(); c.clip(P(bun)); line(c, '#F6D9A2', 6, 'M-36 6Q0 21 36 6'); c.restore();
@@ -83,5 +85,5 @@ function drifts(c) { // snow that has piled up along the bottom of the paper, an
   c.fillStyle = 'rgba(255,255,255,.9)'; c.fill(P('M2 998L4 880Q22 900 34 934Q80 936 104 966Q170 956 214 978Q300 966 380 982Q470 972 560 985Q660 968 742 980Q800 958 868 968Q900 930 946 930Q972 890 996 862L998 998z'));
   c.strokeStyle = 'rgba(110,160,205,.45)'; c.lineWidth = 5; c.lineCap = 'round'; c.stroke(P('M30 962Q62 956 88 978M912 956Q940 944 972 950M640 990Q700 980 730 990'));
 }
-root.Feast = { LIST, TREATS, today, night, treat, menorah, rocket, drifts };
+root.Feast = { LIST, TREATS, today, night, treat, mug, menorah, rocket, drifts };
 })(typeof window === 'undefined' ? globalThis : window);
