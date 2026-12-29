@@ -11,6 +11,8 @@ const kinds = {
   'clears first':{ react: 0.16, look: 0.54, miss: 0.06, runs: 100, cheat: 1 }, // the cheap way: kill everybody, then take the star
   'only kills':  { react: 0.16, look: 0.54, miss: 0.06, runs: 100, cheat: 2 }, // never takes a star, waits for the copies that late stars make
 };
+kinds.camper = { ...kinds.decent, runs: 40, cheat: 3 }; // waits next to the star for the bar, then smashes the new copy the moment it can be touched
+kinds['patient camper'] = { ...kinds.camper, ripe: 1 }; // the same, but waits until that is no longer a cheap kill
 for (const m of MODES) for (const who of ['casual', 'decent']) kinds[m + ' ' + who] = { ...kinds[who], mode: m, runs: 100 };
 for (const c of [1, 2]) kinds['bombs cheat ' + c] = { ...kinds.decent, mode: 'bombs', runs: 60, cheat: c };
 delete kinds['dark casual']; delete kinds['dark decent']; // a bot sees in the dark, so that one says nothing
@@ -25,12 +27,34 @@ function cheater(k, r) {
     return bot(to ? Object.create(s, { star: { value: to } }) : s);
   };
 }
-const MAX = 180; // seconds of play before a run is called endless
+// the camper: waits next to the star until the bar is full, takes it, and smashes the new copy the moment it can be touched
+function camper(k, r) {
+  const bot = makeBot({ ...k, rand: r }), o = {}, go = { x: 0, y: 0, dash: false }; let next = 0;
+  return s => {
+    const p = s.p, st = s.star, left = st.life - (s.t - st.born), d = Math.hypot(st.x - p.x, st.y - p.y), n = s.copies.length;
+    const old = s.copies.filter(q => !k.ripe || s.t - q.born - C.GHOST > C.FRESH - .1);
+    if (old.length && s.charge >= 1) { // the nearest one: be there when it turns solid, then dash
+      let c = null, near = Infinity; for (const q of old) { copyAt(q, s.t + .1, o); const l = Math.hypot(o.x - p.x, o.y - p.y); if (l < near) { near = l; c = q; } }
+      copyAt(c, s.t + Math.min(.17, near / 1500), o); const x = o.x - p.x, y = o.y - p.y, l = Math.hypot(x, y) || 1;
+      if (s.t < next) return go; next = s.t + k.react * (.7 + .6 * r()); go.dash = false;
+      if (o.solid && l < 230) { go.x = x / l; go.y = y / l; go.dash = true; next = 0; return go; }
+      if (!o.solid) { const w = l > 130 ? 1 : l < 90 ? -1 : 0; go.x = x / l * w; go.y = y / l * w; return go; }
+      return bot(Object.create(s, { star: { value: { x: o.x, y: o.y } } }));
+    }
+    go.dash = false;
+    if (s.stars && s.charge < 1 && left > d / C.SPEED + .15 + k.react) { // wait beside it
+      if (n) { const a = Math.atan2(p.y - st.y, p.x - st.x); return bot(Object.create(s, { star: { value: { x: st.x + Math.cos(a) * 150, y: st.y + Math.sin(a) * 150 } }, charge: { value: 0 } })); }
+      const w = d > 95 ? 1 : d < 80 ? -1 : 0; go.x = (st.x - p.x) / d * w; go.y = (st.y - p.y) / d * w; return go;
+    }
+    return bot(s);
+  };
+}
+const MAX = +process.env.MAX || 180; // seconds of play before a run is called endless
 
 function measure(name, N) {
   const k = kinds[name], sc = [], tm = []; let bombed = 0, around = 0, steps = 0, late = 0, endless = 0, early = 0;
   for (let i = 0; i < N; i++) {
-    const r = rng(i * 77 + 5), s = newRun(i + 1, k.mode), bot = k.cheat ? cheater(k, r) : makeBot({ ...k, rand: r });
+    const r = rng(i * 77 + 5), s = newRun(i + 1, k.mode), bot = k.cheat === 3 ? camper(k, r) : k.cheat ? cheater(k, r) : makeBot({ ...k, rand: r });
     while (!s.dead && s.t < MAX) {
       step(s, bot(s)); if (s.score >= 20) { around += s.copies.length; steps++; }
       assert(Number.isFinite(s.p.x + s.p.y) && s.p.x >= C.WALL && s.p.x <= C.SIZE - C.WALL);
@@ -87,6 +111,12 @@ function rules() {
   // a run played back from its log is the same run
   for (let k = 0; k < 12; k++) { const s = newRun(k + 40), b = makeBot({ react: .2, look: .4, miss: .1, rand: rng(k) }), log = []; while (!s.dead && s.t < 90) { const i = tidy(b(s)); note(log, i); step(s, i); }
     const q = replay(k + 40, Uint8Array.from(log), 1e6); assert.deepStrictEqual([q.score, q.t, q.p.x, q.p.y, !!q.dead], [s.score, s.t, s.p.x, s.p.y, !!s.dead]); }
+  // a cheap kill: no point, no bar, and the next star makes two copies, one from each end. Not for beginners, not in a crowd, not once it has walked a while
+  { const go = (score, others, age) => { const s = newRun(9); s.score = score; const put = (x, born) => s.copies.push({ n: 1, path: [x, 560, 0, x, 560, 0], len: 1, born, walked: 0, nearT: -9 }); put(610, -age - C.GHOST); for (let k = 0; k < others; k++) { put(60, 1e9); }
+      s.made = 1 + others; for (let i = 0; i < 25; i++) step(s, { x: 1, y: 0, dash: i === 0 }); assert(s.pops === 1); return s; };
+    const s = go(10, 0, 1); assert(s.score === 10 && s.charge < .1 && s.owed === 1); for (let i = 0; i < 90; i++) step(s, { x: 0, y: i < 45 ? 1 : -1 }); s.p.x = s.star.x; s.p.y = s.star.y; step(s, { x: 0, y: 0 });
+    assert(s.score === 11 && s.copies.length === 2 && !s.owed); const [a, b] = s.copies, last = a.len * 3; assert(a.path[0] === b.path[last] && a.path[1] === b.path[last + 1] && b.path[0] === a.path[last]);
+    for (const [score, others, age] of [[9, 0, 1], [10, 3, 1], [10, 0, C.FRESH + .1]]) { const q = go(score, others, age); assert(q.score === score + 1 && !q.owed && q.charge > .5); } }
   // on a phone a dash that would just have missed bends and hits, any other dash stays exactly where the thumb points
   { const turn = (a, far, off = 0) => { const s = newRun(9); s.star.x = s.star.y = 60; s.copies.push({ n: 1, path: [500 + far, 560, 0, 500 + far, 560, 0], len: 1, born: -5, walked: off, nearT: -9 });
       const x = Math.cos(a * Math.PI / 180), y = Math.sin(a * Math.PI / 180), b = tidy({ ...assist(s, x, y), dash: true }), log = []; note(log, b); step(s, b); for (let i = 0; i < 40; i++) step(s, { x: 0, y: 0 });

@@ -3,7 +3,7 @@
 // Math.sqrt in there (exp, sin, cos and hypot differ in the last digit). Change a rule? Raise RULES and deploy the server again.
 (function (root) {
   const C = {
-    RULES: 2,
+    RULES: 3,
     SIZE: 1000,        // the sheet is SIZE x SIZE on every screen, so scores compare fairly
     WALL: 45,          // how close to the edge you can walk
     STEP: 1 / 120,     // fixed time step
@@ -17,6 +17,9 @@
     DASH_REACH: 26,    // a dash hits this much wider than a touch
     DASH_REFILL: 5,    // seconds until you can dash again
     DASH_KILL: 0.5,    // how much of that a kill gives back: two in one dash and you can go again at once
+    FRESH: 5,          // a copy smashed sooner than this, on a nearly empty paper, was a cheap kill: no point, nothing for the bar, and it comes back as two
+    FRESH_FEW: 2,      // nearly empty: at most this many others around
+    FRESH_FROM: 10,    // beginners may: it starts at this score
     ASSIST: 30,        // on a phone a dash is aimed up to this many degrees over to hit what it would just have missed
     COPY_RATE: 0.82,   // copies replay you a little slower than you moved
     GHOST: 0.8,        // a new copy is harmless this long
@@ -71,7 +74,7 @@
     const s = {
       mode, bombs: [],
       seed: seed >>> 0, rand: rng(seed), t: 0, steps: 0, score: 0, stars: 0, pops: 0, close: 0,
-      charge: 1, dead: null, made: 0,
+      charge: 1, dead: null, made: 0, owed: 0,
       p: { x: 500, y: 560, vx: 0, vy: 0, fx: 0, fy: -1, hx: 0, hy: -1, dash: 0, safe: 0, dashPops: 0 },
       star: null, copies: [], history: [], rec: [], recStart: 0, events: [],
       from: { x: 500, y: 560 },
@@ -101,11 +104,19 @@
     return life - (life - least) * Math.min(1, s.score / C.RUSH_SCORE) * Math.max(0, 1 - s.copies.length / C.RUSH_COPIES);
   }
 
+  // Waiting next to the star until the bar was full, then smashing the new copy the moment it could be touched: nobody ever chased you, and it beat really playing.
+  const fresh = (s, c) => s.score >= C.FRESH_FROM && s.copies.length <= C.FRESH_FEW + 1 && s.t - c.born - C.GHOST < C.FRESH;
+
   function makeCopy(s) {
     if (s.rec.length < 6) s.rec.push(s.p.x, s.p.y, 0);
     const c = { n: ++s.made, path: s.rec, len: s.rec.length / 3 - 1, born: s.t, walked: s.recStart, nearT: -9, near: false, popped: false };
     s.copies.push(c);
     s.history.push(c);
+    if (s.owed) { // the one you smashed too soon is back: it walks the same path from the other end
+      s.owed--; const path = []; for (let i = c.len; i >= 0; i--) path.push(c.path[i * 3], c.path[i * 3 + 1], c.path[i * 3 + 2]);
+      const twin = { n: ++s.made, path, len: c.len, born: s.t, walked: s.recStart, nearT: -9, near: false, popped: false };
+      s.copies.push(twin); s.history.push(twin); s.events.push({ type: 'twin', x: path[0], y: path[1] });
+    }
     s.rec = [s.p.x, s.p.y, s.p.dash > 0 ? 1 : 0];
     s.recStart = s.t;
     return c;
@@ -200,9 +211,9 @@
       const d = dist(o.x - p.x, o.y - p.y);
       if (d < C.HIT + (p.safe > 0 ? C.DASH_REACH : 0)) {
         if (p.safe > 0) {
-          s.copies.splice(i, 1); c.popped = true;
-          s.pops++; s.score++; s.charge = Math.min(1, s.charge + C.DASH_KILL); p.dashPops++; p.safe = Math.max(p.safe, C.DASH_CHAIN);
-          s.events.push({ type: 'pop', x: o.x, y: o.y, dx: p.hx, dy: p.hy, n: c.n, count: p.dashPops });
+          const cheap = fresh(s, c); s.copies.splice(i, 1); c.popped = true; s.pops++; p.dashPops++;
+          if (cheap) s.owed++; else { s.score++; s.charge = Math.min(1, s.charge + C.DASH_KILL); } p.safe = Math.max(p.safe, C.DASH_CHAIN);
+          s.events.push({ type: 'pop', x: o.x, y: o.y, dx: p.hx, dy: p.hy, n: c.n, count: p.dashPops, cheap });
           continue;
         }
         s.dead = { by: c, x: o.x, y: o.y, ago: Math.max(1, Math.round(s.t - c.walked)) };
@@ -311,6 +322,6 @@
     return s;
   }
 
-  root.Core = { C, rng, newRun, step, copyAt, makeBot, assist, tidy, note, replay, MODES, daily, nextDay };
+  root.Core = { C, rng, newRun, step, copyAt, fresh, makeBot, assist, tidy, note, replay, MODES, daily, nextDay };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);

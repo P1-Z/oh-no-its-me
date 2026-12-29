@@ -304,7 +304,7 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
   <button class="main" id="dressed">Done</button>
 </div></section>
 
-<script src="core.js?v=7"></script>
+<script src="core.js?v=8"></script>
 <script src="looks.js?v=18"></script>
 <script src="holidays.js?v=11"></script>
 <script src="deaths.js?v=5"></script>
@@ -312,7 +312,7 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
 <script src="sounds.js?v=5" async></script> <!-- raise v with every release, or browsers mix old and new files for some minutes -->
 <script>
 {
-const { C, rng, newRun, step, copyAt, makeBot, assist, tidy, note, MODES, daily, nextDay } = Core;
+const { C, rng, newRun, step, copyAt, fresh: tooFresh, makeBot, assist, tidy, note, MODES, daily, nextDay } = Core;
 const { burn, cloud, roll, cloudDone, mark, letGo, WIDE, LAST, INK, YOU, COPY, HATS, COLORS, PRIZES, look, guy, hat, SEE, stick: stamped, ball, splat, bleed, stain, shine, pour } = Looks;
 const { FESTIVE, cracks, yolk } = Looks;
 const $ = id => document.getElementById(id);
@@ -407,7 +407,7 @@ function begin(seed, how) {
   if (how === 'dare' && dare) target = dare;
   feast = holiday(); phase = 'play'; layout();
   mode = how; run = newRun(seed, how === 'today' ? today.mode : how === 'dare' && target ? target.mode : ''); log = []; rings = []; fires = []; papers = []; puffs = []; if (run.mode === 'bombs') { burn(0); mark('glow'); } seen = 0; bot = null;
-  acc = freeze = shake = bump = 0; lastDash = -9; stage = 0; wipe = null; bits = []; words = []; after = []; wantDash = 0; beaten = false;
+  acc = freeze = shake = bump = 0; lastDash = lastCheap = -9; stage = 0; wipe = null; bits = []; words = []; after = []; wantDash = 0; beaten = false;
   prev.x = run.p.x; prev.y = run.p.y; drops = []; loose = []; wreck = null; wipeUp();
   aim.on = false; stick = null;
   panels();
@@ -902,12 +902,13 @@ const TIPS = [
 function tip(s) {
   if (s.mode && !s.made) return { bombs: feast.rockets ? 'Light the rocket, then run!' : 'Touch the bomb, then run!', dark: 'Follow the light', ice: 'Careful, it is slippery' }[s.mode];
   if (s.mode === 'bombs' && s.made < 3 && s.bombs.length) return 'Get out of the circle!';
+  if (s.t - lastCheap < 4) return s.owed ? 'Too soon! Now it comes back as two' : 'Told you';
   if ((mode === 'dare' || s.mode) && dashed) return '';
   if (dashed <= 3 && s.t - lastDash < 5) return s.t - lastDash < 2.5 ? 'Your copy will dash there too' : TIPS[3]();
   if (s.made < 2) return runs < 3 ? TIPS[s.made]() : '';
   return !dashed && s.charge >= 1 ? TIPS[2]() : '';
 }
-let lastDash = -9;
+let lastDash = -9, lastCheap = -9;
 const near = {};
 // your death: always on top, always in full light
 function mess(c) {
@@ -960,6 +961,9 @@ function world(alpha) {
       const c = o.c, d = Math.hypot(px1 - o.x, py1 - o.y), killer = s.dead && s.dead.by === c;
       const born = t - c.born;
       if (Math.abs(o.dx) > Math.abs(o.dy) * .2 + .3) c.face = Math.sign(o.dx); // faces where it walks, eyes on you
+      if (!demoing && !s.dead && tooFresh(s, c)) { // leave him alone until the ring is empty
+        const left = Math.min(1, 1 - (born - C.GHOST) / C.FRESH); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 6 * boost; g.beginPath(); g.arc(o.x, o.y - 2, 47 * boost, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); g.stroke();
+      }
       guy(g, o.x, o.y, { copy: true, fill: theirs(), hat: copyHat(), wind: HATS[copyHat()]?.[2] && wind(c, o.x, o.y), face: c.face || 1, size: boost, fast: px() * boost, look: Math.atan2(py1 - o.y, px1 - o.x), moving: o.moving && !s.dead, step: c.stride ?? c.n, dash: o.dash ? Math.atan2(o.dy, o.dx) : null,
         mood: killer || d < 130 && o.solid ? 'grin' : '', alpha: o.solid ? 1 : .25 + .3 * Math.min(1, born / C.GHOST), flash: o.soon && !s.dead && Math.floor(clock * 20) % 2 === 0 });
     } else if (!(phase === 'dying' && burstYet)) {
@@ -1244,8 +1248,9 @@ function happen(e) {
     if (!own || own.hue) spill(splat(e.x, e.y, e.dx, e.dy, { hue: own?.hue }), e.x, e.y, e.dx, e.dy);
     if (how === 'paper') toss(e.x, e.y, 150, ['#E8302A', '#FFFFFF', '#2F6FE0', '#E8302A', '#FFFFFF', '#2F6FE0', theirs()], e); else if (own) puffs.push(Object.assign(Deaths.puff(how, e.x, e.y, e.dx, e.dy, { few: touch, calm: calm.matches }), { wet: own.hue && drops.at(-1) }));
     if (copyHat()) loose.push({ id: copyHat(), x: e.x, y: e.y - 40, vx: e.dx * 620 + (Math.random() - .5) * 260, vy: e.dy * 620 - 160, turn: 0, spin: (Math.random() < .5 ? -1 : 1) * (7 + Math.random() * 6), life: .95 });
-    say(e.count > 1 ? `x${e.count}` : '+1', e.x, e.y, 50 + e.count * 12, YOU);
+    if (e.cheap) { if (phase !== 'title') lastCheap = run.t; say('too soon!', e.x, e.y, 50); } else say(e.count > 1 ? `x${e.count}` : '+1', e.x, e.y, 50 + e.count * 12, YOU);
   } else if (e.type === 'close') say('phew', e.x, e.y, 32);
+  else if (e.type === 'twin') { burst(e.x, e.y, 14, [INK, theirs()], 420); say('x2', e.x, e.y, 60); }
   else if (e.type === 'late') { shake = 6; burst(e.x, e.y, 8, [INK], 260); say('too slow', e.x, e.y, 44); }
   else if (e.type === 'dash') {
     burst(e.x, e.y, 14, ['#fff'], 420); shake = Math.max(shake, 7);
