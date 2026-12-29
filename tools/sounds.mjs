@@ -9,7 +9,7 @@ const FFMPEG = process.env.FFMPEG ?? (process.platform === 'win32' ? 'C:\\Progra
 
 // quiet: below this (dB) is silence. gap: this much silence (s) splits two takes. eq: [kind, Hz, dB, width]. ring: how far (dB)
 // a whistle may stick out of the sound around it. most: takes are cut off after this long (s). here: the file is in tools/.
-// last: the recording just stops, so it dies down and ends on one take of that kind, a little lower, that rings out by itself.
+// fade: the last seconds slowly go down to nothing (the bells are shaken at full volume until the recording stops).
 // level: how loud every take gets, lower for thumps that would hit the ceiling before they are all equal.
 // slices: takes these pieces out of every take (where they start, in seconds, each `most` long). crumbs: mixes in the ends of the takes of that kind, without their first hit. squash: evens out loud and soft parts. skip: takes to leave out (the first is 1). up: how many semitones higher every take that is left gets. A new recording of the same kind only needs a new file.
 const KINDS = {
@@ -28,8 +28,8 @@ const KINDS = {
   skid: { file: 'Glass, Friction, Drinking Glass, Rub, Squeak, Creak, Finger SND17044.wav', quiet: -55, gap: .15, eq: [['high', 110], ['low', 6500]], up: Array(9).fill(-4), crumbs: 'ice' }, // lower, and with ice crumbling under it: by itself it sounds like glass
   crunch: { file: 'Ice, Impact, Chunk, Small, Drop SND31397 4.wav', quiet: -55, gap: .2, slices: [.08, .2, .32], most: .2, level: -24, eq: [['high', 120], ['low', 3000]] }, // under every step on ice: only what crumbles after the hit, a little muffled
   // Christmas and New Year: real sleigh bells, CC0 (free for everything, no credit needed): github.com/sgossner/VCSL, Idiophones/Struck Idiophones/Sleigh Bells. One shake when a copy is smashed, a long one when you burst
-  bells: { file: 'bells.wav', here: true, quiet: -46, gap: .3, most: .85, eq: [['high', 300], ['shelf', 8000, -3]], skip: [5, 6] },
-  jingle: { file: 'bells.wav', here: true, quiet: -46, gap: .3, most: 1.7, eq: [['high', 300], ['shelf', 8000, -3]], skip: [1, 2, 3, 4], last: 'bells' },
+  bells: { file: 'bells.wav', here: true, quiet: -62, gap: .3, most: 1.1, squash: .4, fade: .6, eq: [['high', 300], ['shelf', 8000, -3]], skip: [5, 6] },
+  jingle: { file: 'bells.wav', here: true, quiet: -62, gap: .3, most: 2.1, fade: 1.5, eq: [['high', 300], ['shelf', 8000, -3]], skip: [1, 2, 3, 4] },
 }
 
 function read(path) { // wav -> one channel
@@ -141,10 +141,7 @@ for (const [name, k] of Object.entries(KINDS)) {
       const from = done[k.crumbs], c = from[i % from.length].slice(SR * .07), a = 10 ** ((LOUD - loudness(u)) / 20), b = 10 ** ((LOUD - loudness(c)) / 20), was = u
       u = new Float64Array(Math.max(u.length, c.length)).map((_, j) => (was[j] || 0) * a + (c[j] || 0) * b * Math.min(1, j / 480))
     }
-    if (k.last) {
-      const from = done[k.last], c = higher(from[i * 2 % from.length], -2), a = 10 ** ((LOUD - loudness(u)) / 20), at = Math.round(SR * 1.4), was = u, n = c.length
-      u = new Float64Array(at + n).map((_, j) => (was[j] || 0) * a * Math.cos(Math.min(1, Math.max(0, (j - SR * .7) / (Math.min(was.length, SR * 1.7) - SR * .7))) * Math.PI / 2) + (c[j - at] || 0) * .8 * Math.min(1, (at + n - j) / (SR * .35)))
-    }
+    if (k.fade) { const out = Math.min(u.length, SR * k.fade); u = u.map((v, j) => v * Math.min(1, (u.length - j) / out) ** 1.6) }
     const lift = x => { const g = Math.min(10 ** (((k.level ?? LOUD) - loudness(x)) / 20), .89 / peak(x)); return x.map(v => v * g) }
     return [lift(t), lift(u)]
   })
