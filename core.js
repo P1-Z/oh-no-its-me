@@ -58,7 +58,8 @@
   function daily(ms) {
     const q = {}; for (const p of israel.formatToParts(ms)) q[p.type] = +p.value;
     const day = Math.round(Date.UTC(q.year, q.month - 1, q.day) / 864e5) - (q.hour < 5 ? 1 : 0);
-    return { day, mode: MODES[(day + 1) % MODES.length], seed: Math.imul(day + 77, 2654435761) >>> 0 };
+    const date = new Date(day * 864e5), july4 = date.getUTCMonth() === 6 && date.getUTCDate() === 4; // fireworks (holidays.js) need bombs
+    return { day, mode: july4 ? 'bombs' : MODES[(day + 1) % MODES.length], seed: Math.imul(day + 77, 2654435761) >>> 0 };
   }
   function nextDay(ms) { // when the next one starts
     const { day } = daily(ms); let a = ms, b = ms + 27 * 36e5;

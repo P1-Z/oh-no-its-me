@@ -70,7 +70,7 @@ export default async p => {
     await hit('outfit'); ok(await locked() === 14, 'every hat starts locked'); await p.key('Escape'); ok(await st('document.getElementById("dress").hidden'), 'Esc closes the card')
     await st('game.begin(12345,"free");1'); await till(3); const first = await st('game.run.score')
     ok(await mem('got') === '1' && await st('!document.getElementById("prize").hidden'), 'the first record wins a hat')
-    await hit('prize'); ok(await locked() === 13, 'one hat unlocked'); await st('document.querySelectorAll("#hats button")[1].click();1'); await hit('ascopy'); await st('document.querySelectorAll("#hats button")[1].click();1'); await hit('dressed')
+    await hit('prize'); ok(await locked() === 13, 'one hat unlocked'); await st(`document.querySelector('#hats [title="party hat"]').click();1`); await hit('ascopy'); await st(`document.querySelector('#hats [title="party hat"]').click();1`); await hit('dressed')
     ok(/"you":"party","copy":"party"/.test(await mem('wear')), 'you and your copies wear it')
     await st('game.begin(5,"free");game.playWithBot({react:9});for(let i=0;i<18000&&game.phase!=="over";i++)game.advance(1/60);1'); const low = await st('game.run.score')
     ok(low > first || await mem('got') === '1' && await st('document.getElementById("prize").hidden'), 'no record, no prize (' + low + ' after ' + first + ')')

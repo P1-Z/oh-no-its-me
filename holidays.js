@@ -1,0 +1,80 @@
+// Holidays: when they are, and what they change. Only how things look, never the rules.
+// Several can be on at once (Hanukkah and Christmas often are). To see one: index.html#try-dark-hanukkah, #try-ice-christmas, #try-bombs-july4, #try-play-oktoberfest
+(function (root) {
+const { INK, paint, dot } = root.Looks;
+const DAY = 864e5, at = (y, m, d) => new Date(y, m - 1, d, 12).getTime();
+const hebrew = (() => { try { const f = new Intl.DateTimeFormat('en-u-ca-hebrew', { month: 'long', day: 'numeric' }); return ms => { const q = {}; for (const p of f.formatToParts(ms)) q[p.type] = p.value; return [q.month, +q.day]; }; } catch { return () => ['', 0]; } })();
+const evening = ms => ms + 6 * 36e5; // Jewish days start the evening before
+function easter(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - (b >> 2) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * (c >> 2) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114; return at(y, Math.floor(n / 31), n % 31 + 1); }
+const is = (ms, month, from, to = from) => { const [m, d] = hebrew(evening(ms)); return (month === 'Adar' ? m === 'Adar' || m === 'Adar II' : m === month) && d >= from && d <= to; };
+const night = ms => { for (let n = 0; n < 8; n++) { const [m, d] = hebrew(evening(ms) - n * DAY); if (m === 'Kislev' && d === 25) return n + 1; } return 0; }; // which night of Hanukkah
+
+// on(ms, year, month, day): is it on? The rest is what it brings. treat: what lies there instead of the star (in: only in that twist)
+const LIST = {
+  hanukkah: { on: ms => night(ms) > 0, menorah: true, treat: 'donut' },
+  christmas: { on: (ms, y, m, d) => m === 12 && d >= 20 || m === 1 && d === 1, hat: 'santa', snow: true, treat: 'cane', in: 'ice' },
+  newyear: { on: (ms, y, m, d) => m === 12 && d === 31 || m === 1 && d === 1, rockets: true },
+  july4: { on: (ms, y, m, d) => m === 7 && d === 4, hat: 'sam', rockets: true },
+  oktoberfest: { on: (ms, y, m, d) => { const s = new Date(y, 8, 16, 12); while (s.getDay() !== 6) s.setDate(s.getDate() + 1); const e = new Date(y, 9, 1, 12); while (e.getDay()) e.setDate(e.getDate() + 1); if (e.getDate() < 3) e.setDate(3); return at(y, m, d) >= s.getTime() && at(y, m, d) <= e.getTime(); }, hat: 'tirol', treat: 'beer' },
+  halloween: { on: (ms, y, m, d) => m === 10 && d >= 30, hat: 'witch', treat: 'pumpkin' },
+  thanksgiving: { on: (ms, y, m, d) => m === 11 && new Date(y, 10, d).getDay() === 4 && d > 21 && d < 29, treat: 'drumstick' },
+  easter: { on: (ms, y, m, d) => { const n = Math.round((at(y, m, d) - easter(y)) / DAY); return n >= -2 && n <= 1; }, hat: 'bunny', treat: 'egg' },
+  purim: { on: ms => is(ms, 'Adar', 14, 15), treat: 'hamantash' },
+  passover: { on: ms => is(ms, 'Nisan', 15, 21), treat: 'matzah' },
+  shavuot: { on: ms => is(ms, 'Sivan', 6), treat: 'cheesecake' },
+  roshhashanah: { on: ms => is(ms, 'Tishri', 1, 2), treat: 'apple' },
+};
+function today(ms = Date.now(), only = '') { // everything that is on, put together; the first one in the list wins
+  const d = new Date(ms), names = only ? [only] : Object.keys(LIST).filter(k => LIST[k].on(ms, d.getFullYear(), d.getMonth() + 1, d.getDate())), q = names.map(k => LIST[k]), y = d.getFullYear() - (d.getMonth() === 0 ? 1 : 0);
+  const hat = names.find(k => LIST[k].hat);
+  return { names, hat: hat ? LIST[hat].hat : '', id: hat ? hat + y : '', snow: q.some(k => k.snow), rockets: q.some(k => k.rockets), candles: q.some(k => k.menorah) ? night(ms) || 8 : 0,
+    treat: mode => q.find(k => k.treat && (!k.in || k.in === mode))?.treat || '' };
+}
+
+/* ---------- what lies there instead of the star, about as big as the star ---------- */
+const P = d => new Path2D(d), flat = (c, col, d) => paint(c, col, d, 0), line = (c, col, w, d) => { c.strokeStyle = col; c.lineWidth = w; c.stroke(typeof d === 'string' ? P(d) : d); c.strokeStyle = INK; };
+const HOOK = 'M-3 31L6 -10Q9 -29 -5 -30Q-18 -30 -17 -15';
+const TREATS = {
+  beer: ['beer', c => {
+    line(c, INK, 13, 'M16 -8Q33 -10 32 6Q31 20 16 19'); line(c, '#fff', 5, 'M16 -8Q33 -10 32 6Q31 20 16 19');
+    paint(c, '#FFB81F', 'M-22 -14L-19 28Q-2 33 15 28L18 -14z', 0); flat(c, '#FFD25E', 'M-14 -10L-12 25L-5 26L-6 -10z'); flat(c, '#FFD25E', 'M3 -10L3 26L9 25L11 -10z'); paint(c, '', 'M-22 -14L-19 28Q-2 33 15 28L18 -14z', 5);
+    paint(c, '#fff', 'M-25 -10C-33 -18 -26 -29 -17 -27C-14 -36 0 -37 4 -29C13 -34 25 -26 21 -16C22 -8 14 -7 11 -10C10 2 3 3 1 -8C-6 -5 -9 -7 -12 -9C-15 -4 -22 -4 -25 -10z', 5); }],
+  cane: ['candy cane', c => { c.lineCap = 'round'; line(c, INK, 19, HOOK); line(c, '#fff', 10, HOOK); c.lineCap = 'butt'; c.setLineDash([8, 9]); line(c, '#E8302A', 10, HOOK); c.setLineDash([]); c.lineCap = 'round'; }],
+  donut: ['donut', c => { // a sufganiyah: a pale stripe around it, dusted with sugar, jam on top
+    const bun = 'M-31 3C-31 -15 -17 -24 0 -24C17 -24 31 -15 31 3C31 19 17 26 0 26C-17 26 -31 19 -31 3z'; flat(c, '#DE9A4E', bun); c.save(); c.clip(P(bun)); line(c, '#F6D9A2', 6, 'M-36 6Q0 21 36 6'); c.restore();
+    for (const [x, y, r] of [[-19, -6, 1.7], [-13, -14, 1.5], [-22, 2, 1.4], [18, -8, 1.7], [13, -15, 1.4], [23, 1, 1.5], [-12, -3, 1.3], [14, -1, 1.4], [-3, 3, 1.4], [6, 5, 1.2]]) flat(c, '#fff', dot(x, y, r));
+    paint(c, '', bun, 5); paint(c, '#D8232F', 'M-10 -19C-11 -27 -4 -30 0 -30C5 -30 11 -27 10 -19C9 -13 -9 -13 -10 -19z', 4); flat(c, '#FF9AA2', dot(-3.5, -24, 2.6, 1.7)); }],
+  pumpkin: ['pumpkin', c => { paint(c, '#5B9C3E', 'M-4 -19Q-3 -30 5 -33L10 -28Q5 -26 5 -18z', 4); paint(c, '#FF8A26', 'M0 -19C10 -26 34 -21 33 5C32 27 13 30 0 27C-13 30 -32 27 -33 5C-34 -21 -10 -26 0 -19z', 5); line(c, 'rgba(160,70,0,.45)', 3.5, 'M-13 -18Q-22 4 -13 25M13 -18Q22 4 13 25'); flat(c, INK, 'M-19 -1L-11 -11L-5 0z'); flat(c, INK, 'M19 -1L11 -11L5 0z'); flat(c, INK, 'M-21 8Q0 14 21 8Q14 23 5 21L4 16L-3 16L-4 21Q-15 21 -21 8z'); }],
+  drumstick: ['drumstick', c => { line(c, INK, 17, 'M8 8L23 22'); for (const [x, y] of [[29, 19], [20, 28]]) paint(c, '#fff', dot(x, y, 6), 4); line(c, '#fff', 8, 'M8 8L23 22'); paint(c, '#B5652B', 'M12 13C2 22 -20 14 -28 -3C-34 -19 -20 -33 -4 -28C13 -23 23 0 12 13z', 5); line(c, '#E09A57', 5, 'M-20 -12Q-17 -21 -8 -21'); }],
+  egg: ['egg', c => { const e = 'M0 -31C16 -31 26 -5 25 8C24 24 12 30 0 30C-12 30 -24 24 -25 8C-26 -5 -16 -31 0 -31z'; c.save(); c.clip(P(e)); c.fillStyle = '#FF8FB9'; c.fillRect(-40, -40, 80, 80); line(c, '#fff', 7, 'M-32 -8L-22 -15L-12 -7L-2 -15L8 -7L18 -15L30 -7'); line(c, '#FFD93B', 9, 'M-34 6L34 6'); line(c, '#4AA3FF', 7, 'M-32 21L-22 15L-12 21L-2 15L8 21L18 15L30 21'); c.restore(); paint(c, '', e, 5); }],
+  hamantash: ['hamantash', c => { paint(c, '#E3A95B', 'M-4 -28Q0 -32 4 -28L32 20Q34 27 27 27L-27 27Q-34 27 -32 20z', 5); paint(c, '#5A2636', 'M0 -8Q3 -8 5 -3L13 12Q14 16 9 16L-9 16Q-14 16 -13 12L-5 -3Q-3 -8 0 -8z', 3.4); line(c, '#F6D49C', 4, 'M-22 17L-7 -11'); }],
+  matzah: ['matzah', c => { paint(c, '#F0D9A4', 'M-28 -27Q-14 -31 0 -28Q15 -31 28 -27Q31 -13 28 0Q31 14 28 27Q14 31 0 28Q-14 31 -28 27Q-31 14 -28 0Q-31 -13 -28 -27z', 5); for (let j = -2; j < 3; j++) for (let i = -2; i < 3; i++) flat(c, '#A8743A', dot(i * 10.5, j * 10.5, 1.9)); for (const [x, y, r] of [[-14, -7, 6], [11, 14, 7], [9, -16, 5]]) flat(c, 'rgba(150,85,30,.35)', dot(x, y, r, r * .7)); }],
+  cheesecake: ['cheesecake', c => { paint(c, '#C98A4B', 'M-31 14L30 14L30 25L-31 25z', 5); paint(c, '#FFF0B8', 'M-31 -2L30 -14L30 15L-31 15z', 5); paint(c, '#E33B4E', 'M-31 -2L12 -25Q30 -24 30 -14L30 -8Q25 0 21 -5Q15 -9 11 0Q6 7 1 -1Q-5 -5 -9 3Q-15 9 -20 2z', 4.4); }],
+  apple: ['apple and honey', c => { paint(c, '#E8302A', 'M0 -15C10 -25 31 -21 30 3C29 23 14 32 0 26C-14 32 -29 23 -30 3C-31 -21 -10 -25 0 -15z', 5); line(c, INK, 5, 'M0 -14Q0 -25 5 -32'); paint(c, '#62C46A', 'M4 -23Q14 -34 25 -28Q18 -17 4 -23z', 3.6); paint(c, '#FFB81F', 'M-27 -8C-22 -20 -8 -21 0 -14C8 -21 22 -20 27 -8C27 0 21 0 20 -4C17 9 10 8 9 -3C4 2 0 0 -2 -3C-5 14 -12 12 -13 -3C-18 0 -26 0 -27 -8z', 3.4); }],
+};
+const treat = (c, id) => { c.save(); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; TREATS[id][1](c); c.restore(); };
+
+function menorah(c, lit, frame = 0) { // 0,0 is where a hand holds it. lit: which night it is. The one in the middle lights the others
+  c.save(); c.lineCap = c.lineJoin = 'round'; const arms = 'M0 12L0 -14M-6 -14Q-6 -5 0 -5Q6 -5 6 -14M-12 -14Q-12 1 0 1Q12 1 12 -14M-18 -14Q-18 7 0 7Q18 7 18 -14M-24 -14Q-24 12 0 12Q24 12 24 -14';
+  line(c, INK, 6.4, arms); paint(c, '#FFC90E', 'M-9 21Q-7 13 0 13Q7 13 9 21z', 2.8); line(c, '#FFC90E', 2.8, arms);
+  for (let i = -4; i <= 4; i++) {
+    const x = i * 6, y = i ? -14 : -19, on = !i || (i > 0 ? 4 - i : 3 - i) < lit; // put in from the right
+    paint(c, i ? '#fff' : '#8FD0FF', `M${x - 1.6} ${y + 1}L${x - 1.6} ${y - 8}L${x + 1.6} ${y - 8}L${x + 1.6} ${y + 1}z`, 1.5);
+    if (on) { const w = [0, .8, -.7][(frame + i + 9) % 3]; paint(c, '#FF8A26', `M${x} ${y - 9}Q${x - 3.6} ${y - 12} ${x + w} ${y - 18}Q${x + 3.6} ${y - 12} ${x} ${y - 9}z`, 0); flat(c, '#FFF3B0', dot(x + w * .3, y - 11.6, 1.2, 1.9)); }
+  }
+  c.restore();
+}
+function rocket(c, z = 1, lit = false, hot = false) { // a firework, where a bomb would be
+  c.save(); c.scale(z, z); c.rotate(.32); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK;
+  line(c, INK, 8, 'M-6 16L-6 42'); line(c, '#E9D9B0', 3.4, 'M-6 16L-6 42'); line(c, INK, 6, 'M6 22Q8 32 15 32'); line(c, '#E9D9B0', 2.4, 'M6 22Q8 32 15 32');
+  const body = 'M-15 -14L15 -14L15 22L-15 22z'; paint(c, hot ? '#FFD93B' : '#fff', body, 0); for (const [x, col] of [[-15, '#E8302A'], [-3, '#E8302A'], [9, '#E8302A']]) flat(c, hot ? '#F4512C' : col, `M${x} -14L${x + 6} -14L${x + 6} 22L${x} 22z`); paint(c, '', body, 5);
+  paint(c, hot ? '#F4512C' : '#2F6FE0', 'M-20 -13L0 -40L20 -13z', 5); flat(c, '#fff', dot(-5, -22, 2.6, 4));
+  if (lit) { const p = new Path2D(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 5 : 12; p[i ? 'lineTo' : 'moveTo'](16 + Math.cos(a) * r, 32 + Math.sin(a) * r); } p.closePath(); paint(c, '#FFC90E', p, 3); }
+  c.restore();
+}
+function drifts(c) { // snow that has piled up along the bottom of the paper, and in its corners
+  c.fillStyle = 'rgba(255,255,255,.9)'; c.fill(P('M2 998L4 880Q22 900 34 934Q80 936 104 966Q170 956 214 978Q300 966 380 982Q470 972 560 985Q660 968 742 980Q800 958 868 968Q900 930 946 930Q972 890 996 862L998 998z'));
+  c.strokeStyle = 'rgba(110,160,205,.45)'; c.lineWidth = 5; c.lineCap = 'round'; c.stroke(P('M30 962Q62 956 88 978M912 956Q940 944 972 950M640 990Q700 980 730 990'));
+}
+root.Feast = { LIST, TREATS, today, night, treat, menorah, rocket, drifts };
+})(typeof window === 'undefined' ? globalThis : window);

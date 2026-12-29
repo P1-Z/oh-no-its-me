@@ -107,6 +107,15 @@ const HATS = {
   me: ['tiny you', c => { c.save(); c.translate(0, -12.5); c.scale(.42, .42); guy(c, 0, 0, { look: 0, face: 1, air: true }); c.restore(); }],
   crown: ['crown', c => { paint(c, '#FFDC4A', 'M-14 2L-17 -16L-8 -8L0 -21L8 -8L17 -16L14 2Q0 5 -14 2z'); paint(c, '#E8483A', dot(0, -4, 2.4), 0); for (const s of [-1, 1]) paint(c, '#3E8EDB', dot(s * 8, -3, 1.8), 0); }],
 };
+// only during a holiday (holidays.js), and then you wear them without having won them
+const FESTIVE = {
+  santa: ['Santa hat', c => { c.scale(-1, 1); /* the pompom hangs behind him */ paint(c, '#E8302A', 'M-13 0C-13 -15 -7 -25 3 -26C13 -26 21 -18 24 -7L18 -5C16 -11 13 -14 11 -14L13 0z'); paint(c, '#fff', dot(21, -4, 5)); paint(c, '#fff', 'M-15 4C-20 3 -19 -5 -14 -5Q0 -8 14 -5C19 -5 20 3 15 4Q0 1 -15 4z'); }],
+  sam: ['Uncle Sam hat', c => { const b = 'M-11 0L-13 -27Q0 -30 13 -27L11 0z'; paint(c, '#fff', b, 0); for (const x of [-10, -2, 6]) paint(c, '#E8302A', `M${x} -9L${x - .6} -28L${x + 3.6} -28L${x + 3.8} -9z`, 0); paint(c, '#2F5FCB', 'M-11.4 -2L-12 -10L12 -10L11.4 -2z', 0); for (const x of [-7, 0, 7]) paint(c, '#fff', dot(x, -6, 1.7), 0); paint(c, '', b); paint(c, '#2F5FCB', 'M-20 -1Q0 -4 20 -1Q21 3 18 3Q0 1 -18 3Q-21 3 -20 -1z'); }],
+  tirol: ['Bavarian hat', c => { paint(c, '#fff', 'M8 -8Q9 -26 19 -33Q23 -20 13 -7z', 2.6); paint(c, '#4C8C4A', 'M-12 0C-14 -13 -9 -23 -3 -20Q1 -17 5 -20C11 -21 13 -11 12 0z'); paint(c, '#8A5A2E', 'M-12.4 -1L-12.6 -6.5L12.4 -6.5L12.4 -1z', 2.2); paint(c, '#4C8C4A', 'M-22 -3Q0 -1 21 -4Q24 3 14 4Q0 3 -14 4Q-25 4 -22 -3z'); }],
+  witch: ['witch hat', c => { paint(c, '#4A3A66', 'M-12 0Q-7 -12 -5 -21Q-4 -30 9 -35Q3 -27 6 -21Q9 -9 12 0z'); paint(c, '#FF8A26', 'M-11 -2L-9.4 -8L9.4 -8L11 -2z', 2.2); paint(c, '#4A3A66', dot(0, 1, 22, 3.8)); }],
+  bunny: ['bunny ears', c => { for (const [x, r] of [[-7, -.16], [7, .3]]) { c.save(); c.translate(x, 0); c.rotate(r); paint(c, '#fff', dot(0, -17, 6, 16)); paint(c, '#FF9FC4', dot(0, -16, 2.6, 10.5), 0); c.restore(); } }],
+};
+Object.assign(HATS, FESTIVE);
 function hat(c, id) { if (!HATS[id]) return; c.save(); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; HATS[id][1](c); c.restore(); }
 
 const COLORS = { pink: '#FF7DB2', blue: '#4AA3FF', green: '#5CCB66', red: '#F4512C' };
@@ -301,5 +310,5 @@ function mark(kind) {
 // Browsers share one pot of graphics memory between all tabs of the game. Three open tabs were enough to make it stutter, so a hidden one gives everything back.
 function letGo() { for (const s of stickers.values()) s.width = 0; stickers.clear(); held = 0; for (const c of pots) c.canvas.width = 0; for (const q of spare) q.cv.width = 0; spare = []; }
 
-root.Looks = { burn, cloud, roll, cloudDone: done, mark, letGo, WIDE, LAST, pour, stick, ball, INK, YOU, COPY, BLOOD, BODY, HATS, COLORS, PRIZES, look, guy, hat, SEE, splat, bleed, stain, shine };
+root.Looks = { paint, dot, FESTIVE, burn, cloud, roll, cloudDone: done, mark, letGo, WIDE, LAST, pour, stick, ball, INK, YOU, COPY, BLOOD, BODY, HATS, COLORS, PRIZES, look, guy, hat, SEE, splat, bleed, stain, shine };
 })(window);
