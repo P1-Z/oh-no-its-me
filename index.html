@@ -265,7 +265,7 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
 
 <script src="core.js?v=7"></script>
 <script src="looks.js?v=7"></script>
-<script src="holidays.js?v=1"></script>
+<script src="holidays.js?v=2"></script>
 <script src="sounds.js?v=4" async></script> <!-- raise v with every release, or browsers mix old and new files for some minutes -->
 <script>
 {
@@ -310,7 +310,7 @@ let target = null;          // the challenge being played right now
 let run, seen = 0, bot = null, demoWait = 0;
 let clock = 0, acc = 0, freeze = 0, shake = 0, bump = 0, deadAt = 0, burstYet = false, overAt = 0, denied = 0, readyAt = -9, wasReady = true;
 let stage = 0, wipe = null, bits = [], words = [], after = [];
-let rings = [], fires = []; // shockwaves and fireballs
+let rings = [], fires = [], papers = []; // shockwaves, fireballs, squares of paper in the air
 let drops = [], loose = []; // splatter that is still wet, hats without a head
 let prev = { x: 0, y: 0 }, wantDash = 0, beaten = false;
 const lines = new WeakMap(); // copy -> Path2D
@@ -361,7 +361,7 @@ function blood(st, inside) {
 function begin(seed, how) {
   if (how === 'dare' && dare) target = dare;
   feast = holiday();
-  mode = how; run = newRun(seed, how === 'today' ? today.mode : how === 'dare' && target ? target.mode : ''); log = []; rings = []; fires = []; if (run.mode === 'bombs') { burn(0); mark('glow'); } seen = 0; bot = null;
+  mode = how; run = newRun(seed, how === 'today' ? today.mode : how === 'dare' && target ? target.mode : ''); log = []; rings = []; fires = []; papers = []; if (run.mode === 'bombs') { burn(0); mark('glow'); } seen = 0; bot = null;
   acc = freeze = shake = bump = 0; lastDash = -9; stage = 0; wipe = null; bits = []; words = []; after = []; wantDash = 0; beaten = false;
   prev.x = run.p.x; prev.y = run.p.y; drops = []; loose = []; wipeUp();
   aim.on = false; stick = null;
@@ -375,7 +375,7 @@ function again() {
 }
 const playDay = () => { today = thisDay(); begin(today.seed, 'today'); };
 function demo() {
-  rings = []; fires = []; run = newRun(fresh()); seen = 0; bot = makeBot({ react: 0.09 }); stage = 0; wipe = null; bits = []; words = []; after = []; demoWait = 0;
+  rings = []; fires = []; papers = []; run = newRun(fresh()); seen = 0; bot = makeBot({ react: 0.09 }); stage = 0; wipe = null; bits = []; words = []; after = []; demoWait = 0;
   acc = freeze = shake = bump = 0; prev.x = run.p.x; prev.y = run.p.y; drops = []; loose = []; wipeUp();
 }
 function menu() { feast = holiday(); phase = 'title'; mode = 'free'; demo(); panels(); }
@@ -805,6 +805,7 @@ function world(alpha) {
   }
   g.lineCap = g.lineJoin = 'round';
   if (s.mode === 'ice') stamped(g, 'ice', 0, 0, 1000, 1000, px() / 2, shineOn);
+  flutter(); // under the paths and the rockets: paper must never hide what can kill you
   drawWays(s);
   if (s.rec.length > 6) { g.fillStyle = 'rgba(255,255,255,.88)'; g.fill(swell(s.rec, s.rec.length / 3 - 1)); }
   // the walk being recorded right now
@@ -941,23 +942,45 @@ function explode(x, y, r) {
   fires.push({ x, y, r, t: 0, smoke: cloud(touch ? 96 : 128), sparks: Array.from({ length: 26 }, () => ({ a: R() * 7, v: r * (.5 + R() * .75), r: 1.3 + R() * 1.7, last: .25 + R() * .5 })) });
 }
 const GLITTER = [['#E8302A', '#FFFFFF', '#2F6FE0'], ['#FFC90E', '#FFFFFF', '#F25C8A'], ['#62C46A', '#FFF3B0', '#FFC90E'], ['#B49AE8', '#FFFFFF', '#4AA3FF']]; let show = 0;
-function firework(x, y, r) { // three rings that open one inside the other, as far as the blast reaches, and then fall
-  const cols = GLITTER[show++ % GLITTER.length], R = Math.random, stars = [], turn = R() * 7;
-  for (const [n, far, c] of [[22, 1, 0], [16, .68, 1], [10, .38, 2]]) for (let i = 0; i < n; i++) stars.push({ a: turn + i / n * 6.283 + (R() - .5) * .12, d: r * far * (.94 + R() * .1), col: cols[c], z: 6 + R() * 3 + c, last: 1.05 + R() * .6 });
-  return { x, y, r, t: 0, cols, stars };
+const BACK = { '#E8302A': '#B01F1C', '#FFFFFF': '#CFDBEA', '#2F6FE0': '#1F4DAE', '#FFC90E': '#D79E00', '#F25C8A': '#C23A66', '#62C46A': '#3F9A4A', '#FFF3B0': '#E3CF77', '#B49AE8': '#8A6CC9', '#4AA3FF': '#2678CE' }; // the other side of a piece of paper
+function firework(x, y, r) { // never even, never the same twice: three lopsided bursts through each other, stray sparks, small ones that pop after it. 4 July is always red, white and blue
+  const n = show++, R = Math.random, cols = feast.names.includes('july4') ? [0, 1, 2].map(i => GLITTER[0][(i + n) % 3]) : GLITTER[n % GLITTER.length], rays = [], pops = [];
+  const spray = (list, ox, oy, far, count, col, z) => { // some sides reach far and are full, others are short and nearly empty
+    const p1 = R() * 7, p2 = R() * 7, p3 = R() * 7, reach = a => .68 + .24 * Math.sin(a + p1) + .16 * Math.sin(2 * a + p2) + .1 * Math.sin(5 * a + p3);
+    for (let i = 0; i < count; i++) { let a = R() * 7; if (R() > reach(a) + .15) a = R() * 7; list.push({ x: ox, y: oy, a, d: far * reach(a) * (.4 + .65 * Math.sqrt(R())), col, z: z * (.5 + R() * .75), fall: 25 + R() * 95, wait: R() * R() * .12, last: .7 + R() * .95 }); }
+  };
+  [[1, 30, 9.5], [.78, 22, 8.5], [.5, 14, 7.5]].forEach(([far, count, z], i) => spray(rays, x + (R() - .5) * r * .3, y + (R() - .5) * r * .3, r * far, count, cols[i], z));
+  for (let i = 0; i < 5; i++) rays.push({ x, y, a: R() * 7, d: r * (.8 + R() * .3), col: cols[i % 3], z: 10, fall: 60 + R() * 80, wait: R() * .15, last: 1.3 + R() * .35 });
+  if (!calm.matches) for (let i = 3 + Math.floor(R() * 4); i--;) { const a = R() * 7, d = r * (.25 + R() * .7), q = { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, at: .22 + R() * .7, r: r * (.14 + R() * R() * .3), rays: [] }; spray(q.rays, q.x, q.y, q.r * 1.3, 6 + Math.floor(R() * 8), cols[Math.floor(R() * 3)], 6.5); pops.push(q); }
+  toss(x, y, r, cols); return { x, y, r, t: 0, cols, rays, pops, burnt: true };
+}
+function streak(p, t, last) { // a spark that shoots out, slows down and falls: long while it is fast
+  t -= p.wait; const k = t / last; if (t < 0 || k >= 1 || k > .6 && Math.sin(t * 40 + p.a * 9) < -.3) return;
+  const e = 1 - Math.exp(-t * 5.5), was = 1 - Math.exp(-Math.max(0, t - .13) * 5.5), c = Math.cos(p.a), s = Math.sin(p.a), fall = t * t * p.fall, m = p.d * (e + was) / 2, z = p.z * (1 - k * k); if (z < .7) return;
+  ball(g, p.col, p.x + c * m, p.y + s * m + fall, p.d * (e - was) / 2 + z, z * .8, p.a); if (k < .5) ball(g, '#FFFFFF', p.x + c * p.d * e, p.y + s * p.d * e + fall, z * .55);
 }
 function sparkle(f) {
-  const flash = Math.max(0, 1 - f.t / .3); if (flash) { g.globalAlpha = flash; const r = f.r * 1.1; g.drawImage(mark('glow'), f.x - r, f.y - r, r * 2, r * 2); g.globalAlpha = 1; }
-  for (const p of f.stars) {
-    const k = f.t / p.last; if (k >= 1) continue; const c = Math.cos(p.a), s = Math.sin(p.a), fade = 1 - k * k;
-    for (let i = 4; i >= 0; i--) { const t = f.t - i * .035; if (t < 0) continue; const d = p.d * (1 - Math.exp(-t * 5.5)), z = p.z * fade * (1 - i * .17); if (z > .7 && (k < .6 || i || Math.sin(f.t * 40 + p.a * 9) > -.3)) ball(g, p.col, f.x + c * d, f.y + s * d + t * t * 46, z); }
-  }
+  const light = (x, y, r, t, len) => { const v = 1 - t / len; if (v <= 0 || t < 0) return; g.globalAlpha = v; g.drawImage(mark('glow'), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
+  light(f.x, f.y, f.r * 1.1, f.t, .3); for (const p of f.rays) streak(p, f.t, p.last);
+  for (const q of f.pops) { light(q.x, q.y, q.r * 1.3, f.t - q.at, .22); for (const p of q.rays) streak(p, f.t - q.at, p.last * .6); }
 }
-function confetti(f) { // what is left on the paper: little scraps in its colors
-  const st = wipe ? wipe.to : Math.max(stage, Math.floor(run.score / 10)), q = sheetOf(st), R = Math.random; if (q.st !== st) return;
-  for (let i = 0; i < 54; i++) { const a = R() * 7, d = f.r * Math.sqrt(R()) * .95, z = 2.5 + R() * 4; ball(q.c, f.cols[i % 3], f.x + Math.cos(a) * d, f.y + Math.sin(a) * d, z * 1.6, z * .8, R() * 7); }
-  if (f.x < f.r || f.y < f.r || f.x + f.r > 1000 || f.y + f.r > 1000) q.out = true; q.used = true;
+// Squares of paper: thrown up by a firework, they flutter down and stay on the sheet. Where one is depends only on the time, so all of them can be put on the sheet at once:
+// the big canvas may only change now and then (see "blood on the paper")
+function toss(x, y, r, cols) {
+  if (papers.length > 3) settle(papers.shift()); const R = Math.random, list = [], side = R() * 7, wx = Math.cos(side) * r * .9, wy = Math.sin(side) * r * .5; // more to one side than to the other
+  for (let i = calm.matches ? 24 : touch ? 44 : 64; i--;) { const a = R() * 7, v = r * (.5 + R() * 3.1); list.push({ x, y, vx: Math.cos(a) * v * 1.15 + wx, vy: Math.sin(a) * v - r * 2 + wy, fall: 70 + R() * 80, last: 1.2 + R() * 1.7, z: 13 + R() * 9, col: cols[i % 3], spin: 5 + R() * 8, turn: R() * 7, twist: (R() - .5) * 5, sway: 8 + R() * 22, w: 3 + R() * 3, ph: R() * 7 }); }
+  papers.push({ list, t: calm.matches ? 9 : 0, done: Math.max(...list.map(p => p.last)) + .4 });
 }
+function scrap(c, p, t) {
+  const u = Math.min(t, p.last), e = (1 - Math.exp(-3 * u)) / 3, flip = Math.cos(p.spin * (p.last - u)), z = p.z * (1 + .6 * Math.sin(Math.PI * u / p.last)); // closer to you halfway, flat when it lands
+  p.sx = p.x + p.vx * e + Math.sin(u * p.w + p.ph) * p.sway * (1 - Math.exp(-2 * u)); p.sy = p.y + p.vy * e + p.fall * u; const col = flip < 0 ? BACK[p.col] : p.col;
+  c.save(); c.translate(p.sx, p.sy); c.rotate(p.turn + p.twist * u); c.scale(z, z * Math.max(.12, Math.abs(flip))); stamped(c, 'scrap' + col, -.55, -.55, 1.1, 1.1, 40, q => { q.fillStyle = col; q.fillRect(-.5, -.5, 1, 1); }); c.restore();
+}
+function settle(f) {
+  const st = wipe ? wipe.to : Math.max(stage, Math.floor(run.score / 10)), q = sheetOf(st); if (q.st !== st) return;
+  for (const p of f.list) { scrap(q.c, p, 9); if (p.sx < 12 || p.sy < 12 || p.sx > 988 || p.sy > 988) q.out = true; } q.used = true;
+}
+function flutter() { for (const f of papers) for (const p of f.list) { g.globalAlpha = 1 - (1 - SEE) * Math.min(1, Math.max(0, (f.t - p.last) / .4)); scrap(g, p, f.t); } g.globalAlpha = 1; } // on the sheet it is as pale as everything else there
 function fireballs() { // a flash, a ball of fire that cools down, and the smoke that is left of it
   for (const f of fires) {
     if (!f.smoke) { sparkle(f); continue; }
@@ -1146,7 +1169,8 @@ function advance(dt) {
   for (const h of loose) { h.x += h.vx * dt; h.y += h.vy * dt; h.vx *= Math.exp(-dt * 3); h.vy *= Math.exp(-dt * 3); h.turn += h.spin * dt; h.spin *= Math.exp(-dt * 2); h.life -= dt; } loose = loose.filter(h => h.life > 0);
   for (const a of after) a.life -= dt; after = after.filter(a => a.life > 0);
   for (const q of rings) q.life -= dt; rings = rings.filter(q => q.life > 0);
-  for (const f of fires) if ((f.t += dt) > .28 && !f.burnt) { f.burnt = true; if (f.smoke) scorch(f.x, f.y, f.r); else confetti(f); } fires = fires.filter(f => f.smoke ? f.t < LAST || cloudDone(f.smoke) : f.t < 1.7);
+  for (const f of fires) if ((f.t += dt) > .28 && !f.burnt) { f.burnt = true; scorch(f.x, f.y, f.r); } fires = fires.filter(f => f.smoke ? f.t < LAST || cloudDone(f.smoke) : f.t < 1.7);
+  papers = papers.filter(f => (f.t += dt) < f.done || settle(f));
   for (const w of words) w.life -= dt; words = words.filter(w => w.life > 0);
   if (wipe) { wipe.r += dt * (900 + wipe.r * 5); if (wipe.r > 1500 * Math.max(1, view.w / view.s, view.h / view.s)) { stage = wipe.to; wipe = null; clean(big.find(q => q.st !== stage) || big[1], stage + 1); } }
   if (freeze > 0) { freeze -= dt; return; }

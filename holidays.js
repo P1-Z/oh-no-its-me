@@ -64,12 +64,18 @@ function menorah(c, lit, frame = 0) { // 0,0 is where a hand holds it. lit: whic
   }
   c.restore();
 }
-function rocket(c, z = 1, lit = false, hot = false) { // a firework, where a bomb would be
-  c.save(); c.scale(z, z); c.rotate(.32); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK;
-  line(c, INK, 8, 'M-6 16L-6 42'); line(c, '#E9D9B0', 3.4, 'M-6 16L-6 42'); line(c, INK, 6, 'M6 22Q8 32 15 32'); line(c, '#E9D9B0', 2.4, 'M6 22Q8 32 15 32');
-  const body = 'M-15 -14L15 -14L15 22L-15 22z'; paint(c, hot ? '#FFD93B' : '#fff', body, 0); for (const [x, col] of [[-15, '#E8302A'], [-3, '#E8302A'], [9, '#E8302A']]) flat(c, hot ? '#F4512C' : col, `M${x} -14L${x + 6} -14L${x + 6} 22L${x} 22z`); paint(c, '', body, 5);
-  paint(c, hot ? '#F4512C' : '#2F6FE0', 'M-20 -13L0 -40L20 -13z', 5); flat(c, '#fff', dot(-5, -22, 2.6, 4));
-  if (lit) { const p = new Path2D(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 5 : 12; p[i ? 'lineTo' : 'moveTo'](16 + Math.cos(a) * r, 32 + Math.sin(a) * r); } p.closePath(); paint(c, '#FFC90E', p, 3); }
+const loop = pts => { // a closed shape with every corner rounded wider than the line, or the ink piles up there and looks thicker: [x, y, how round]
+  const p = new Path2D(), cut = (a, b, r) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.min(r, d * .48) / d; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
+  pts.forEach((q, i) => { const a = cut(q, pts.at(i - 1), q[2] ?? 6), b = cut(q, pts[(i + 1) % pts.length], q[2] ?? 6); p[i ? 'lineTo' : 'moveTo'](...a); p.quadraticCurveTo(q[0], q[1], ...b); }); p.closePath(); return p;
+};
+function rocket(c, z = 1, lit = false, hot = false) { // a firework, where a bomb would be. It keeps a straight face. Every line is equally thick (p1z's rule)
+  c.save(); c.scale(z * .88, z * .88); c.rotate(.12); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; const L = 5.4, stick = 'M2 28Q0 36 3 45';
+  line(c, INK, 5 + L * 2, stick); line(c, '#E9D9B0', 5, stick);
+  for (const fin of [[[-14, 4], [-31, 14, 12], [-37, 35, 8], [-14, 28]], [[14, 3], [32, 12, 12], [39, 33, 8], [14, 28]]]) paint(c, '#2F6FE0', loop(fin), L);
+  const body = loop([[-21, 32, 7], [-26, 6, 20], [-19, -32, 22], [1, -58, 12], [21, -34, 22], [26, 6, 20], [20, 31, 7], [0, 35, 14]]);
+  c.save(); c.clip(body); c.fillStyle = hot ? '#FFD93B' : '#fff'; c.fillRect(-50, -70, 100, 120); flat(c, hot ? '#F4512C' : '#E8302A', 'M-40 -70L-40 -14Q0 -9 40 -16L40 -70z'); line(c, INK, L, 'M-40 -13Q0 -8 40 -15'); c.restore(); paint(c, '', body, L);
+  flat(c, INK, dot(-6, 4, 3.2)); flat(c, INK, dot(10, 2.5, 3.2)); line(c, INK, L, 'M-3 16Q4 15.4 10 15.8');
+  if (lit) { const p = new Path2D(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 6 : 13; p[i ? 'lineTo' : 'moveTo'](4 + Math.cos(a) * r, 47 + Math.sin(a) * r); } p.closePath(); paint(c, '#FFC90E', p, 3.4); }
   c.restore();
 }
 function drifts(c) { // snow that has piled up along the bottom of the paper, and in its corners
