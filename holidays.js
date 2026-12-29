@@ -9,16 +9,16 @@ function easter(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, h =
 const is = (ms, month, from, to = from) => { const [m, d] = hebrew(evening(ms)); return (month === 'Adar' ? m === 'Adar' || m === 'Adar II' : m === month) && d >= from && d <= to; };
 const night = ms => { for (let n = 0; n < 8; n++) { const [m, d] = hebrew(evening(ms) - n * DAY); if (m === 'Kislev' && d === 25) return n + 1; } return 0; }; // which night of Hanukkah
 
-// on(ms, year, month, day): is it on? The rest is what it brings. treat: what lies there instead of the star (in: only in that twist)
+// on(ms, year, month, day): is it on? The rest is what it brings. hat: on by itself (also: a second one to pick in Dress up). death: how you burst (deaths.js). treat: what lies there instead of the star (in: only in that twist)
 const LIST = {
-  hanukkah: { on: ms => night(ms) > 0, menorah: true, treat: 'donut' },
-  christmas: { on: (ms, y, m, d) => m === 12 && d >= 20 || m === 1 && d === 1, hat: 'santa', snow: true, treat: 'cane', in: 'ice' },
-  newyear: { on: (ms, y, m, d) => m === 12 && d === 31 || m === 1 && d === 1, rockets: true },
-  july4: { on: (ms, y, m, d) => m === 7 && d === 4, hat: 'sam', rockets: true },
-  oktoberfest: { on: (ms, y, m, d) => { const s = new Date(y, 8, 16, 12); while (s.getDay() !== 6) s.setDate(s.getDate() + 1); const e = new Date(y, 9, 1, 12); while (e.getDay()) e.setDate(e.getDate() + 1); if (e.getDate() < 3) e.setDate(3); return at(y, m, d) >= s.getTime() && at(y, m, d) <= e.getTime(); }, hat: 'tirol', treat: 'beer' },
-  halloween: { on: (ms, y, m, d) => m === 10 && d >= 30, hat: 'witch', treat: 'pumpkin' },
+  hanukkah: { on: ms => night(ms) > 0, death: 'donut', menorah: true, treat: 'donut' },
+  christmas: { on: (ms, y, m, d) => m === 12 && d >= 20 || m === 1 && d === 1, hat: 'santa', death: 'snow', snow: true, treat: 'cane', in: 'ice' },
+  newyear: { on: (ms, y, m, d) => m === 12 && d === 31 || m === 1 && d === 1, death: 'paper', rockets: true },
+  july4: { on: (ms, y, m, d) => m === 7 && d === 4, hat: 'sam', death: 'paper', rockets: true },
+  oktoberfest: { on: (ms, y, m, d) => { const s = new Date(y, 8, 16, 12); while (s.getDay() !== 6) s.setDate(s.getDate() + 1); const e = new Date(y, 9, 1, 12); while (e.getDay()) e.setDate(e.getDate() + 1); if (e.getDate() < 3) e.setDate(3); return at(y, m, d) >= s.getTime() && at(y, m, d) <= e.getTime(); }, hat: 'tirol', death: 'beer', treat: 'beer' },
+  halloween: { on: (ms, y, m, d) => m === 10 && d >= 30, hat: 'witch', death: 'ghost', treat: 'pumpkin' },
   thanksgiving: { on: (ms, y, m, d) => m === 11 && new Date(y, 10, d).getDay() === 4 && d > 21 && d < 29, treat: 'drumstick' },
-  easter: { on: (ms, y, m, d) => { const n = Math.round((at(y, m, d) - easter(y)) / DAY); return n >= -2 && n <= 1; }, hat: 'bunny', treat: 'egg' },
+  easter: { on: (ms, y, m, d) => { const n = Math.round((at(y, m, d) - easter(y)) / DAY); return n >= -2 && n <= 1; }, hat: 'flowers', also: 'shell', death: 'egg', treat: 'egg' },
   purim: { on: ms => is(ms, 'Adar', 14, 15), treat: 'hamantash' },
   passover: { on: ms => is(ms, 'Nisan', 15, 21), treat: 'matzah' },
   shavuot: { on: ms => is(ms, 'Sivan', 6), treat: 'cheesecake' },
@@ -27,7 +27,8 @@ const LIST = {
 function today(ms = Date.now(), only = '') { // everything that is on, put together; the first one in the list wins
   const d = new Date(ms), names = only ? [only] : Object.keys(LIST).filter(k => LIST[k].on(ms, d.getFullYear(), d.getMonth() + 1, d.getDate())), q = names.map(k => LIST[k]), y = d.getFullYear() - (d.getMonth() === 0 ? 1 : 0);
   const hat = names.find(k => LIST[k].hat);
-  return { names, hat: hat ? LIST[hat].hat : '', id: hat ? hat + y : '', snow: q.some(k => k.snow), rockets: q.some(k => k.rockets), candles: q.some(k => k.menorah) ? night(ms) || 8 : 0,
+  return { names, hat: hat ? LIST[hat].hat : '', hats: hat ? [LIST[hat].hat, LIST[hat].also].filter(Boolean) : [], id: hat ? hat + y : '', snow: q.some(k => k.snow), death: mode => { const a = q.filter(k => k.death); return (mode === 'dark' && a.find(k => k.menorah) || a.at(-1))?.death || ''; }, // several at once: the last one, but with the menorah in your hand it is Hanukkah
+    rockets: q.some(k => k.rockets), candles: q.some(k => k.menorah) ? night(ms) || 8 : 0,
     treat: mode => q.find(k => k.treat && (!k.in || k.in === mode))?.treat || '' };
 }
 
@@ -46,7 +47,7 @@ const TREATS = {
     paint(c, '', bun, 5); paint(c, '#D8232F', 'M-10 -19C-11 -27 -4 -30 0 -30C5 -30 11 -27 10 -19C9 -13 -9 -13 -10 -19z', 4); flat(c, '#FF9AA2', dot(-3.5, -24, 2.6, 1.7)); }],
   pumpkin: ['pumpkin', c => { paint(c, '#5B9C3E', 'M-4 -19Q-3 -30 5 -33L10 -28Q5 -26 5 -18z', 4); paint(c, '#FF8A26', 'M0 -19C10 -26 34 -21 33 5C32 27 13 30 0 27C-13 30 -32 27 -33 5C-34 -21 -10 -26 0 -19z', 5); line(c, 'rgba(160,70,0,.45)', 3.5, 'M-13 -18Q-22 4 -13 25M13 -18Q22 4 13 25'); flat(c, INK, 'M-19 -1L-11 -11L-5 0z'); flat(c, INK, 'M19 -1L11 -11L5 0z'); flat(c, INK, 'M-21 8Q0 14 21 8Q14 23 5 21L4 16L-3 16L-4 21Q-15 21 -21 8z'); }],
   drumstick: ['drumstick', c => { line(c, INK, 17, 'M8 8L23 22'); for (const [x, y] of [[29, 19], [20, 28]]) paint(c, '#fff', dot(x, y, 6), 4); line(c, '#fff', 8, 'M8 8L23 22'); paint(c, '#B5652B', 'M12 13C2 22 -20 14 -28 -3C-34 -19 -20 -33 -4 -28C13 -23 23 0 12 13z', 5); line(c, '#E09A57', 5, 'M-20 -12Q-17 -21 -8 -21'); }],
-  egg: ['egg', c => { const e = 'M0 -31C16 -31 26 -5 25 8C24 24 12 30 0 30C-12 30 -24 24 -25 8C-26 -5 -16 -31 0 -31z'; c.save(); c.clip(P(e)); c.fillStyle = '#FF8FB9'; c.fillRect(-40, -40, 80, 80); line(c, '#fff', 7, 'M-32 -8L-22 -15L-12 -7L-2 -15L8 -7L18 -15L30 -7'); line(c, '#FFD93B', 9, 'M-34 6L34 6'); line(c, '#4AA3FF', 7, 'M-32 21L-22 15L-12 21L-2 15L8 21L18 15L30 21'); c.restore(); paint(c, '', e, 5); }],
+  egg: ['egg', c => { const e = 'M-4 -34C13 -36 27 -8 27 9C27 25 14 33 -1 33C-18 33 -28 23 -27 7C-26 -10 -18 -32 -4 -34z'; c.rotate(.13); c.save(); c.clip(P(e)); c.fillStyle = '#FF8FB9'; c.fillRect(-40, -40, 80, 80); line(c, '#fff', 7, 'M-32 -9L-20 -17L-11 -6L1 -18L9 -9L20 -20L32 -10'); line(c, '#FFD93B', 10, 'M-34 8Q-5 0 34 5'); for (const [x, y, r] of [[-15, 21, 4.6], [-2, 17, 3.4], [9, 24, 5], [20, 15, 3.6]]) flat(c, '#4AA3FF', dot(x, y, r)); c.restore(); paint(c, '', e, 5); }],
   hamantash: ['hamantash', c => { paint(c, '#E3A95B', 'M-4 -28Q0 -32 4 -28L32 20Q34 27 27 27L-27 27Q-34 27 -32 20z', 5); paint(c, '#5A2636', 'M0 -8Q3 -8 5 -3L13 12Q14 16 9 16L-9 16Q-14 16 -13 12L-5 -3Q-3 -8 0 -8z', 3.4); line(c, '#F6D49C', 4, 'M-22 17L-7 -11'); }],
   matzah: ['matzah', c => { paint(c, '#F0D9A4', 'M-28 -27Q-14 -31 0 -28Q15 -31 28 -27Q31 -13 28 0Q31 14 28 27Q14 31 0 28Q-14 31 -28 27Q-31 14 -28 0Q-31 -13 -28 -27z', 5); for (let j = -2; j < 3; j++) for (let i = -2; i < 3; i++) flat(c, '#A8743A', dot(i * 10.5, j * 10.5, 1.9)); for (const [x, y, r] of [[-14, -7, 6], [11, 14, 7], [9, -16, 5]]) flat(c, 'rgba(150,85,30,.35)', dot(x, y, r, r * .7)); }],
   cheesecake: ['cheesecake', c => { paint(c, '#C98A4B', 'M-31 14L30 14L30 25L-31 25z', 5); paint(c, '#FFF0B8', 'M-31 -2L30 -14L30 15L-31 15z', 5); paint(c, '#E33B4E', 'M-31 -2L12 -25Q30 -24 30 -14L30 -8Q25 0 21 -5Q15 -9 11 0Q6 7 1 -1Q-5 -5 -9 3Q-15 9 -20 2z', 4.4); }],

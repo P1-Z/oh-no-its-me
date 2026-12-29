@@ -55,6 +55,7 @@ h2{margin:0 0 .2em;font-weight:400;font-size:max(20px,calc(var(--u)*5));line-hei
 .wide .panel>:last-child{grid-column:3}
 .tall .dark,.wide .dark{color:#141414}
 .tall .dark :is(p,.score,h2),.wide .dark :is(p,.score,h2){text-shadow:none}
+.grim #over,.grim #side{color:#fff}.grim #over button:focus-visible{outline-color:#fff}
 .tall .dark button:focus-visible,.wide .dark button:focus-visible{outline-color:#141414}
 .tall h1{font-size:min(11.5vw,60px)}.tall h1 br{display:none}
 .tall .stack{gap:9px}.tall .score{font-size:min(19vw,84px)}
@@ -264,14 +265,15 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
 </div></section>
 
 <script src="core.js?v=7"></script>
-<script src="looks.js?v=7"></script>
-<script src="holidays.js?v=2"></script>
+<script src="looks.js?v=11"></script>
+<script src="holidays.js?v=6"></script>
+<script src="deaths.js?v=1"></script>
 <script src="sounds.js?v=4" async></script> <!-- raise v with every release, or browsers mix old and new files for some minutes -->
 <script>
 {
 const { C, rng, newRun, step, copyAt, makeBot, assist, tidy, note, MODES, daily, nextDay } = Core;
 const { burn, cloud, roll, cloudDone, mark, letGo, WIDE, LAST, INK, YOU, COPY, HATS, COLORS, PRIZES, look, guy, hat, SEE, stick: stamped, ball, splat, bleed, stain, shine, pour } = Looks;
-const { FESTIVE } = Looks;
+const { FESTIVE, cracks, yolk } = Looks;
 const $ = id => document.getElementById(id);
 const cv = $('c'), g = cv.getContext('2d', { alpha: false });
 const FONT = '"Darumadrop One","Chalkboard SE","Comic Sans MS",sans-serif';
@@ -293,8 +295,8 @@ const wear = Object.assign({ you: '', copy: '', color: '', copyColor: '' }, mem.
 const have = id => location.hash === '#everything' || PRIZES.indexOf(id) < got; // open index.html#everything to try on all of it
 // a holiday puts a hat on you until it is over, unless you pick another one while it lasts. What you wore before comes back by itself
 const asked = /^#try-\w+-(\w+)$/, holiday = () => { const q = asked.exec(location.hash); return Feast.today(Date.now(), q && Object.hasOwn(Feast.LIST, q[1]) ? q[1] : ''); };
-let feast = holiday(), bare = mem.get('bare', ''); // bare: the holiday whose hat you took off
-const youHat = () => feast.hat && bare !== feast.id ? feast.hat : wear.you, copyHat = () => FESTIVE[wear.copy] && wear.copy !== feast.hat ? '' : wear.copy;
+let feast = holiday(), bare = mem.get('bare', ''); // bare: the holiday whose hat you took off, or with ':' and a hat: its other hat, that you wear instead
+const youHat = () => feast.hat && bare !== feast.id ? feast.hats.find(id => bare === feast.id + ':' + id) || feast.hat : wear.you, copyHat = () => FESTIVE[wear.copy] && !feast.hats.includes(wear.copy) ? '' : wear.copy;
 const mine = () => COLORS[wear.color] || YOU, theirs = () => COLORS[wear.copyColor] || COPY;
 // index.html#try-bombs, #try-dark and #try-ice show another day; those scores do not count anywhere
 const TWIST = { bombs: 'Bombs', dark: 'Lights out', ice: 'Ice' };
@@ -311,6 +313,7 @@ let run, seen = 0, bot = null, demoWait = 0;
 let clock = 0, acc = 0, freeze = 0, shake = 0, bump = 0, deadAt = 0, burstYet = false, overAt = 0, denied = 0, readyAt = -9, wasReady = true;
 let stage = 0, wipe = null, bits = [], words = [], after = [];
 let rings = [], fires = [], papers = []; // shockwaves, fireballs, squares of paper in the air
+let wreck = null; // the dry pieces of a holiday death and what is left of you (deaths.js)
 let drops = [], loose = []; // splatter that is still wet, hats without a head
 let prev = { x: 0, y: 0 }, wantDash = 0, beaten = false;
 const lines = new WeakMap(); // copy -> Path2D
@@ -354,7 +357,7 @@ function blood(st, inside) {
   };
   g.globalAlpha = SEE; const q = big.find(b => b.st === st);
   if (q && q.used && (inside || q.out)) put(q.c, -320, -320, SPAN);
-  for (const d of drops) if (d.st === st && (inside || d.on.x < 0 || d.on.y < 0 || d.on.x + WET > 1000 || d.on.y + WET > 1000)) { g.globalAlpha = d.color ? 1 : SEE; put(d.on.c, d.on.x, d.on.y, WET); }
+  for (const d of drops) if (d.st === st && !d.color && (inside || d.on.x < 0 || d.on.y < 0 || d.on.x + WET > 1000 || d.on.y + WET > 1000)) { g.globalAlpha = SEE; put(d.on.c, d.on.x, d.on.y, WET); }
   g.globalAlpha = 1;
 }
 
@@ -363,7 +366,7 @@ function begin(seed, how) {
   feast = holiday();
   mode = how; run = newRun(seed, how === 'today' ? today.mode : how === 'dare' && target ? target.mode : ''); log = []; rings = []; fires = []; papers = []; if (run.mode === 'bombs') { burn(0); mark('glow'); } seen = 0; bot = null;
   acc = freeze = shake = bump = 0; lastDash = -9; stage = 0; wipe = null; bits = []; words = []; after = []; wantDash = 0; beaten = false;
-  prev.x = run.p.x; prev.y = run.p.y; drops = []; loose = []; wipeUp();
+  prev.x = run.p.x; prev.y = run.p.y; drops = []; loose = []; wreck = null; wipeUp();
   aim.on = false; stick = null;
   phase = 'play'; panels();
 }
@@ -376,7 +379,7 @@ function again() {
 const playDay = () => { today = thisDay(); begin(today.seed, 'today'); };
 function demo() {
   rings = []; fires = []; papers = []; run = newRun(fresh()); seen = 0; bot = makeBot({ react: 0.09 }); stage = 0; wipe = null; bits = []; words = []; after = []; demoWait = 0;
-  acc = freeze = shake = bump = 0; prev.x = run.p.x; prev.y = run.p.y; drops = []; loose = []; wipeUp();
+  acc = freeze = shake = bump = 0; prev.x = run.p.x; prev.y = run.p.y; drops = []; loose = []; wreck = null; wipeUp();
 }
 function menu() { feast = holiday(); phase = 'title'; mode = 'free'; demo(); panels(); }
 
@@ -619,23 +622,23 @@ let dressing = 'you';
 function badge(cv, id) { // one prize, as big as fits in its canvas
   const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
   if (id[0] === '#') return guy(c, cv.width / 2, cv.height * .56, { fill: COLORS[id.slice(1)], look: 0, size: cv.height / 76, air: true });
-  const k = cv.height / ({ cap: 48, cowboy: 56, viking: 56, top: 48, santa: 50, sam: 52, tirol: 56, witch: 60, bunny: 54 }[id] || 44); c.setTransform(k, 0, 0, k, cv.width / 2 - k * ({ party: 1, cap: 6, duck: 2, santa: -4 }[id] || 0), cv.height * (['cap', 'egg', 'crown', 'viking', 'propeller', 'cowboy', 'top', 'santa'].includes(id) ? .7 : .8)); hat(c, id);
+  const k = cv.height / ({ cap: 48, cowboy: 56, viking: 56, top: 48, santa: 50, sam: 52, tirol: 56, witch: 60, flowers: 60, shell: 40 }[id] || 44); c.setTransform(k, 0, 0, k, cv.width / 2 - k * ({ party: 1, cap: 6, duck: 2, santa: -4 }[id] || 0), cv.height * (['cap', 'egg', 'crown', 'viking', 'propeller', 'cowboy', 'top', 'santa'].includes(id) ? .7 : ['flowers', 'shell'].includes(id) ? .6 : .8)); hat(c, id);
 }
 function tiles() {
   const row = $('hats'), hues = $('colors'), now = dressing === 'you' ? youHat() : copyHat();
   const put = (box, id, name, on, pic, pick) => {
-    const b = document.createElement('button'), ok = !id || have(id) || id === feast.hat; b.disabled = !ok; b.title = ok ? name : 'Locked'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', on);
+    const b = document.createElement('button'), ok = !id || have(id) || feast.hats.includes(id); b.disabled = !ok; b.title = ok ? name : 'Locked'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', on);
     b.append(pic(ok)); b.onclick = () => { pick(); mem.set('wear', wear); tiles(); }; box.append(b);
   };
   row.replaceChildren(); hues.replaceChildren(); row.classList.toggle('more', !!feast.hat);
-  for (const id of ['', ...(feast.hat ? [feast.hat] : []), ...PRIZES.filter(q => q[0] !== '#')]) put(row, id, id ? HATS[id][0] : 'No hat', now === id, ok => {
+  for (const id of ['', ...feast.hats, ...PRIZES.filter(q => q[0] !== '#')]) put(row, id, id ? HATS[id][0] : 'No hat', now === id, ok => {
     const c = document.createElement('canvas'); c.width = 162; c.height = 150; const q = c.getContext('2d');
     if (id) badge(c, id); else { q.strokeStyle = INK; q.lineWidth = 9; q.lineCap = 'round'; q.beginPath(); q.moveTo(60, 54); q.lineTo(102, 96); q.moveTo(102, 54); q.lineTo(60, 96); q.stroke(); }
     if (!ok) { q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = 'rgba(20,20,20,.2)'; q.fillRect(0, 0, 162, 150); }
     return c;
   }, () => {
-    if (dressing === 'you' && feast.hat) mem.set('bare', bare = id === feast.hat ? '' : feast.id);
-    if (dressing !== 'you' || id !== feast.hat) wear[dressing] = id;
+    if (dressing === 'you' && feast.hat) mem.set('bare', bare = id === feast.hat ? '' : feast.id + (feast.hats.includes(id) ? ':' + id : ''));
+    if (dressing !== 'you' || !feast.hats.includes(id)) wear[dressing] = id;
   });
   const which = dressing === 'you' ? 'color' : 'copyColor', plain = dressing === 'you' ? ['yellow', YOU] : ['gray', COPY];
   for (const k of ['', ...Object.keys(COLORS)]) put(hues, k && '#' + k, k || plain[0], wear[which] === k, () => { const i = document.createElement('i'); i.style.background = COLORS[k] || plain[1]; return i; }, () => { wear[which] = k; });
@@ -789,6 +792,13 @@ function tip(s) {
 }
 let lastDash = -9;
 const near = {};
+// your death: always on top, always in full light
+function mess(c) {
+  const T = calm.matches ? 0 : clock; for (const d of drops) if (d.color) { const k = d.age == null ? 1 : 1 - .85 * Math.exp(-d.age * 9), x = d.pool.x, y = d.pool.y; c.drawImage(d.on.c.canvas, x + (d.on.x - x) * k, y + (d.on.y - y) * k, WET * k, WET * k); }
+  for (const d of drops) if (d.yolk) yolk(c, d, T, px() * boost * 1.3); if (wreck) Deaths.draw(c, wreck, T, px() * boost * 1.3);
+}
+const GLOOM = .78; // how dark it gets
+function gloom(c, t) { const a = calm.matches ? 1 : Math.min(1, t / .3) * .7 + Math.min(1, Math.max(0, t - RISE) / .25) * .3; c.fillStyle = `rgba(13,13,19,${GLOOM * a})`; c.fillRect(-4000, -4000, 9000, 9000); }
 function world(alpha) {
   const s = run, demoing = phase === 'title', t = s.t + alpha * C.STEP;
   const px1 = prev.x + (s.p.x - prev.x) * alpha, py1 = prev.y + (s.p.y - prev.y) * alpha;
@@ -825,8 +835,10 @@ function world(alpha) {
     if (o.solid) fear = Math.min(fear, Math.hypot(o.x - px1, o.y - py1));
   }
   crowd.push(near); near.x = px1; near.y = py1; near.c = null;
-  crowd.sort((a, b) => a.y - b.y);
+  const dying = phase === 'dying', lit = o => !o.c || !burstYet && s.dead && s.dead.by === o.c; // everything goes dark, except you and who did it
+  crowd.sort((a, b) => dying && lit(a) - lit(b) || a.y - b.y); let shaded = !dying;
   for (const o of crowd) {
+    if (!shaded && lit(o)) { shaded = true; gloom(g, clock - deadAt); if (burstYet) mess(g); }
     if (o.c) {
       const c = o.c, d = Math.hypot(px1 - o.x, py1 - o.y), killer = s.dead && s.dead.by === c;
       const born = t - c.born;
@@ -837,6 +849,7 @@ function world(alpha) {
       const v = Math.hypot(s.p.vx, s.p.vy), dead = !!s.dead, rise = phase === 'dying' ? Math.min(1, (clock - deadAt) / RISE) : 0, tense = calm.matches ? 0 : rise * rise; // about to burst: swells, shivers, blinks
       if (Math.abs(s.p.vx) > Math.abs(s.p.vy) * .2 + 30) s.p.face = Math.sign(s.p.vx);
       guy(g, px1 + Math.sin(clock * 95) * tense * 5, py1 + Math.cos(clock * 81) * tense * 3, { fill: mine(), hat: youHat(), face: s.p.face || 1, size: boost * (1 + tense * .38), flash: tense > .2 && Math.floor(clock * 18) % 2 === 0, fast: px() * boost, look: v > 40 ? Math.atan2(s.p.vy, s.p.vx) : Math.atan2(st.y - py1, st.x - px1), moving: v > 40 && !dead, step: stride, dash: s.p.dash > 0 && !dead ? Math.atan2(s.p.fy, s.p.fx) : null, mood: dead ? 'dead' : fear < 105 ? 'scared' : '' });
+      if (rise && feast.death(s.mode) === 'egg') { g.save(); g.translate(px1 + Math.sin(clock * 95) * tense * 5, py1 + Math.cos(clock * 81) * tense * 3); g.scale(boost * (1 + tense * .38), boost * (1 + tense * .38)); cracks(g, rise); g.restore(); }
       // dash bar under your feet: full and yellow means ready
       if (!dead && !demoing) {
         const no = clock - denied < .3 ? Math.sin(clock * 60) * 5 : 0, full = s.charge >= 1, z = boost * (1 + .35 * Math.max(0, 1 - (clock - readyAt) / .25)), w = 58, h = 13;
@@ -847,7 +860,7 @@ function world(alpha) {
       }
     }
   }
-  for (const h of loose) { g.save(); g.globalAlpha = Math.min(1, h.life * 3); g.translate(h.x, h.y); g.rotate(h.turn); g.scale(1.25 * boost, 1.25 * boost); g.translate(0, 8); stamped(g, 'loose' + h.id, -32, -44, 64, 54, px() * boost * 1.6, c => hat(c, h.id)); g.restore(); }
+  for (const h of loose) { g.save(); g.globalAlpha = Math.min(1, h.life * 3); g.translate(h.x, h.y); g.rotate(h.turn); g.scale(1.25 * boost, 1.25 * boost); g.translate(0, 8); stamped(g, 'loose' + h.id, -38, -46, 76, 62, px() * boost * 1.6, c => hat(c, h.id)); g.restore(); }
   if (s.mode === 'dark' && !(phase === 'dying' && burstYet)) { night(px1, py1, s); prey(s, t); }
   if (feast.candles && s.mode === 'dark' && !s.dead) { // carried in front of you
     const side = s.p.face || 1, f = calm.matches ? 0 : Math.floor(clock * 9) % 3; g.save(); g.translate(px1 + side * 45 * boost, py1 + 4 * boost - Math.abs(Math.sin(stride)) * 4); g.scale(boost * 1.15, boost * 1.15);
@@ -864,21 +877,24 @@ function world(alpha) {
 }
 
 // The whole run as a drawing: every walk in crayon, the one that got you in yellow.
-function drawing(c, shown) {
+// dark: on the Game over screen it is the paper you died on in the dark, with the walks see-through, so the mess stands out. The saved picture has them bright on black.
+function drawing(c, shown, dark) {
   c.fillStyle = 'rgba(0,0,0,.2)'; paper(c, 9, 13, 1000); c.fill();
-  c.fillStyle = INK; paper(c, 0, 0, 1000); c.fill();
+  c.fillStyle = dark ? STAGES[stage % STAGES.length][0] : INK; paper(c, 0, 0, 1000); c.fill(); if (dark) gloom(c, 9);
   c.save(); paper(c, 0, 0, 1000); c.clip();
   c.lineCap = c.lineJoin = 'round';
-  const gore = drops.find(d => d.color); if (gore) c.drawImage(gore.on.c.canvas, gore.on.x, gore.on.y, WET, WET); // under the walks
+  if (dark) c.globalAlpha = .3;
   const all = run.history, upto = Math.ceil(all.length * shown), by = run.dead && run.dead.by;
   c.lineWidth = 11;
   for (let i = 0; i < upto; i++) if (all[i] !== by) { c.strokeStyle = CRAYON[all[i].n % CRAYON.length]; c.stroke(lineOf(all[i])); }
+  if (dark) c.globalAlpha = .5;
   if (shown >= 1) {
     const L = run.rec.length / 3 - 1;
     if (L > 0) { c.strokeStyle = '#fff'; c.lineWidth = 7; c.setLineDash([1, 16]); c.stroke(trail(run.rec, L)); c.setLineDash([]); }
     if (by) { c.strokeStyle = INK; c.lineWidth = 28; c.stroke(lineOf(by)); c.strokeStyle = YOU; c.lineWidth = 15; c.stroke(lineOf(by)); }
   }
-  c.restore();
+  c.globalAlpha = 1; if (!dark) mess(c);
+  c.restore(); if (dark) mess(c);
 }
 // on the black sheet everybody gets a white edge, or their outlines and legs would disappear
 const cut = document.createElement('canvas'), rim = document.createElement('canvas'); cut.width = cut.height = rim.width = rim.height = 480;
@@ -990,10 +1006,10 @@ function fireballs() { // a flash, a ball of fire that cools down, and the smoke
   }
 }
 function culprits(c) {
-  if (run.dead.bomb) { bombShape(c, run.dead.x, run.dead.y, 1.1, true, true); if (!drops.some(q => q.color)) sticker(c, run.p.x, run.p.y, { fill: mine(), hat: youHat(), look: 0, mood: 'dead' }); return; }
+  if (run.dead.bomb) { bombShape(c, run.dead.x, run.dead.y, 1.1, true, true); if (!wreck && !drops.some(q => q.color)) sticker(c, run.p.x, run.p.y, { fill: mine(), hat: youHat(), look: 0, mood: 'dead' }); return; }
   const d = run.dead, x = run.p.x, y = run.p.y, side = d.x >= x ? 1 : -1;
   sticker(c, d.x + 12 * side, d.y, { copy: true, fill: theirs(), hat: copyHat(), face: -side, look: Math.atan2(y - d.y, x - d.x), mood: 'grin' });
-  if (!drops.some(q => q.color)) sticker(c, x - 12 * side, y, { fill: mine(), hat: youHat(), face: side, look: side > 0 ? 0 : Math.PI, mood: 'dead' });
+  if (!wreck && !drops.some(q => q.color)) sticker(c, x - 12 * side, y, { fill: mine(), hat: youHat(), face: side, look: side > 0 ? 0 : Math.PI, mood: 'dead' });
 }
 
 // the three pictures on the how-to-play card
@@ -1120,11 +1136,18 @@ function happen(e) {
   const best3 = counts() ? list() : null; if (best3?.length && !beaten && run.score > best3[0].score) { beaten = true; say('new record!', 500, 420, 90, YOU); }
   if (mode === 'dare' && !beaten && run.score > target.score) { beaten = true; say(`beat ${target.score}!`, 500, 420, 90, YOU); }
 }
+const LOOK = 1.9; // how long you can look at the burst before Game over
 const RISE = .75; // how long it all holds still between the touch and the burst
 function boom() {
   const { x, y } = run.p; burstYet = true; buzz(90); shake = 30; hear('blood', 1.9);
-  spill(splat(x, y, 0, 0, { boom: true, color: mine() }), x, y, 0, 0); burst(x, y, 26, [mine(), mine(), '#fff'], 900);
-  if (youHat()) loose.push({ id: youHat(), x, y: y - 40, vx: (Math.random() - .5) * 700, vy: -620, turn: 0, spin: (Math.random() < .5 ? -1 : 1) * 9, life: 1.1 });
+  const how = feast.death(run.mode), d = run.dead, from = Math.atan2(y - d.y, x - d.x), on = v => Math.min(925, Math.max(75, v)); let X = on(x), Y = on(y);
+  for (let i = 0; i < 13 && Math.hypot(X - d.x, Y - d.y) < 78; i++) { const a = from + (i % 2 ? .5 : -.5) * Math.ceil(i / 2); X = on(d.x + Math.cos(a) * 84); Y = on(d.y + Math.sin(a) * 84); } // what is left of you: next to who did it, or he hides your face. Always on the paper
+  const wet = how === 'egg' ? [['#FFFDF2'], ['#FFAE00', true]] : how ? Deaths.KINDS[how].liquid || [] : [[mine()]], mix = ['#E8302A', '#FFFFFF', '#2F6FE0'], hat = youHat();
+  wet.forEach(([color, small], i) => { const [q, r] = i || how && how !== 'egg' ? [X, Y] : [x, y]; spill(splat(q, r, 0, 0, { boom: true, color, small: !!small, yolk: how === 'egg' && i === 1 }), q, r, 0, 0);
+    if (i) { const d = drops.at(-1); bleed(d, 2); soak(d); d.done = true; d.age = calm.matches ? 9 : 0; } }); // the second one is painted once and then only grows: two wet ones at a time are too much for Zen
+  if (how && how !== 'egg') wreck = Deaths.burst(how, X, Y, { cols: feast.names.includes('july4') ? mix : [...mix, '#FFC90E', '#F25C8A', '#62C46A'], skin: mine(), hat: how === 'snow' && hat ? c => HATS[hat][1](c) : null, few: touch, calm: calm.matches });
+  burst(x, y, 26, wet.length ? [wet.at(-1)[0], wet[0][0], '#fff'] : ['#fff'], 900);
+  if (hat && how !== 'snow') loose.push({ id: hat, x, y: y - 40, vx: (Math.random() - .5) * 700, vy: -620, turn: 0, spin: (Math.random() < .5 ? -1 : 1) * 9, life: 1.1 });
 }
 const spot = {}; let lastFoot = 0, stride = 0, walkedAt = -9, push = { x: 0, y: 0 }; // push: where you want to go right now. stride: how far the legs have swung. Slow walking = slow legs = slow footsteps
 function dashes(dt) { // afterimages for you and for every copy, and a puff where a copy takes off
@@ -1166,6 +1189,7 @@ function advance(dt) {
     if (!more && d.color) return d.done = true; // your own stays the way it is, for the picture at the end
     if (!more) dry(d); return more;
   });
+  if (wreck) wreck.t += dt; for (const d of drops) if (d.age != null) d.age += dt;
   for (const h of loose) { h.x += h.vx * dt; h.y += h.vy * dt; h.vx *= Math.exp(-dt * 3); h.vy *= Math.exp(-dt * 3); h.turn += h.spin * dt; h.spin *= Math.exp(-dt * 2); h.life -= dt; } loose = loose.filter(h => h.life > 0);
   for (const a of after) a.life -= dt; after = after.filter(a => a.life > 0);
   for (const q of rings) q.life -= dt; rings = rings.filter(q => q.life > 0);
@@ -1182,21 +1206,27 @@ function advance(dt) {
     if (run.dead) { acc = 0; prev.x = run.p.x; prev.y = run.p.y; if (phase === 'play') { phase = 'dying'; deadAt = clock; burstYet = false; } }
   } else if (phase === 'dying') {
     if (!burstYet && clock - deadAt >= RISE) boom();
-    if (clock - deadAt > RISE + 1.1) finish();
+    if (clock - deadAt > RISE + LOOK) finish();
   }
 }
+function closer(z, pan) { // the camera on where you died. pan: how far that slides to the middle, so nothing of the burst is off the screen
+  const x = (run.p.x + run.dead.x) / 2, y = (run.p.y + run.dead.y) / 2, k = pan * .7; g.translate(x + (500 - x) * k, y + (500 - y) * k); g.scale(z, z); g.translate(-x, -y);
+}
+let grim = false; // white text next to the paper while it is dark
 function draw() {
+  if (grim !== (phase === 'dying' || phase === 'over')) document.body.classList.toggle('grim', grim = !grim);
   const d = view.d, k = view.k * d, still = calm.matches;
   g.setTransform(k, 0, 0, k, view.x * d, view.y * d);
   if (shake > .5 && !still) g.translate(Math.sin(clock * 91) * shake, Math.cos(clock * 77) * shake);
   if (phase === 'over') {
     g.fillStyle = STAGES[stage % STAGES.length][1]; g.fillRect(-4000, -4000, 9000, 9000); snow();
-    drawing(g, still ? 1 : Math.min(1, (clock - overAt) / .9)); culprits(g);
+    const back = still ? 0 : Math.max(0, 1 - (clock - overAt) / .45) ** 3; closer(1 + back * .5, back); // zooms out from where the burst was
+    drawing(g, still ? 1 : Math.min(1, (clock - overAt) / .9), true); culprits(g);
     return;
   }
   if (phase === 'dying' && !still) {
-    const a = Math.min(1, (clock - deadAt) / .28), out = Math.max(0, Math.min(1, (clock - deadAt - RISE) / .3)), z = 1 + (1 - (1 - a) ** 3) * .9 * (1 - .75 * (1 - (1 - out) ** 3)), x = (run.p.x + run.dead.x) / 2, y = (run.p.y + run.dead.y) / 2;
-    g.translate(x, y); g.scale(z, z); g.translate(-x, -y);
+    const a = Math.min(1, (clock - deadAt) / .28), out = Math.max(0, Math.min(1, (clock - deadAt - RISE) / .3)), z = 1 + (1 - (1 - a) ** 3) * .9 * (1 - .445 * (1 - (1 - out) ** 3)), near = 1 - (1 - out) ** 3;
+    closer(z, near);
   }
   world(phase === 'play' || phase === 'title' ? Math.min(1, acc / C.STEP) : 0);
   if (phase === 'play') {

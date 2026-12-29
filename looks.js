@@ -82,7 +82,7 @@ function guy(c, x, y, o) {
   if (o.hat && HATS[o.hat]) {
     c.translate(32.3, 15 - hop * .4); c.rotate(.04 + [0, .02, -.02][f]);
     const spin = o.hat === 'propeller' && o.fast ? Math.round(look.clock * 11 / Math.PI / 2 * 12) % 12 : 0;
-    put('hat' + o.hat + spin, -32, -44, 64, 54, q => { const t = look.clock; if (o.fast) look.clock = spin / 12 * Math.PI * 2 / 11; hat(q, o.hat); look.clock = t; });
+    put('hat' + o.hat + spin, -38, -46, 76, 62, q => { const t = look.clock; if (o.fast) look.clock = spin / 12 * Math.PI * 2 / 11; hat(q, o.hat); look.clock = t; });
   }
   c.restore();
 }
@@ -115,7 +115,15 @@ const FESTIVE = {
   sam: ['Uncle Sam hat', c => { const b = 'M-11 0L-13 -27Q0 -30 13 -27L11 0z'; paint(c, '#fff', b, 0); for (const x of [-10, -2, 6]) paint(c, '#E8302A', `M${x} -9L${x - .6} -28L${x + 3.6} -28L${x + 3.8} -9z`, 0); paint(c, '#2F5FCB', 'M-11.4 -2L-12 -10L12 -10L11.4 -2z', 0); for (const x of [-7, 0, 7]) paint(c, '#fff', dot(x, -6, 1.7), 0); paint(c, '', b); paint(c, '#2F5FCB', 'M-20 -1Q0 -4 20 -1Q21 3 18 3Q0 1 -18 3Q-21 3 -20 -1z'); }],
   tirol: ['Bavarian hat', c => { paint(c, '#fff', 'M8 -8Q9 -26 19 -33Q23 -20 13 -7z', 2.6); paint(c, '#4C8C4A', 'M-12 0C-14 -13 -9 -23 -3 -20Q1 -17 5 -20C11 -21 13 -11 12 0z'); paint(c, '#8A5A2E', 'M-12.4 -1L-12.6 -6.5L12.4 -6.5L12.4 -1z', 2.2); paint(c, '#4C8C4A', 'M-22 -3Q0 -1 21 -4Q24 3 14 4Q0 3 -14 4Q-25 4 -22 -3z'); }],
   witch: ['witch hat', c => { paint(c, '#4A3A66', 'M-12 0Q-7 -12 -5 -21Q-4 -30 9 -35Q3 -27 6 -21Q9 -9 12 0z'); paint(c, '#FF8A26', 'M-11 -2L-9.4 -8L9.4 -8L11 -2z', 2.2); paint(c, '#4A3A66', dot(0, 1, 22, 3.8)); }],
-  bunny: ['bunny ears', c => { for (const [x, r] of [[-7, -.16], [7, .3]]) { c.save(); c.translate(x, 0); c.rotate(r); paint(c, '#fff', dot(0, -17, 6, 16)); paint(c, '#FF9FC4', dot(0, -16, 2.6, 10.5), 0); c.restore(); } }],
+  shell: ['eggshell', c => { // the top half of an egg, tight around his head. The cracks go up over his eyes
+    const p = new Path2D('M-20.3 11C-20 -4 -12 -15 -1 -15.4C10 -15.4 17 -4 18.4 10L12 2.6L4.6 9.4L-2 2.2L-9 9.4L-14 3z'); c.save(); c.clip(p); c.fillStyle = '#B49AE8'; c.fillRect(-30, -30, 60, 60);
+    for (const [x, y, r] of [[-11, -4, 2.7], [-1, -10.4, 2.1], [4, -1, 3.1], [12, -6.4, 1.9], [-16, 5, 1.6]]) paint(c, '#fff', dot(x, y, r), 0); c.restore(); paint(c, '', p, 3.4); }],
+  flowers: ['flower crown', c => { // the outline of a flower goes around all of its petals together
+    c.translate(0, -2); for (const [x, y, r] of [[-19, 2, 2.9], [19, -2, .3], [-6, -7, -1.9], [9, -7, -1.1]]) { c.save(); c.translate(x, y); c.rotate(r); paint(c, '#3F9A4A', 'M0 0Q5 -8 14 -3Q9 5 0 0z', 3.4); c.restore(); }
+    for (const [x, y, r, col, mid, t] of [[-18, 0, 5, '#FFF6E0', '#FFC90E', .2], [18.5, -3.5, 5.4, '#B49AE8', '#FFF3B0', .9], [6, -5, 4.4, '#fff', '#FF8A26', .5], [-6, -4, 6.6, '#FF7FB0', '#FFD93B', 0]]) {
+      const petals = more => { for (let i = 0; i < 5; i++) paint(c, more ? INK : col, dot(x + Math.cos(t + i * 1.257) * r, y + Math.sin(t + i * 1.257) * r, r * .78 + more), 0); };
+      petals(3.4); petals(0); paint(c, col, dot(x, y, r), 0); paint(c, mid, dot(x, y, r * .55), 0);
+    } }],
 };
 Object.assign(HATS, FESTIVE);
 function hat(c, id) { if (!HATS[id]) return; c.save(); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; HATS[id][1](c); c.restore(); }
@@ -169,17 +177,18 @@ const drip = (m, x, y, r, a, long, n = 0) => stamp(m, shapes.drop[n % 5], x, y, 
 const clump = (m, s, x, y, r, a, long) => stamp(m, shapes.clump[s.i], x, y, r * 2, a, long, s.turn, s.flip);
 
 // everything that comes out of one copy: a pool that spreads, pieces that fly, streams that creep
-// boom: to all sides, and more of it. color: instead of the gray of the copies.
-function splat(x, y, dx, dy, { boom = false, color = '' } = {}, rand = Math.random) {
+// boom: to all sides, and more of it. color: instead of the gray of the copies. yolk: the inside of an egg, smaller, with a round middle and pieces of shell. small: less of it
+function splat(x, y, dx, dy, { boom = false, color = '', yolk = false, small = yolk } = {}, rand = Math.random) {
   if (!shapes) pour();
-  const a = Math.atan2(dy, dx), side = () => rand() + rand() - 1, to = wide => boom ? rand() * 7 : side() * wide, lots = boom ? 1.7 : 1, bits = [], runs = [];
-  const add = (turn, v, r) => { const q = a + turn; bits.push({ x: x + side() * 12, y: y + side() * 12, ux: Math.cos(q), uy: Math.sin(q), a: q, v, v0: v, r, wet: 0, n: Math.floor(rand() * 5), beat: rand() * 7, shape: r > 9 ? pick(rand) : null }); };
+  const a = Math.atan2(dy, dx), side = () => rand() + rand() - 1, to = wide => boom ? rand() * 7 : side() * wide, lots = small ? .45 : boom ? 1.7 : 1, bits = [], runs = [];
+  const add = (turn, v, r) => { const q = a + turn; bits.push({ x: x + side() * 12, y: y + side() * 12, ux: Math.cos(q), uy: Math.sin(q), a: q, v: small ? v * .7 : v, v0: v, r: small ? r * .72 : r, wet: 0, n: Math.floor(rand() * 5), beat: rand() * 7, shape: r > 9 ? pick(rand) : null }); };
   for (let i = 0; i < 11 * lots; i++) { const v = 300 + rand() * 1500; add(to(.55), v, 31 - v / 1800 * 17 + rand() * 7); } // lumps
   for (let i = 0; i < 16 * lots; i++) add(to(.75), 500 + rand() * 1900, 4 + rand() * 4.5);                                    // drops
   for (let i = 0; i < 34 * lots; i++) add(to(.95), 400 + rand() ** 1.5 * 2300, 1.8 + rand() ** 2 * 3.2);                         // small drops
   for (let i = 0; i < 6; i++) add(rand() * 7, 150 + rand() * 350, 4 + rand() * 5);                                           // the bit that goes everywhere
   for (let i = 0; i < 7 * lots; i++) { const q = a + to(.9), d = 26 + rand() * 70; runs.push({ x: x + Math.cos(q) * d, y: y + Math.sin(q) * d, a: q, v: 90 + rand() * 190, r: 4 + rand() * 4.5, wait: .1 + rand() * .3, step: 0, n: i }); }
-  return { bits, runs, color, grow: [], wet: [], t: 0, pool: { age: 0, x: x + dx * 14, y: y + dy * 14 + 12, a, r: (boom ? 62 : 42) + rand() * 8, shape: pick(rand) } };
+  const chips = yolk ? SHELLS.map((_, i) => ({ i, x, y, a: rand() * 7, d: i < 2 ? 90 + rand() * 60 : 70 + rand() ** .7 * 250, turn: rand() * 7, spin: (rand() - .5) * 16 })) : [];
+  return { bits, runs, color, yolk, chips, grow: [], wet: [], t: 0, pool: { age: 0, x: x + dx * 14, y: y + dy * 14 + 12, a, r: (small ? 34 : boom ? 62 : 42) + rand() * 8, shape: pick(rand) } };
 }
 // Moves it all by dt. What lands goes on the splat's lists until the game puts it on its mask; false once nothing moves any more.
 function bleed(s, dt, rand = Math.random) {
@@ -210,7 +219,7 @@ const swollen = age => 1 - (1 - Math.min(1, age)) ** 3;
 function stain(m, s) { // what has landed, onto the mask, for good
   for (const q of s.wet) drip(m, q.x, q.y, q.r, q.a, q.long, q.n); s.wet = [];
   for (const q of s.grow) { const r = q.r * (.7 + .3 * swollen(q.age)); q.shape ? clump(m, q.shape, q.x, q.y, r, q.a, q.long) : drip(m, q.x, q.y, r, q.a, q.long, q.n); } s.grow = s.grow.filter(q => q.age < 1);
-  const p = s.pool; clump(m, p.shape, p.x, p.y, p.r * (.45 + .6 * swollen(p.age)), p.a, 1.2);
+  const p = s.pool; if (s.yolk) return drip(m, p.x, p.y, 60 * (.6 + .4 * swollen(p.age * 2)), p.a, 1.08, 1); clump(m, p.shape, p.x, p.y, p.r * (.45 + .6 * swollen(p.age)), p.a, 1.2);
 }
 // mask + what is still in the air -> the liquid you see. Shifted copies of the outline leave a dark edge below and a shine above.
 const pots = [0, 1].map(() => typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d'));
@@ -223,6 +232,26 @@ function shine(to, mask, s) {
   put(lit, all.canvas, 3.4, 4.2); put(lit, all.canvas, 5.6, 7, 'destination-out'); tint(lit, SHINE);
   if (s.color) { all.setTransform(1, 0, 0, 1, 0, 0); tint(all, s.color); }
   put(to, all.canvas); tint(to, DARK); if (s.color) { tint(to, s.color); tint(to, 'rgba(0,0,0,.3)'); } put(to, all.canvas, -1.3, -1.9, 'source-atop'); to.globalAlpha = wet; put(to, lit.canvas, 0, 0, 'source-atop'); to.globalAlpha = 1; to.globalCompositeOperation = 'source-over';
+}
+const SHELL = ['#FF8FB9', '#B49AE8', '#FFF6E0', '#4AA3FF', '#B49AE8', '#FF8FB9']; // painted, like the eggs you collect
+const SHELLS = [[31, .7, .2, .5], [28, .2, .8, .3], [21, .5, .5, .9], [13, .9, .1, .2], [17, .1, .6, .7], [12, .6, .9, .4], [15, .3, .3, .1], [22, .8, .7, .6], [12, .4, .2, .8], [14, 0, .5, .3], [18, .7, .9, .1], [12, .2, .4, .6], [16, .9, .6, .9]]; // how big, how bent
+function chip(c, q, t, res) { // a piece of eggshell: round outside, broken inside. Flies up, turns and stays where it lands
+  const go = 1 - Math.exp(-6 * t), up = 1 + .8 * Math.sin(Math.PI * Math.min(1, t / .55)), [r, u, v, w] = SHELLS[q.i]; c.save(); c.translate(q.x + Math.cos(q.a) * q.d * go, q.y + Math.sin(q.a) * q.d * go); c.rotate(q.turn + q.spin * go); c.scale(up, up);
+  stick(c, 'shell' + q.i, -r - 5, -r - 5, r * 2 + 10, r * 2 + 10, res, m => { m.lineCap = m.lineJoin = 'round'; m.strokeStyle = INK;
+    paint(m, SHELL[q.i % SHELL.length], `M${-r} ${r * .25}C${-r * .9} ${-r * (.7 + u * .3)} ${r * .7} ${-r * (.8 + v * .3)} ${r} ${r * .1}L${r * .5} ${-r * .12}L${r * (.1 + w * .2)} ${r * .45}L${-r * .25} ${-r * .08}L${-r * .6} ${r * .5}z`, 3.8);
+    if (r > 24) for (const [x, y, z] of [[-.38, -.22, .13], [.12, -.38, .1], [.45, -.28, .08]]) paint(m, '#fff', dot(x * r, y * r, z * r), 0); }); c.restore();
+}
+function yolk(c, s, t, res) { // the middle of the egg, alive: it wobbles like jelly, and what is left of his face slides around on it
+  for (const q of s.chips) chip(c, q, s.age, res);
+  const p = s.pool, k = .6 + .4 * swollen(s.age / .75), r = 54 * k, sway = Math.sin(t * 1.9), jig = 1 + .035 * Math.sin(t * 3.8) + .12 * Math.exp(-s.age * 2.5) * Math.sin(s.age * 22);
+  c.save(); c.lineCap = c.lineJoin = 'round'; c.translate(p.x + sway * 3.5, p.y + Math.cos(t * 1.4) * 2); c.rotate(sway * .05); c.scale(jig, 2 - jig);
+  paint(c, '#BC7C00', dot(1.5, 3, r, r * .97), 0); paint(c, '#FFAE00', dot(0, 0, r, r * .96), 0);
+  c.save(); c.scale(k, k); c.strokeStyle = c.fillStyle = '#FFF3C4'; c.lineWidth = 7; c.stroke(new Path2D('M-39 -12q5 -19 22 -25')); c.fill(dot(-6, -42, 4)); c.restore();
+  c.translate(Math.sin(t * 1.9 - .6) * 8 + 3, Math.cos(t * 1.4 - .5) * 5 + 3); c.rotate(Math.sin(t * 1.9 - .9) * .17); c.scale(k, k); c.strokeStyle = INK; c.lineWidth = 6;
+  c.stroke(new Path2D('M-22 -14l12 12m0 -12l-12 12M11 -17l12 12m0 -12l-12 12M-9 17Q3 15.8 16 16.6')); c.restore();
+}
+function cracks(c, k) { // over him, just before he bursts. k: 0 to 1
+  c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = 3.6; for (const [from, d] of [[.1, 'M-2 -30L-7 -24L0 -20L-4 -12'], [.35, 'M-23 -12L-15 -9L-18 -2L-9 1'], [.55, 'M22 -10L14 -7L17 0L9 4'], [.75, 'M0 -20L7 -17M-15 -9L-11 -15M8 12L5 5L11 1']]) if (k > from) c.stroke(new Path2D(d));
 }
 
 /* ---------- burn marks ---------- */
@@ -312,5 +341,5 @@ function mark(kind) {
 // Browsers share one pot of graphics memory between all tabs of the game. Three open tabs were enough to make it stutter, so a hidden one gives everything back.
 function letGo() { for (const s of stickers.values()) s.width = 0; stickers.clear(); held = 0; for (const c of pots) c.canvas.width = 0; for (const q of spare) q.cv.width = 0; spare = []; }
 
-root.Looks = { paint, dot, FESTIVE, burn, cloud, roll, cloudDone: done, mark, letGo, WIDE, LAST, pour, stick, ball, INK, YOU, COPY, BLOOD, BODY, HATS, COLORS, PRIZES, look, guy, hat, SEE, splat, bleed, stain, shine };
+root.Looks = { paint, dot, cracks, yolk, FESTIVE, burn, cloud, roll, cloudDone: done, mark, letGo, WIDE, LAST, pour, stick, ball, INK, YOU, COPY, BLOOD, BODY, HATS, COLORS, PRIZES, look, guy, hat, SEE, splat, bleed, stain, shine };
 })(window);
