@@ -77,7 +77,13 @@ body #dash{position:fixed;right:calc(20px + env(safe-area-inset-right,0px));bott
 body #dash.empty{background:linear-gradient(to top,rgba(255,255,255,.75) var(--fill,0%),rgba(255,255,255,.2) var(--fill,0%)) border-box;border-color:rgba(20,20,20,.4);color:rgba(20,20,20,.5);box-shadow:none}
 body #hold{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));width:48px;height:48px;min-height:0;padding:0;display:flex;gap:6px;align-items:center;justify-content:center}
 #hold i{width:6px;height:18px;border-radius:3px;background:#141414}
-body #dash[hidden],body #hold[hidden]{display:none}
+body #dash[hidden],body #hold[hidden],body #mute[hidden]{display:none}
+/* sound on and off: pale, so it never asks for attention. The part you can touch is larger than the picture */
+body #mute{position:fixed;right:calc(8px + env(safe-area-inset-right,0px));top:calc(6px + env(safe-area-inset-top,0px));width:52px;height:52px;min-height:0;padding:0;display:grid;place-items:center;background:none;border:0;box-shadow:none;opacity:.38}
+body #mute:is(:hover,:active){transform:none}body #mute:active{opacity:.8}@media (hover:hover){body #mute:hover{opacity:.75}}
+#mute svg,#hold i{pointer-events:none}#mute svg{display:block;fill:none;stroke:#141414;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#mute .on,#mute.off .no{display:block}#mute .no,#mute.off .on{display:none}
+body.grim #mute svg{stroke:#fff}body.grim #mute svg path:first-child{fill:#fff}
+.playing #mute{right:calc(70px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px))}
 #help,#dress,#daycard,#credits,#claim{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;touch-action:pan-y;background:linear-gradient(rgba(20,20,20,.5),rgba(20,20,20,.5)); /* as a picture, not a color: Safari paints its own bars in the color of what covers the screen, and kept it after closing */padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + var(--side)) calc(20px + env(safe-area-inset-bottom,0px))}
 #help[hidden],#dress[hidden],#daycard[hidden],#credits[hidden],#claim[hidden]{display:none}
 .card{width:min(100%,500px);background:#fff;border:3px solid #141414;border-radius:26px 32px 24px 34px/32px 25px 33px 24px;padding:22px 20px 24px;display:grid;gap:16px}
@@ -243,6 +249,7 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
 </div>
 <button id="dash" hidden>Dash</button>
 <button id="hold" hidden aria-label="Pause"><i></i><i></i></button>
+<button id="mute" hidden aria-label="Sound off" title="Sound (M)"><svg width="32" height="32" viewBox="0 0 32 32"><path fill="#141414" d="M5 12.6L10 12.2L16.4 6.4L16.8 25.4L10.2 20L4.8 19.6Z"/><path class="on" d="M21 12Q23.4 16 21.2 20.2M24.8 8.4Q29.4 16 25 23.8"/><path class="no" d="M21.6 12.4L28.4 19.8M28.6 12.2L21.4 20"/></svg></button>
 
 <section id="help" role="dialog" aria-label="How to play" hidden><div class="card">
   <h2>How to play</h2>
@@ -298,7 +305,7 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
 </div></section>
 
 <script src="core.js?v=7"></script>
-<script src="looks.js?v=17"></script>
+<script src="looks.js?v=18"></script>
 <script src="holidays.js?v=11"></script>
 <script src="deaths.js?v=5"></script>
 <script src="themes.js?v=2"></script>
@@ -449,6 +456,7 @@ function panels() {
   $('pause').hidden = phase !== 'pause';
   $('dash').hidden = !(touch && (phase === 'play' || phase === 'dying'));
   $('hold').hidden = !(touch && phase === 'play');
+  $('mute').hidden = false; document.body.classList.toggle('playing', touch && phase === 'play'); // next to the pause button during a run
   $('about').hidden = phase !== 'title'; boards();
   $('help').hidden = $('dress').hidden = $('credits').hidden = $('daycard').hidden = $('claim').hidden = true;
   fitNames();
@@ -499,8 +507,9 @@ const counts = () => mode === 'today' ? today.day > 0 : !run.mode;
 const place = s => list().filter(q => q.score >= s).length; // 0 is first place
 function fitNames() { // long names get smaller letters, so they never run off the side or onto the paper
   if ($('title').hidden || $('king').hidden) return;
-  const room = document.body.classList.contains('wide') ? view.x - 2 * Math.max(18, parseFloat(document.documentElement.style.getPropertyValue('--m'))) : innerWidth - 24;
+  const most = document.body.classList.contains('wide') ? view.x - 2 * Math.max(18, parseFloat(document.documentElement.style.getPropertyValue('--m'))) : innerWidth - 24;
   for (const e of [$('king'), $('rest')]) {
+    const room = most - (e.id === 'king' && document.body.classList.contains('tall') ? 88 : 0); // the sound button is in that corner
     e.style.fontSize = ''; e.classList.remove('two'); if (e.id === 'rest' && !document.body.classList.contains('wide') && e.scrollWidth > room) e.classList.add('two'); const kids = [...e.children].map(k => k.getBoundingClientRect()); if (!kids.length) continue;
     const need = Math.max(...kids.map(k => k.right)) - Math.min(...kids.map(k => k.left));
     if (need > room) { const fixed = e.id === 'king' ? kids[0].width + 8 : kids.length > 1 && kids[1].top === kids[0].top ? 18 : 0; e.style.fontSize = Math.floor(parseFloat(getComputedStyle(e).fontSize) * (room - fixed) / (need - fixed) * 10) / 10 + 'px'; }
@@ -680,7 +689,7 @@ addEventListener('blur', () => { for (const k in MOVES) press(k, false); click('
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && phase === 'play') hold();
   if (document.hidden) { // give the graphics memory back: only the blood on this sheet stays
-    letGo(); waysKey = ''; ways.canvas.width = 0; cv.width = cv.height = 1; for (const w of small) if (!w.by) w.c.canvas.width = w.mask.canvas.width = 0; for (const q of big) if (!q.used) q.c.canvas.width = 0;
+    letGo(); waysKey = ''; ways.canvas.width = 0; walk = {}; past.canvas.width = 0; cv.width = cv.height = 1; for (const w of small) if (!w.by) w.c.canvas.width = w.mask.canvas.width = 0; for (const q of big) if (!q.used) q.c.canvas.width = 0;
   } else { layout(); for (const q of big) if (!q.c.canvas.width) blank(q.c, SPAN, -320, -320, sharp()); draw(); }
 });
 
@@ -778,8 +787,11 @@ function starShape(c, x, y, r, a) {
 }
 // A walk as a flowing line: spots at least 14 apart, corners rounded off, joined with curves. Gives close points [x, y, dashed].
 function flow(path, len) {
-  let s = [[path[0], path[1], path[2]]];
+  const s = [[path[0], path[1], path[2]]];
   for (let i = 1; i <= len; i++) { const k = i * 3, q = s[s.length - 1]; if (i === len || Math.hypot(path[k] - q[0], path[k + 1] - q[1]) >= 14) s.push([path[k], path[k + 1], path[k + 2]]); }
+  return curve(s);
+}
+function curve(s) {
   for (let r = 0; r < 2; r++) s = s.map((q, i) => i && i < s.length - 1 ? [(s[i - 1][0] + q[0] * 2 + s[i + 1][0]) / 4, (s[i - 1][1] + q[1] * 2 + s[i + 1][1]) / 4, q[2]] : q);
   const out = [s[0]], n = s.length - 1; let [x, y] = s[0];
   for (let i = 1; i < n; i++) {
@@ -793,8 +805,9 @@ function flow(path, len) {
 function trail(path, len) { const p = new Path2D(); flow(path, len).forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); return p; }
 // Where you dashed the line swells up and thins out again: one long shape per dash, pointed at both ends.
 const FAT = 11, EASE = 60, soft = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
-function swell(path, len) {
-  const p = new Path2D(), s = flow(path, len);
+const swell = (path, len) => swellAt(flow(path, len));
+function swellAt(s) {
+  const p = new Path2D();
   for (let i = 0; i < s.length; i++) {
     if (!s[i][2]) continue;
     let a = Math.max(0, i - 1), b = i; while (b + 1 < s.length && s[b + 1][2]) b++; i = b;
@@ -813,9 +826,29 @@ function swell(path, len) {
   }
   return p;
 }
-function dots(pts, x, y) { // the walk being recorded right now: a dot every 17
-  let left = 0; pts = [...pts, [x, y]];
-  for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], l = Math.hypot(bx - ax, by - ay); let at = left; for (; at < l; at += 17) ball(g, '#fff', ax + (bx - ax) * at / l, ay + (by - ay) * at / l, 3.5); left = at - l; }
+function dots(c, pts, left = 0) { // a dot every 17. left: how far the first one is. Gives that for whatever comes after
+  for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], l = Math.hypot(bx - ax, by - ay); let at = left; for (; at < l; at += 17) ball(c, '#fff', ax + (bx - ax) * at / l, ay + (by - ay) * at / l, 3.5); left = at - l; }
+  return left;
+}
+// The walk being recorded right now. Only its fresh end is drawn every frame: what lies further back does not change any more and is put on a layer of its own,
+// a piece at a time. Drawing all of it every time got slower with every step (after 26 s of walking a phone needed 33 ms a frame instead of 3).
+const past = document.createElement('canvas').getContext('2d'); let walk = {};
+const PIECE = 40, FRESH = 8; // spots in a piece, and how many at the end can still change
+function drawWalk(s, x, y) {
+  const path = s.rec, len = path.length / 3 - 1, n = Math.ceil(1000 * Math.min(1.5, view.k * view.d)); if (len < 1) return;
+  if (walk.path !== path || walk.n !== n) walk = { path, n, seen: 0, spots: [[path[0], path[1], path[2]]], from: 0, left: 0, layer: false };
+  const w = walk, S = w.spots;
+  while (w.seen < len) { const k = ++w.seen * 3, q = S[S.length - 1]; if (Math.hypot(path[k] - q[0], path[k + 1] - q[1]) >= 14) S.push([path[k], path[k + 1], path[k + 2]]); }
+  // the curve between spot a and spot b, worked out with the four before and after it, because those pull on it too
+  const part = (a, b) => { const i = Math.max(0, a - 4), all = curve(S.slice(i, b + 5)); return all.slice(a > i ? (a - i - 1) * 4 : 0, (b - i - 1) * 4 + 1); };
+  for (let b = w.from + PIECE; b < S.length - FRESH; b++) {
+    if (S.slice(b - FRESH, b + FRESH).some(q => q[2])) continue; // never cut through a dash: the line swells there
+    if (!w.layer) { w.layer = true; if (past.canvas.width !== n) past.canvas.width = past.canvas.height = n; past.setTransform(1, 0, 0, 1, 0, 0); past.clearRect(0, 0, n, n); past.setTransform(n / 1000, 0, 0, n / 1000, 0, 0); }
+    const old = part(w.from, b); past.fillStyle = 'rgba(255,255,255,.88)'; past.fill(swellAt(old)); w.left = dots(past, old, w.left); w.from = b; b += PIECE - 1;
+  }
+  if (w.layer) g.drawImage(past.canvas, 0, 0, 1000, 1000);
+  const i = Math.max(0, w.from - 4), rest = S.slice(i), k = len * 3, end = rest[rest.length - 1]; if (path[k] !== end[0] || path[k + 1] !== end[1]) rest.push([path[k], path[k + 1], path[k + 2]]);
+  const live = curve(rest).slice(w.from > i ? (w.from - i - 1) * 4 : 0); g.fillStyle = 'rgba(255,255,255,.88)'; g.fill(swellAt(live)); live.push([x, y]); dots(g, live, w.left);
 }
 const lineOf = c => { let p = lines.get(c); if (!p) lines.set(c, p = trail(c.path, c.len)); return p; };
 const swells = new WeakMap(), swellOf = c => { let p = swells.get(c); if (!p) swells.set(c, p = swell(c.path, c.len)); return p; };
@@ -901,12 +934,7 @@ function world(alpha) {
   if (s.mode === 'ice') stamped(g, 'ice', 0, 0, 1000, 1000, px() / 2, shineOn);
   flutter(); // under the paths and the rockets: paper must never hide what can kill you
   drawWays(s);
-  if (s.rec.length > 6) { g.fillStyle = 'rgba(255,255,255,.88)'; g.fill(swell(s.rec, s.rec.length / 3 - 1)); }
-  // the walk being recorded right now
-  const L = s.rec.length / 3 - 1;
-  if (L > 0) {
-    dots(flow(s.rec, L), px1, py1);
-  }
+  drawWalk(s, px1, py1);
   burning(s, t); fireballs(); // under the star and everybody, so the smoke never hides what can kill you
   prey(s, t); const st = s.star;
 
@@ -1195,8 +1223,8 @@ function fuses() {
     const a = q.v.gain.value, now = ears.currentTime, f = (run.t - b.born) / C.FUSE; q.v.gain.setValueAtTime(a * (1 + f), now); q.v.gain.linearRampToValueAtTime(a * 2, now + b.at - run.t); lit.push({ b, ...q }); // louder and louder
   }
 }
-function hush(on) { quiet = on; mem.set('quiet', on); $('sound').textContent = on ? 'Sound off' : 'Sound on'; if (on) ears?.suspend(); else wake(); }
-$('sound').onclick = () => hush(!quiet); if (quiet) hush(true);
+function hush(on) { quiet = on; mem.set('quiet', on); $('sound').textContent = on ? 'Sound off' : 'Sound on'; $('mute').classList.toggle('off', on); $('mute').setAttribute('aria-pressed', on); if (on) ears?.suspend(); else wake(); }
+$('sound').onclick = () => hush(!quiet); $('mute').onclick = () => { hush(!quiet); $('mute').blur(); }; // or Space would press it again instead of dashing if (quiet) hush(true);
 
 /* ---------- things that happen ---------- */
 function burst(x, y, n, cols, force) { if (calm.matches) n = Math.ceil(n / 3); for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = force * (.3 + Math.random()); bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 4 + Math.random() * 8, life: .35 + Math.random() * .3, col: cols[i % cols.length] }); } }
@@ -1341,19 +1369,34 @@ function draw() {
   }
   if (door) g.restore();
 }
-// where your thumb is
-function thumb() {
-  if (!stick || phase !== 'play') return;
-  g.setTransform(view.d, 0, 0, view.d, 0, 0);
-  g.fillStyle = 'rgba(20,20,20,.13)'; g.beginPath(); g.arc(stick.ox, stick.oy, 52, 0, 7); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(stick.ox + stick.x * 34, stick.oy + stick.y * 34, 22, 0, 7); g.fill();
+// The joystick under your thumb: a rubber ring that stretches to where you push, with a tip in your own color that shows the way (a thumb hides the middle).
+// It pops up, snaps back when you let go and kicks when you dash. Only a picture: the walking listens to `stick`.
+const grip = { x: 0, y: 0, vx: 0, vy: 0, ox: 0, oy: 0, on: 0, kick: 0, dash: false };
+function thumb(dt) {
+  const q = grip; if (phase !== 'play') { q.on = 0; return; }
+  if (stick) { if (!q.on) q.x = q.y = q.vx = q.vy = q.kick = 0; q.ox = stick.ox; q.oy = stick.oy; }
+  q.on = stick ? Math.min(1, q.on + dt / .16) : Math.max(0, q.on - dt / .2); if (!q.on) return;
+  const tx = stick ? stick.x : 0, ty = stick ? stick.y : 0, dashing = run.p.dash > 0; if (dashing && !q.dash) q.kick = 1; q.dash = dashing; q.kick *= Math.exp(-dt * 9);
+  if (calm.matches) { q.x = tx; q.y = ty; q.kick = 0; } else for (let n = Math.ceil(dt / .006), h = dt / n, i = 0; i < n; i++) { q.vx += ((tx - q.x) * 1500 - q.vx * 42) * h; q.vy += ((ty - q.y) * 1500 - q.vy * 42) * h; q.x += q.vx * h; q.y += q.vy * h; }
+  const p = Math.min(1.15, Math.hypot(q.x, q.y)), a = Math.atan2(q.y, q.x), z = (stick && !calm.matches ? pop(q.on) : 1) * (1 + q.kick * .16), ink = run.mode === 'dark' ? '255,255,255' : '20,20,20', tip = 57 + 15 * p, d = view.d;
+  g.setTransform(d * z, 0, 0, d * z, q.ox * d, q.oy * d); g.globalAlpha = stick ? 1 : q.on; g.lineCap = g.lineJoin = 'round';
+  g.beginPath(); for (let i = 0; i <= 44; i++) { const w = i / 44 * Math.PI * 2, c = Math.cos(w), r = 52 + boil[i % 44 % 11] * .45 - 3 * p + 18 * p * Math.max(0, c) ** 6; g.lineTo(Math.cos(w + a) * r, Math.sin(w + a) * r); } g.closePath(); // the ring
+  g.fillStyle = `rgba(${ink},${.12 + q.kick * .12})`; g.fill(); g.strokeStyle = `rgba(${ink},.55)`; g.lineWidth = 3.5; g.stroke();
+  if (p > .12) { // the tip
+    const m = Math.min(1, p) * (1 + q.kick * .35); g.save(); g.rotate(a); g.translate(tip, 0); g.scale(m, m); g.beginPath(); g.moveTo(15, 0); g.quadraticCurveTo(2, -7, -6, -17); g.quadraticCurveTo(-1, 0, -6, 17); g.quadraticCurveTo(2, 7, 15, 0); g.closePath();
+    g.fillStyle = mine(); g.strokeStyle = INK; g.lineWidth = 3.5; g.stroke(); g.fill(); g.restore();
+  }
+  g.translate(q.x * 34, q.y * 34); // the knob
+  g.rotate(a); g.scale(1 + .1 * p, 1 - .08 * p); g.rotate(-a);
+  stamped(g, 'knob' + mine(), -28, -28, 56, 58, d * 1.2, c => { c.fillStyle = INK; c.beginPath(); c.arc(0, 3.5, 24.5, 0, 7); c.fill(); c.fillStyle = mine(); c.beginPath(); c.arc(0, 0, 23, 0, 7); c.fill(); c.lineWidth = 3.4; c.stroke(); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 14.5, 3.5, 4.5); c.stroke(); });
+  g.globalAlpha = 1;
 }
 let shade = '';
 function frame(now) {
   requestAnimationFrame(frame); if (document.hidden) return; // browsers still ask a hidden tab for a picture now and then
   const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
   const w = $('dash'); if (!w.hidden) { w.classList.toggle('empty', run.charge < 1); const f = Math.floor(run.charge * 25) * 4 + '%'; if (f !== fillOf) w.style.setProperty('--fill', fillOf = f); }
-  advance(dt); draw(); thumb(); if (!$('dress').hidden) mirror();
+  advance(dt); draw(); thumb(dt); if (!$('dress').hidden) mirror();
   const desk = tones(stage)[1]; // the browser's own bars follow the paper's colour
   if (desk !== shade) { shade = desk; document.querySelector('meta[name=theme-color]').content = desk; document.documentElement.style.background = document.body.style.background = desk; }
 }

@@ -31,8 +31,10 @@ const look = { frame: 0, clock: 0 }; // set by the game every frame
 // Firefox and Zen stop using the graphics chip, for good, once most of a frame is freshly drawn shapes (165 fps falls to 12).
 // So in the game every shape is drawn once on a small canvas of its own and that picture is used from then on.
 const stickers = new Map(); let held = 0; // held: how many pixels they are together
+const sizes = new Map(); // size -> '@1.50': making that text for every single picture took a tenth of the time
 function sticker(key, x, y, w, h, res, draw) {
-  key += '@' + res.toFixed(2); let s = stickers.get(key);
+  let at = sizes.get(res); if (!at) { if (sizes.size > 300) sizes.clear(); sizes.set(res, at = '@' + res.toFixed(2)); }
+  key += at; let s = stickers.get(key);
   if (!s) {
     if (held > 12e6 || stickers.size > 400) for (const [k, q] of stickers) if (performance.now() - q.used > 1500) { held -= q.width * q.height; q.width = 0; stickers.delete(k); } // every score is a big one: old ones have to go
     const cv = document.createElement('canvas'); cv.width = Math.ceil(w * res); cv.height = Math.ceil(h * res); const c = cv.getContext('2d');
