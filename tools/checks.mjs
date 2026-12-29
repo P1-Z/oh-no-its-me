@@ -48,6 +48,16 @@ export default async p => {
     await p.touch('touchEnd', []); await p.wait(500); b = await pos(); await p.wait(150); const c = await pos(); ok(Math.abs(b[0] - c[0]) < 2, 'lifting stops')
     await die(); ok(await st(live) === 'over' && await st('dash.hidden'), 'run ends, Dash button hides'); await hit('again'); ok(await st(live) === 'play', 'tap Again')
   }
+  if (part === 'aim') { // a dash that would just miss: bends with a thumb (--touch=1), stays as it is with a keyboard
+    await hit('play')
+    if (p.opt.touch) { await p.touch('touchStart', [[120, 650]]); await p.touch('touchMove', [[165, 650]]) } else await p.key('KeyD', 'd', 'keyDown')
+    await p.wait(200)
+    await st(`(()=>{const s=game.run,a=33*Math.PI/180,x=s.p.x+200*Math.cos(a),y=s.p.y-200*Math.sin(a);s.star.x=80;s.star.y=920;s.copies.push({n:1,path:[x,y,0,x,y,0],len:1,born:s.t-5,walked:0,nearT:-9})})()`)
+    if (p.opt.touch) { const [dx, dy] = await p.at('dash'); await p.touch('touchStart', [[165, 650, 0], [dx, dy, 1]]) } else await p.key('Space', ' ')
+    await p.wait(300); const [pops, hy] = await st('[game.run.pops, game.run.p.hy]')
+    if (p.opt.touch) ok(pops === 1 && hy < -.05 && hy > -.55, 'the thumb was off, the dash bends and smashes (' + (Math.asin(-hy) * 57.3).toFixed(0) + ' degrees)')
+    else ok(pops === 0 && Math.abs(hy) < .01, 'a keyboard dash goes exactly where you point')
+  }
   if (part === 'dare') { // opened with #beat-3-<seed>
     ok(await st('play.textContent') === 'Beat 3', 'friend link shows the score to beat'); await hit('play'); ok(await st('game.run.seed') === parseInt('9ix', 36), 'same level as the friend')
     await st('location.hash="";1'); await p.wait(50); await st('game.playWithBot({react:.05}); (()=>{for(let i=0;i<1800&&game.run.score<6;i++)game.advance(1/60)})()'); await die()

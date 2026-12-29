@@ -17,6 +17,7 @@
     DASH_REACH: 26,    // a dash hits this much wider than a touch
     DASH_REFILL: 5,    // seconds until you can dash again
     DASH_KILL: 0.5,    // how much of that a kill gives back: two in one dash and you can go again at once
+    ASSIST: 30,        // on a phone a dash is aimed up to this many degrees over to hit what it would just have missed
     COPY_RATE: 0.82,   // copies replay you a little slower than you moved
     GHOST: 0.8,        // a new copy is harmless this long
     HOLD: 0.22,        // copies pause at each end of their walk
@@ -212,6 +213,32 @@
     };
   }
 
+  // Thumbs are not mice: on a phone the game calls this when you tap Dash, and the whole straight dash is aimed at the nearest thing it would only
+  // just have missed. x, y is where the thumb points. A dash that already hits something, or has nothing near it, stays as it is.
+  // It only changes the input, never the rules, so the record server does not need to know about it.
+  const probe = {};
+  function assist(s, x, y) {
+    const p = s.p, dt = C.STEP, l = dist(x, y), grip = C.GRIP;
+    const fx = l > 0.15 ? x / l : p.fx, fy = l > 0.15 ? y / l : p.fy, lo = C.WALL, hi = C.SIZE - C.WALL;
+    const hits = (ax, ay, closer) => { // plays the dash ahead, copies walking on, until you stop being safe
+      let px = p.x, py = p.y, vx = ax * C.DASH_SPEED, vy = ay * C.DASH_SPEED, left = C.DASH_TIME;
+      for (let n = 1; n * dt < C.DASH_TIME + C.DASH_SAFE; n++) {
+        if (left > 0) { left -= dt; if (left <= 0) { vx = ax * C.SPEED; vy = ay * C.SPEED; } }
+        else { vx += (x * C.SPEED - vx) * grip; vy += (y * C.SPEED - vy) * grip; }
+        px = Math.min(hi, Math.max(lo, px + vx * dt)); py = Math.min(hi, Math.max(lo, py + vy * dt));
+        if (n % 2) continue;
+        if (dist(s.star.x - px, s.star.y - py) < C.GRAB - closer) return true;
+        for (const c of s.copies) { copyAt(c, s.t + n * dt, probe); if (probe.solid && dist(probe.x - px, probe.y - py) < C.HIT + C.DASH_REACH - closer) return true; }
+      }
+      return false;
+    };
+    if (!hits(fx, fy, 0)) for (let d = 2; d <= C.ASSIST; d += 2) for (const a of [d, -d]) {
+      const co = Math.cos(a * Math.PI / 180), si = Math.sin(a * Math.PI / 180), ax = fx * co - fy * si, ay = fx * si + fy * co;
+      if (hits(ax, ay, 12)) return { x: ax, y: ay };
+    }
+    return { x: fx, y: fy };
+  }
+
   // What the player did, small enough to send: one character per hundredth is plenty. tidy() is what the game steps with,
   // so playing it back gives exactly the same run.
   function tidy(i) { return { x: Math.round((i.x || 0) * 100) / 100, y: Math.round((i.y || 0) * 100) / 100, dash: !!i.dash }; }
@@ -230,6 +257,6 @@
     return s;
   }
 
-  root.Core = { C, rng, newRun, step, copyAt, makeBot, tidy, note, replay };
+  root.Core = { C, rng, newRun, step, copyAt, makeBot, assist, tidy, note, replay };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);

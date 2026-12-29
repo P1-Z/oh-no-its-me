@@ -1,6 +1,6 @@
 // node tools/balance.js            : every skill level at once, each in its own process, plus the rule checks
 // node tools/balance.js decent 200 : one skill level, 200 runs
-const { C, rng, newRun, step, copyAt, makeBot, tidy, note, replay } = require('../core.js');
+const { C, rng, newRun, step, copyAt, makeBot, assist, tidy, note, replay } = require('../core.js');
 const assert = require('assert');
 for (const k in C) if (process.env[k]) C[k] = +process.env[k]; // try another number: RUSH_SCORE=1e9 node tools/balance.js
 const kinds = {
@@ -84,6 +84,11 @@ function rules() {
   // a run played back from its log is the same run
   for (let k = 0; k < 12; k++) { const s = newRun(k + 40), b = makeBot({ react: .2, look: .4, miss: .1, rand: rng(k) }), log = []; while (!s.dead && s.t < 90) { const i = tidy(b(s)); note(log, i); step(s, i); }
     const q = replay(k + 40, Uint8Array.from(log), 1e6); assert.deepStrictEqual([q.score, q.t, q.p.x, q.p.y, !!q.dead], [s.score, s.t, s.p.x, s.p.y, !!s.dead]); }
+  // on a phone a dash that would just have missed bends and hits, any other dash stays exactly where the thumb points
+  { const turn = (a, far, off = 0) => { const s = newRun(9); s.star.x = s.star.y = 60; s.copies.push({ n: 1, path: [500 + far, 560, 0, 500 + far, 560, 0], len: 1, born: -5, walked: off, nearT: -9 });
+      const x = Math.cos(a * Math.PI / 180), y = Math.sin(a * Math.PI / 180), b = tidy({ ...assist(s, x, y), dash: true }), log = []; note(log, b); step(s, b); for (let i = 0; i < 40; i++) step(s, { x: 0, y: 0 });
+      return [Math.acos(Math.min(1, (b.x * x + b.y * y) / Math.hypot(b.x, b.y))) * 180 / Math.PI, s.pops]; };
+    for (const side of [1, -1]) { let [d, n] = turn(5 * side, 200); assert(d < .5 && n === 1); [d, n] = turn(35 * side, 200); assert(d > 5 && d < C.ASSIST + 1 && n === 1); [d, n] = turn(80 * side, 200); assert(d < .5 && n === 0); [d, n] = turn(25 * side, 600); assert(d < .5 && n === 0); } }
   assert(replay(1, [250, 100, 1], 1e6) === null && replay(1, [100, 100, 127], 50) === null && replay(1, [100, 100, 130], 1e6) === null);
   console.log('rules ok');
 }

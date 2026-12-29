@@ -213,12 +213,12 @@ body .crowned #skip{font-size:16px;min-width:0;min-height:44px;border:0;box-shad
   <button class="main" id="dressed">Done</button>
 </div></section>
 
-<script src="core.js?v=2"></script>
+<script src="core.js?v=3"></script>
 <script src="looks.js?v=2"></script>
 <script src="sounds.js?v=2" async></script> <!-- raise v with every release, or browsers mix old and new files for some minutes -->
 <script>
 {
-const { C, rng, newRun, step, copyAt, makeBot, tidy, note } = Core;
+const { C, rng, newRun, step, copyAt, makeBot, assist, tidy, note } = Core;
 const { INK, YOU, COPY, HATS, COLORS, PRIZES, look, guy, hat, SEE, stick: stamped, ball, splat, bleed, stain, shine, pour } = Looks;
 const $ = id => document.getElementById(id);
 const cv = $('c'), g = cv.getContext('2d', { alpha: false });
@@ -503,7 +503,7 @@ function read() {
     if (d > 5) { const k = Math.min(1, d / 55) / d; want.x = dx * k; want.y = dy * k; }
   } else for (const k of keys) { want.x += MOVES[k][0]; want.y += MOVES[k][1]; }
   if (wantDash > 0) {
-    if (run.charge >= 1 && run.p.dash <= 0) { want.dash = true; wantDash = 0; }
+    if (run.charge >= 1 && run.p.dash <= 0) { want.dash = true; wantDash = 0; if (touch) { const a = assist(run, want.x, want.y); want.x = a.x; want.y = a.y; } }
     else { wantDash -= C.STEP; if (wantDash <= 0) denied = clock; }
   }
   return want;
