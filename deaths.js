@@ -15,6 +15,10 @@ const PIECES = {
   coal: (c, r, col) => { paint(c, col, `M${-r} ${r * .2}L${-r * .5} ${-r * .8}L${r * .5} ${-r * .9}L${r} 0L${r * .4} ${r * .8}L${-r * .5} ${r * .8}z`, 3); line(c, '#6A6A6A', 2, `M${-r * .3} ${-r * .4}L${r * .3} ${-r * .5}`); },
   twig: (c, r, col) => { const d = `M${-r} ${r * .12}Q${-r * .2} ${-r * .12} ${r * .95} 0M${r * .35} ${-r * .02}L${r * .72} ${-r * .38}M${r * .5} 0L${r * .85} ${r * .3}`; line(c, INK, 13, d); line(c, col, 5.4, d); },
   bubble: (c, r) => { flat(c, 'rgba(255,255,255,.35)', dot(0, 0, r)); c.strokeStyle = '#fff'; c.lineWidth = Math.max(1.6, r * .22); c.stroke(dot(0, 0, r * .86)); flat(c, '#fff', dot(-r * .3, -r * .32, r * .2)); },
+  star: (c, r, col) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, d = i % 2 ? r * .5 : r; c.lineTo(Math.cos(a) * d, Math.sin(a) * d); } c.closePath(); c.fillStyle = col; c.fill(); c.lineWidth = 3.4; c.stroke(); },
+  coin: (c, r) => { paint(c, '#FFC90E', dot(0, 0, r), 3.6); line(c, '#D79E00', 3, dot(0, 0, r * .56)); }, // chocolate money
+  soul: (c, r) => { paint(c, '#FFFFFF', `M${-r * .8} ${r * .1}C${-r * .8} ${-r * 1.3} ${r * .8} ${-r * 1.3} ${r * .8} ${r * .1}Q${r * .7} ${r * .8} ${-r * .15} ${r * 1.25}Q${-r * .75} ${r * .8} ${-r * .8} ${r * .1}z`, 4); for (const x of [-.28, .28]) line(c, INK, 3, `M${(x - .13) * r} ${-r * .4}l${r * .26} ${r * .26}m0 ${-r * .26}l${-r * .26} ${r * .26}`); line(c, INK, 3.2, `M${-r * .22} ${r * .22}L${r * .24} ${r * .2}`); }, // what leaves a copy at Halloween
+  chick: (c, r) => { for (const s of [-1, 1]) line(c, '#E8862A', 4, `M${s * r * .3} ${r * .7}L${s * r * .34} ${r * 1.12}L${s * r * .62} ${r * 1.14}`); paint(c, '#FFE36B', dot(0, 0, r, r * .92), 4); paint(c, '#FFD23B', `M${-r * .95} ${-r * .1}Q${-r * 1.5} ${-r * .3} ${-r * 1.35} ${r * .3}Q${-r * 1.1} ${r * .5} ${-r * .8} ${r * .35}z`, 3.4); for (const x of [-.12, .5]) flat(c, INK, dot(x * r, -r * .22, r * .11)); paint(c, '#FF8A26', `M${r * .08} 0L${r * .42} ${-r * .02}L${r * .26} ${r * .26}z`, 3); line(c, INK, 3.4, `M0 ${-r * .9}Q${r * .02} ${-r * 1.25} ${r * .22} ${-r * 1.22}`); }, // out of a copy at Easter
   pretzel: (c, r) => { const d = `M${-r * .5} ${r * .7}Q${r * .3} ${r * .1} ${r * .62} ${-r * .3}Q${r * .8} ${-r * .85} ${r * .3} ${-r * .8}Q0 ${-r * .7} 0 ${-r * .1}Q0 ${-r * .75} ${-r * .34} ${-r * .8}Q${-r * .85} ${-r * .8} ${-r * .62} ${-r * .25}Q${-r * .3} ${r * .15} ${r * .52} ${r * .7}`; line(c, INK, r * .24 + 7, d); line(c, '#B5652B', r * .24, d); for (const [x, y] of [[-.55, -.5], [.55, -.45], [.1, .32], [-.3, .5]]) flat(c, '#FFF6E0', dot(x * r, y * r, r * .06)); },
   seed: (c, r) => paint(c, '#FFF0C8', `M0 ${-r}C${r * .75} ${-r * .1} ${r * .6} ${r * .8} 0 ${r * .8}C${-r * .6} ${r * .8} ${-r * .75} ${-r * .1} 0 ${-r}z`, 2.6),
   shard: (c, r, col, inner) => { const d = new Path2D(`M${-r} ${r * .25}C${-r * .9} ${-r * .8} ${r * .7} ${-r * .95} ${r} ${r * .1}L${r * .5} ${r * .02}L${r * .2} ${r * .5}L${-r * .25} ${r * .1}L${-r * .6} ${r * .5}z`); flat(c, col, d); c.save(); c.clip(d); line(c, inner, r * .4, `M${-r} ${r * .5}L${-r * .6} ${r * .4}L${-r * .25} ${r * .05}L${r * .2} ${r * .45}L${r * .5} 0L${r} ${r * .1}`); c.restore(); paint(c, '', d, 3.8); },
@@ -93,21 +97,26 @@ const KINDS = {
       for (const [x, y, r] of [[-38, -14, 3], [-28, -28, 2.6], [-46, 2, 2.4], [36, -18, 3], [28, -31, 2.4], [46, 0, 2.6], [-20, -20, 2.2], [22, -20, 2.4], [2, 0, 2.2]]) flat(c, '#fff', dot(x, y, r)); paint(c, '', bun, L);
       paint(c, '#D8232F', 'M-21 -40C-24 -57 -9 -62 0 -62C11 -62 24 -56 21 -40C23 -29 14 -22 11 -32C7 -39 2 -36 -1 -30C-6 -21 -14 -26 -13 -33C-15 -34 -20 -33 -21 -40z', L); flat(c, '#FF9AA2', dot(-7, -51, 5, 3)); face(c, T, -1, 6); } },
 };
+const STILL = ['suds', 'soul', 'chick']; // these do not turn over
+const adder = (parts, few, angle) => (n, shape, r0, r1, d0, d1, col, { last = [.5, 1], fall = [0, 0], sway = 0, flip = false, high = .7, inner, up = 0 } = {}) => { const R = Math.random, pick = ([a, b]) => a + R() * (b - a);
+  for (let i = few ? Math.ceil(n * .6) : n; i--;) { const [a, one] = angle(); parts.push({ shape, inner, up, col: col[i % col.length], r: r0 + (r1 - r0) * R() ** 1.6, a, d: (d0 + (d1 - d0) * R() ** .8) * one, last: pick(last), fall: pick(fall), sway: sway * (.4 + R()), w: 2 + R() * 3, ph: R() * 7, turn: R() * TAU, spin: (R() - .5) * (shape === 'suds' ? 1 : 9), flip: flip ? 5 + R() * 9 : 0, high }); } };
+function puff(pop, x, y, dx, dy, few) { // what flies out of a smashed copy, mostly the way you dashed
+  const parts = [], dir = Math.atan2(dy, dx); pop(adder(parts, few, () => { const a = (Math.random() + Math.random() - 1); return [dir + a * 1.9, 1.25 - Math.abs(a) * .6]; })); return { x, y, t: 0, parts };
+}
+function puffs(c, all, res) { for (const q of all) for (const p of q.parts) { const a = 1 - (q.t - p.last * .8) / (p.last * .35 + .1); if (a <= 0) continue; c.save(); c.globalAlpha *= Math.min(1, a); piece(c, q, p, res); c.restore(); } }
 function burst(kind, x, y, { cols = [], skin = '#FFC90E', hat = null, few = false, calm = false } = {}) {
-  const R = Math.random, parts = [], K = KINDS[kind], pick = ([a, b]) => a + R() * (b - a), lean = R() * TAU;
-  K.pieces((n, shape, r0, r1, d0, d1, col, { last = [.5, 1], fall = [0, 0], sway = 0, flip = false, high = .7, inner } = {}) => {
-    for (let i = few ? Math.ceil(n * .6) : n; i--;) { const a = R() * TAU, one = 1 + .28 * Math.cos(a - lean); parts.push({ shape, inner, col: col[i % col.length], r: r0 + (r1 - r0) * R() ** 1.6, a, d: (d0 + (d1 - d0) * R() ** .8) * one, last: pick(last), fall: pick(fall), sway: sway * (.4 + R()), w: 2 + R() * 3, ph: R() * 7, turn: R() * TAU, spin: (R() - .5) * (shape === 'suds' ? 1 : 9), flip: flip ? 5 + R() * 9 : 0, high }); }
-  }, cols, skin);
+  const R = Math.random, parts = [], K = KINDS[kind], lean = R() * TAU;
+  K.pieces(adder(parts, few, () => { const a = R() * TAU; return [a, 1 + .28 * Math.cos(a - lean)]; }), cols, skin);
   const q = { kind, x, y, t: calm ? 9 : 0, parts, skin, hat, calm }; K.make?.(q, R); return q;
 }
 function piece(c, q, p, res) { // where it is depends only on the time
   const u = Math.min(q.t, p.last), go = (1 - Math.exp(-5 * u)) / (1 - Math.exp(-5 * p.last)), up = 1 + p.high * Math.sin(Math.PI * u / p.last), f = p.flip ? Math.cos(p.flip * (p.last - u)) : 1, r = Math.max(2, Math.round(p.r)), col = f < 0 ? BACK[p.col] || p.col : p.col, h = r * 1.35 + 5;
-  c.save(); c.translate(q.x + Math.cos(p.a) * p.d * go + Math.sin(u * p.w + p.ph) * p.sway * Math.min(1, u), q.y + Math.sin(p.a) * p.d * go + p.fall * u); c.rotate(p.shape === 'suds' ? 0 : p.turn + p.spin * u); c.scale(up, up * Math.max(.1, Math.abs(f)));
+  c.save(); c.translate(q.x + Math.cos(p.a) * p.d * go + Math.sin(u * p.w + p.ph) * p.sway * Math.min(1, u), q.y + Math.sin(p.a) * p.d * go + p.fall * u - p.up * go); c.rotate(p.shape === 'soul' ? Math.sin(u * 6) * .16 : STILL.includes(p.shape) ? 0 : p.turn + p.spin * u); c.scale(up, up * Math.max(.1, Math.abs(f)));
   stick(c, 'bit' + p.shape + r + col, -h, -h, h * 2, h * 2, res, s => { s.lineCap = s.lineJoin = 'round'; s.strokeStyle = INK; PIECES[p.shape](s, r, col, p.inner); }); c.restore();
 }
 function draw(c, q, T, res) {
   KINDS[q.kind].ground?.(c, q, res); for (const p of q.parts) piece(c, q, p, res);
   c.save(); c.translate(q.x, q.y); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; KINDS[q.kind].rest(c, q.t, T, q); c.restore();
 }
-root.Deaths = { KINDS, burst, draw };
+root.Deaths = { KINDS, burst, draw, puff, puffs };
 })(window);

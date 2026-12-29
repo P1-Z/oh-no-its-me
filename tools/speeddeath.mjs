@@ -1,5 +1,5 @@
-// how smooth dying is: tools/zen.mjs tools/speeddeath.mjs --real=1 [--only=purim,christmas]. From the touch until a second into Game over. 165 fps is 6.1 ms a frame
-export default async p => { for (const n of (p.opt.only ?? 'purim,christmas,july4,easter').split(',')) console.log(n.padEnd(12), await p.eval(`(async()=>{location.hash='try-play-${n}';await new Promise(r=>setTimeout(r,250));document.getElementById('home').click();const d=[];
+// how smooth dying is: tools/zen.mjs tools/speeddeath.mjs --real=1 [--only=none,christmas]. From the touch until a second into Game over. 165 fps is 6.1 ms a frame
+export default async p => { for (const n of (p.opt.only ?? 'none,christmas,july4,easter').split(',')) console.log(n.padEnd(12), await p.eval(`(async()=>{location.hash='try-play-${n}';await new Promise(r=>setTimeout(r,250));document.getElementById('home').click();const d=[];
   for(let k=0;k<2;k++){let seed=7+k*9;do{game.begin(++seed,'free');game.playWithBot({react:.05});for(let i=0;i<2500&&game.run.score<6&&game.phase==='play';i++)game.advance(1/60)}while(game.phase!=='play'&&seed<60);game.playWithBot({react:9});let i=0;while(game.phase==='play'&&i++<9000)game.advance(1/60);
     let l=performance.now();const t0=l;await new Promise(requestAnimationFrame);l=performance.now();while(l-t0<4200){await new Promise(requestAnimationFrame);const q=performance.now();d.push(q-l);l=q}}
   d.sort((a,b)=>a-b);return d.length+' frames, median '+d[d.length>>1].toFixed(1)+', 99% '+d[Math.floor(d.length*.99)].toFixed(1)+', worst '+d.at(-1).toFixed(1)+' ms'})()`)) }

@@ -26,6 +26,9 @@ const KINDS = {
   ice: { file: 'Ice, Impact, Chunk, Small, Drop SND31397 4.wav', quiet: -55, gap: .2, eq: [['high', 80]] },
   skid: { file: 'Glass, Friction, Drinking Glass, Rub, Squeak, Creak, Finger SND17044.wav', quiet: -55, gap: .15, eq: [['high', 110], ['low', 6500]], up: Array(9).fill(-4), crumbs: 'ice' }, // lower, and with ice crumbling under it: by itself it sounds like glass
   crunch: { file: 'Ice, Impact, Chunk, Small, Drop SND31397 4.wav', quiet: -55, gap: .2, slices: [.08, .2, .32], most: .2, level: -24, eq: [['high', 120], ['low', 3000]] }, // under every step on ice: only what crumbles after the hit, a little muffled
+  // Christmas and New Year: real sleigh bells, CC0 (free for everything, no credit needed): github.com/sgossner/VCSL, Idiophones/Struck Idiophones/Sleigh Bells. One shake when a copy is smashed, a long one when you burst
+  bells: { file: 'bells.wav', here: true, quiet: -46, gap: .3, most: .85, eq: [['high', 300], ['shelf', 8000, -3]], skip: [5, 6] },
+  jingle: { file: 'bells.wav', here: true, quiet: -46, gap: .3, most: 1.7, eq: [['high', 300], ['shelf', 8000, -3]], skip: [1, 2, 3, 4] },
 }
 
 function read(path) { // wav -> one channel
