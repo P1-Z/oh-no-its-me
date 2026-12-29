@@ -215,8 +215,8 @@ const drip = (m, x, y, r, a, long, n = 0) => stamp(m, shapes.drop[n % 5], x, y, 
 const clump = (m, s, x, y, r, a, long) => stamp(m, shapes.clump[s.i], x, y, r * 2, a, long, s.turn, s.flip);
 
 // everything that comes out of one copy: a pool that spreads, pieces that fly, streams that creep
-// boom: to all sides, and more of it. color: instead of the gray of the copies. yolk: the inside of an egg, smaller, with a round middle and pieces of shell. small: less of it
-function splat(x, y, dx, dy, { boom = false, color = '', yolk = false, small = yolk } = {}, rand = Math.random) {
+// boom: to all sides, and more of it. color: your own, instead of the gray of the copies. hue: a copy that bleeds something else on a holiday, as see-through as the gray. yolk: the inside of an egg, smaller, with a round middle and pieces of shell. small: less of it
+function splat(x, y, dx, dy, { boom = false, color = '', hue = '', yolk = false, small = yolk } = {}, rand = Math.random) {
   if (!shapes) pour();
   const a = Math.atan2(dy, dx), side = () => rand() + rand() - 1, to = wide => boom ? rand() * 7 : side() * wide, lots = small ? .45 : boom ? 1.7 : 1, bits = [], runs = [];
   const add = (turn, v, r) => { const q = a + turn; bits.push({ x: x + side() * 12, y: y + side() * 12, ux: Math.cos(q), uy: Math.sin(q), a: q, v: small ? v * .7 : v, v0: v, r: small ? r * .72 : r, wet: 0, n: Math.floor(rand() * 5), beat: rand() * 7, shape: r > 9 ? pick(rand) : null }); };
@@ -226,7 +226,7 @@ function splat(x, y, dx, dy, { boom = false, color = '', yolk = false, small = y
   for (let i = 0; i < 6; i++) add(rand() * 7, 150 + rand() * 350, 4 + rand() * 5);                                           // the bit that goes everywhere
   for (let i = 0; i < 7 * lots; i++) { const q = a + to(.9), d = 26 + rand() * 70; runs.push({ x: x + Math.cos(q) * d, y: y + Math.sin(q) * d, a: q, v: 90 + rand() * 190, r: 4 + rand() * 4.5, wait: .1 + rand() * .3, step: 0, n: i }); }
   const chips = yolk ? SHELLS.map((_, i) => ({ i, x, y, a: rand() * 7, d: i < 2 ? 90 + rand() * 60 : 70 + rand() ** .7 * 250, turn: rand() * 7, spin: (rand() - .5) * 16 })) : [];
-  return { bits, runs, color, yolk, chips, grow: [], wet: [], t: 0, pool: { age: 0, x: x + dx * 14, y: y + dy * 14 + 12, a, r: (small ? 34 : boom ? 62 : 42) + rand() * 8, shape: pick(rand) } };
+  return { bits, runs, color, hue, yolk, chips, grow: [], wet: [], t: 0, pool: { age: 0, x: x + dx * 14, y: y + dy * 14 + 12, a, r: (small ? 34 : boom ? 62 : 42) + rand() * 8, shape: pick(rand) } };
 }
 // Moves it all by dt. What lands goes on the splat's lists until the game puts it on its mask; false once nothing moves any more.
 function bleed(s, dt, rand = Math.random) {
@@ -268,8 +268,8 @@ function shine(to, mask, s) {
   put(all, mask.canvas); all.setTransform(at);
   for (const b of s.bits) b.shape ? clump(all, b.shape, b.x, b.y, b.r * .8, b.a, 1 + b.v0 / 2600 + b.v / 700) : drip(all, b.x, b.y, b.r, b.a, 1.2 + b.v / 260, b.n);
   put(lit, all.canvas, 3.4, 4.2); put(lit, all.canvas, 5.6, 7, 'destination-out'); tint(lit, SHINE);
-  if (s.color) { all.setTransform(1, 0, 0, 1, 0, 0); tint(all, s.color); }
-  put(to, all.canvas); tint(to, DARK); if (s.color) { tint(to, s.color); tint(to, 'rgba(0,0,0,.3)'); } put(to, all.canvas, -1.3, -1.9, 'source-atop'); to.globalAlpha = wet; put(to, lit.canvas, 0, 0, 'source-atop'); to.globalAlpha = 1; to.globalCompositeOperation = 'source-over';
+  const col = s.color || s.hue; if (col) { all.setTransform(1, 0, 0, 1, 0, 0); tint(all, col); }
+  put(to, all.canvas); tint(to, DARK); if (col) { tint(to, col); tint(to, 'rgba(0,0,0,.3)'); } put(to, all.canvas, -1.3, -1.9, 'source-atop'); to.globalAlpha = wet; put(to, lit.canvas, 0, 0, 'source-atop'); to.globalAlpha = 1; to.globalCompositeOperation = 'source-over';
 }
 const SHELL = ['#FF8FB9', '#B49AE8', '#FFF6E0', '#4AA3FF', '#B49AE8', '#FF8FB9']; // painted, like the eggs you collect
 const SHELLS = [[31, .7, .2, .5], [28, .2, .8, .3], [21, .5, .5, .9], [13, .9, .1, .2], [17, .1, .6, .7], [12, .6, .9, .4], [15, .3, .3, .1], [22, .8, .7, .6], [12, .4, .2, .8], [14, 0, .5, .3], [18, .7, .9, .1], [12, .2, .4, .6], [16, .9, .6, .9]]; // how big, how bent
