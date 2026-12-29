@@ -11,7 +11,7 @@ const night = ms => { for (let n = 0; n < 8; n++) { const [m, d] = hebrew(evenin
 
 // on(ms, year, month, day): is it on? The rest is what it brings. hat: on by itself (also: a second one to pick in Dress up). death: how you burst (deaths.js). treat: what lies there instead of the star (in: only in that twist)
 const LIST = {
-  hanukkah: { on: ms => night(ms) > 0, death: 'donut', menorah: true, treat: 'donut' },
+  hanukkah: { on: ms => night(ms) > 0, hat: 'candle', death: 'donut', menorah: true, treat: 'donut' },
   christmas: { on: (ms, y, m, d) => m === 12 && d >= 20 || m === 1 && d === 1, hat: 'santa', death: 'snow', snow: true, treat: 'cane', in: 'ice' },
   newyear: { on: (ms, y, m, d) => m === 12 && d === 31 || m === 1 && d === 1, death: 'paper', rockets: true },
   july4: { on: (ms, y, m, d) => m === 7 && d === 4, hat: 'sam', death: 'paper', rockets: true },
@@ -27,7 +27,7 @@ const LIST = {
 function today(ms = Date.now(), only = '') { // everything that is on, put together; the first one in the list wins
   const d = new Date(ms), names = only ? [only] : Object.keys(LIST).filter(k => LIST[k].on(ms, d.getFullYear(), d.getMonth() + 1, d.getDate())), q = names.map(k => LIST[k]), y = d.getFullYear() - (d.getMonth() === 0 ? 1 : 0);
   const hat = names.find(k => LIST[k].hat);
-  return { names, hat: hat ? LIST[hat].hat : '', hats: hat ? [LIST[hat].hat, LIST[hat].also].filter(Boolean) : [], id: hat ? hat + y : '', snow: q.some(k => k.snow), death: mode => { const a = q.filter(k => k.death); return (mode === 'dark' && a.find(k => k.menorah) || a.at(-1))?.death || ''; }, // several at once: the last one, but with the menorah in your hand it is Hanukkah
+  return { names, hat: hat ? LIST[hat].hat : '', hats: q.flatMap(k => [k.hat, k.also]).filter(Boolean), id: hat ? hat + y : '', snow: q.some(k => k.snow), death: mode => { const a = q.filter(k => k.death); return (mode === 'dark' && a.find(k => k.menorah) || a.at(-1))?.death || ''; }, // several at once: the last one, but with the menorah in your hand it is Hanukkah
     rockets: q.some(k => k.rockets), candles: q.some(k => k.menorah) ? night(ms) || 8 : 0,
     treat: mode => q.find(k => k.treat && (!k.in || k.in === mode))?.treat || '' };
 }
@@ -60,14 +60,11 @@ const TREATS = {
 const treat = (c, id) => { c.save(); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; TREATS[id][1](c); c.restore(); };
 
 function menorah(c, lit, frame = 0) { // 0,0 is where a hand holds it. lit: which night it is. The one in the middle lights the others
-  c.save(); c.lineCap = c.lineJoin = 'round'; const arms = 'M0 12L0 -14M-6 -14Q-6 -5 0 -5Q6 -5 6 -14M-12 -14Q-12 1 0 1Q12 1 12 -14M-18 -14Q-18 7 0 7Q18 7 18 -14M-24 -14Q-24 12 0 12Q24 12 24 -14';
-  line(c, INK, 6.4, arms); paint(c, '#FFC90E', 'M-9 21Q-7 13 0 13Q7 13 9 21z', 2.8); line(c, '#FFC90E', 2.8, arms);
-  for (let i = -4; i <= 4; i++) {
-    const x = i * 6, y = i ? -14 : -19, on = !i || (i > 0 ? 4 - i : 3 - i) < lit; // put in from the right
-    paint(c, i ? '#fff' : '#8FD0FF', `M${x - 1.6} ${y + 1}L${x - 1.6} ${y - 8}L${x + 1.6} ${y - 8}L${x + 1.6} ${y + 1}z`, 1.5);
-    if (on) { const w = [0, .8, -.7][(frame + i + 9) % 3]; paint(c, '#FF8A26', `M${x} ${y - 9}Q${x - 3.6} ${y - 12} ${x + w} ${y - 18}Q${x + 3.6} ${y - 12} ${x} ${y - 9}z`, 0); flat(c, '#FFF3B0', dot(x + w * .3, y - 11.6, 1.2, 1.9)); }
-  }
-  c.restore();
+  c.save(); c.translate(3, 6); c.lineCap = c.lineJoin = 'round'; const all = [-4, -3, -2, -1, 0, 1, 2, 3, 4], top = i => i ? -5 : -10;
+  for (const i of all) line(c, INK, 9.4, `M${i * 6.4} 4L${i * 6.4} ${top(i)}`); for (const i of all) line(c, i ? '#fff' : '#8FD0FF', 3.4, `M${i * 6.4} 4L${i * 6.4} ${top(i)}`);
+  for (const i of all) if (!i || (i > 0 ? 4 - i : 3 - i) < lit) { // put in from the right
+    const x = i * 6.4, y = top(i) - 5, w = [0, .9, -.8][(frame + i + 9) % 3]; flat(c, '#FF8A26', `M${x} ${y}C${x - 4.4} ${y - .4} ${x - 3.4} ${y - 5} ${x + w} ${y - 10}C${x + 4} ${y - 5} ${x + 4.4} ${y - .4} ${x} ${y}z`); flat(c, '#FFF3B0', dot(x, y - 3, 1.2, 1.7)); }
+  paint(c, '#FFC90E', 'M-31 4Q-32 1.6 -29 1.6L29 1.6Q32 1.6 31 4L29 12Q28 14 26 14L-26 14Q-28 14 -29 12z', 3); c.restore();
 }
 const loop = pts => { // a closed shape with every corner rounded wider than the line, or the ink piles up there and looks thicker: [x, y, how round]
   const p = new Path2D(), cut = (a, b, r) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.min(r, d * .48) / d; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };

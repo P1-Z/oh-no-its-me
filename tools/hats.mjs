@@ -14,6 +14,7 @@ export default async p => {
   await go('try-play-christmas'); await pick('asyou', 'No hat'); ok(await on('asyou') === 'No hat', 'or no hat at all'); await go('try-play-oktoberfest'); ok(await on('asyou') === 'drinking helmet', 'the next holiday brings its own hat again')
   await go('try-play-oktoberfest'); ok(await on('asyou') === 'drinking helmet', 'Oktoberfest: drinking helmet by itself'); await p.shot('hats-oktoberfest');
   await go('try-play-halloween'); ok(await on('asyou') === 'alien costume', 'Halloween: the alien costume by itself');
+  await go('try-play-hanukkah'); ok(await on('asyou') === 'candle costume', 'Hanukkah: the candle costume by itself');
   await go('try-play-easter'); ok(await on('asyou') === 'flower crown', 'Easter: flower crown by itself'); await pick('asyou', 'eggshell'); await p.send('Page.reload'); await p.wait(1000); ok(await on('asyou') === 'eggshell', 'or its second hat, and that stays after a reload')
   await pick('ascopy', 'eggshell'); ok(await on('ascopy') === 'eggshell', 'copies can wear the second one'); await go('try-play-purim'); ok(await on('ascopy') === 'No hat' && await on('asyou') === 'No hat', 'over: both eggshells are gone'); await go('try-play-easter'); await pick('asyou', 'flower crown'); ok(await on('asyou') === 'flower crown', 'and back to the first')
   const real = await p.eval('Feast.today().names.join()'); console.log('      really on today: ' + real)

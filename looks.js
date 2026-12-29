@@ -82,12 +82,18 @@ function guy(c, x, y, o) {
   if (o.hat && HATS[o.hat]) {
     c.translate(32.3, 15 - hop * .4); c.rotate(.04 + [0, .02, -.02][f]);
     const spin = o.hat === 'propeller' && o.fast ? Math.round(look.clock * 11 / Math.PI / 2 * 12) % 12 : 0;
-    put('hat' + o.hat + spin, -50, -46, 100, 92, q => { const t = look.clock; if (o.fast) look.clock = spin / 12 * Math.PI * 2 / 11; hat(q, o.hat); look.clock = t; });
+    put('hat' + o.hat + spin, -50, -46, 100, 92, q => { const t = look.clock; if (o.fast) look.clock = spin / 12 * Math.PI * 2 / 11; HATS[o.hat][1](q); look.clock = t; });
+    if (HATS[o.hat][2]) { // the part that moves by itself: a flame. o.wind: how fast he goes, 1 is walking
+      const [wx, wy] = o.wind || [0, 0], x = Math.max(-1.6, Math.min(1.6, wx * side)), fr = Math.floor(look.clock * 9) % 3, bend = Math.round(-x * 1.5);
+      c.translate(.6, -22); c.rotate(Math.max(-1.3, Math.min(1.3, Math.atan2(-x * 1.15, Math.max(.35, 1 + wy * .5)))) + Math.sin(look.clock * 7) * .05); const tall = 1 + Math.max(-.25, Math.min(.3, wy * .22)); c.scale(2 - tall, tall);
+      put('live' + o.hat + bend + fr, -18, -34, 36, 40, q => HATS[o.hat][2](q, bend, fr));
+    }
   }
   c.restore();
 }
 
 /* ---------- hats ---------- */
+const HOLE = 'M3 4.8C12.4 4.2 17.6 10.4 17.6 20C17.6 31 12.2 35.8 3 35.8C-6.2 35.8 -11.4 31 -11.4 20C-11.4 10.4 -6.2 5.2 3 4.8z'; // where his face looks out of a costume
 // 0,0 is the middle of the brim, up is negative, the guy faces right.
 const paint = (c, fill, d, line = 3) => { const p = typeof d === 'string' ? new Path2D(d) : d; if (fill) { c.fillStyle = fill; c.fill(p); } if (line) { c.lineWidth = line; c.stroke(p); } };
 const dot = (x, y, r, ry = r) => { const p = new Path2D(); p.ellipse(x, y, r, ry, 0, 0, 7); return p; };
@@ -123,8 +129,15 @@ const FESTIVE = {
     const dome = P('M-23 2C-26 -16 -14 -30 1 -30C16 -30 26 -17 23 2z'); c.save(); c.clip(dome); c.fillStyle = '#fff'; c.fillRect(-30, -34, 60, 40); c.save(); c.translate(1, -13); c.rotate(.12); c.fillStyle = '#3F8DEB'; c.beginPath();
     for (let j = -2; j < 3; j++) for (let i = -3; i < 4; i++) { const x = i * 15, y = j * 19; c.moveTo(x, y - 9.5); c.lineTo(x + 7.5, y); c.lineTo(x, y + 9.5); c.lineTo(x - 7.5, y); c.closePath(); } c.fill(); c.restore(); c.restore();
     paint(c, '', dome, L); paint(c, '#3F8DEB', 'M-25 -2Q0 3 25 -3Q28 3 24 6Q0 10 -24 7Q-28 4 -25 -2z', L); }],
+  candle: ['candle costume', c => {
+    const P = d => new Path2D(d), L = 3.4, body = P('M-22 -13C-22 -19 -12 -20 0 -20C13 -20 22.6 -19 22.6 -12L23 34Q22 42.6 12 42.8L-12 41.4Q-23 41 -23 32z'), hole = P(HOLE), both = new Path2D(body); both.addPath(hole);
+    paint(c, '', 'M0 -17L.6 -23', L); c.save(); c.clip(both, 'evenodd'); c.fillStyle = '#F4F8FF'; c.fillRect(-40, -30, 80, 80); c.strokeStyle = '#3F8DEB'; c.lineWidth = 7; c.stroke(P('M-30 -4Q0 2 30 -4M-30 41Q0 47 30 41')); c.restore(); paint(c, '', body, L); paint(c, '', hole, L);
+    paint(c, '#F4F8FF', 'M-22 -13C-22 -20 -10 -21 0 -21C14 -21 23 -19 23 -12C23 -5 17 -5 16 -10C13 -11 10 -11 8 -10C8 1 0 1 -1 -9C-4 -10 -8 -10 -10 -9C-11 -1 -22 -3 -22 -13z', L);
+  }, (c, bend, fr) => { // the flame, 0,0 is the wick. bend: the tip trails behind even more
+    const x = 1 + bend * 3 + [0, 1.1, -.9][fr], y = -22 + [0, -1.6, .9][fr] + Math.abs(bend); paint(c, '#FF8A26', `M0 0C-8 -1 -9 -9 -5 -13C-3 -15 ${x - 3} ${y + 5} ${x} ${y}C${x + 3} ${y + 5} 8 -12 7.4 -7C7 -2 4 0 0 0z`, 3.4); paint(c, '#FFE36B', `M0 -2.4C-3.6 -3 -4 -7 ${bend * .5} -11C4 -7 4 -3 0 -2.4z`, 0);
+  }],
   alien: ['alien costume', c => { // from a drawing by a friend of p1z. All of him is in it, only his face looks out
-    const P = d => new Path2D(d), L = 3.4, suit = P('M-1 -34C14 -35 23 -25 22 -13L22.8 4L23.2 32Q22 42.4 12 42.8L-12 41.4Q-23.4 41 -23.4 30L-23.6 4L-24 -12C-25 -25 -16 -34 -1 -34z'), hole = P('M3 4.8C12.4 4.2 17.6 10.4 17.6 20C17.6 31 12.2 35.8 3 35.8C-6.2 35.8 -11.4 31 -11.4 20C-11.4 10.4 -6.2 5.2 3 4.8z'), both = new Path2D(suit);
+    const P = d => new Path2D(d), L = 3.4, suit = P('M-1 -34C14 -35 23 -25 22 -13L22.8 4L23.2 32Q22 42.4 12 42.8L-12 41.4Q-23.4 41 -23.4 30L-23.6 4L-24 -12C-25 -25 -16 -34 -1 -34z'), hole = P(HOLE), both = new Path2D(suit);
     both.addPath(hole); c.save(); c.clip(both, 'evenodd'); c.fillStyle = '#9BCB6B'; c.fillRect(-40, -50, 80, 110); c.restore(); paint(c, '', suit, L); paint(c, '', hole, L);
     paint(c, INK, 'M-3 -5C-7 -2 -16 -7 -17 -14C-18 -21 -12 -23 -8 -20C-4 -17 -1 -10 -3 -5z', 0); paint(c, INK, 'M4 -5C8 -2 16 -7 17 -14C18 -21 12 -23 9 -20C5 -17 2 -10 4 -5z', 0);
     for (const [x, y, r, q] of [[-12.6, -16.4, 2.1, 2.5], [-7.4, -10.4, 1.1, 1.2], [10, -16.2, 2.2, 2.6], [12.4, -9.8, 1.1, 1.2]]) paint(c, '#fff', dot(x, y, r, q), 0); }],
@@ -139,7 +152,7 @@ const FESTIVE = {
     } }],
 };
 Object.assign(HATS, FESTIVE);
-function hat(c, id) { if (!HATS[id]) return; c.save(); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; HATS[id][1](c); c.restore(); }
+function hat(c, id) { if (!HATS[id]) return; c.save(); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; HATS[id][1](c); if (HATS[id][2]) { c.translate(.6, -22); HATS[id][2](c, 0, 0); } c.restore(); }
 
 const COLORS = { pink: '#FF7DB2', blue: '#4AA3FF', green: '#5CCB66', red: '#F4512C' };
 // what every new record gives you, in this order

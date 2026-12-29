@@ -266,8 +266,8 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
 </div></section>
 
 <script src="core.js?v=7"></script>
-<script src="looks.js?v=13"></script>
-<script src="holidays.js?v=8"></script>
+<script src="looks.js?v=14"></script>
+<script src="holidays.js?v=9"></script>
 <script src="deaths.js?v=3"></script>
 <script src="sounds.js?v=4" async></script> <!-- raise v with every release, or browsers mix old and new files for some minutes -->
 <script>
@@ -623,7 +623,7 @@ let dressing = 'you';
 function badge(cv, id) { // one prize, as big as fits in its canvas
   const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
   if (id[0] === '#') return guy(c, cv.width / 2, cv.height * .56, { fill: COLORS[id.slice(1)], look: 0, size: cv.height / 76, air: true });
-  const k = cv.height / ({ cap: 48, cowboy: 56, viking: 56, top: 48, santa: 50, sam: 52, stein: 88, alien: 92, flowers: 60, shell: 40 }[id] || 44); c.setTransform(k, 0, 0, k, cv.width / 2 - k * ({ party: 1, cap: 6, duck: 2, santa: -4 }[id] || 0), cv.height * (['cap', 'egg', 'crown', 'viking', 'propeller', 'cowboy', 'top', 'santa'].includes(id) ? .7 : ['stein', 'alien'].includes(id) ? .46 : ['flowers', 'shell'].includes(id) ? .6 : .8)); hat(c, id);
+  const k = cv.height / ({ cap: 48, cowboy: 56, viking: 56, top: 48, santa: 50, sam: 52, stein: 88, alien: 92, candle: 98, flowers: 60, shell: 40 }[id] || 44); c.setTransform(k, 0, 0, k, cv.width / 2 - k * ({ party: 1, cap: 6, duck: 2, santa: -4 }[id] || 0), cv.height * (['cap', 'egg', 'crown', 'viking', 'propeller', 'cowboy', 'top', 'santa'].includes(id) ? .7 : id === 'candle' ? .51 : ['stein', 'alien'].includes(id) ? .46 : ['flowers', 'shell'].includes(id) ? .6 : .8)); hat(c, id);
 }
 function tiles() {
   const row = $('hats'), hues = $('colors'), now = dressing === 'you' ? youHat() : copyHat();
@@ -649,7 +649,7 @@ function tiles() {
 function dress(who) { dressing = who; tiles(); mirror(); $('dress').hidden = false; }
 function mirror() { // you and a copy, posing in the two big buttons
   for (const [id, o] of [['youpic', { fill: mine(), hat: youHat() }], ['copypic', { copy: true, fill: theirs(), hat: copyHat() }]]) {
-    const c = $(id).getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 372, 372); guy(c, 186, o.hat === 'alien' ? 272 : 262, { ...o, look: 0, size: o.hat === 'alien' ? 2.7 : 3 });
+    const c = $(id).getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 372, 372); guy(c, 186, ['alien', 'candle'].includes(o.hat) ? 272 : 262, { ...o, look: 0, size: ['alien', 'candle'].includes(o.hat) ? 2.7 : 3 });
   }
 }
 $('outfit').onclick = () => dress('you'); $('prize').onclick = () => dress('you');
@@ -844,12 +844,12 @@ function world(alpha) {
       const c = o.c, d = Math.hypot(px1 - o.x, py1 - o.y), killer = s.dead && s.dead.by === c;
       const born = t - c.born;
       if (Math.abs(o.dx) > Math.abs(o.dy) * .2 + .3) c.face = Math.sign(o.dx); // faces where it walks, eyes on you
-      guy(g, o.x, o.y, { copy: true, fill: theirs(), hat: copyHat(), face: c.face || 1, size: boost, fast: px() * boost, look: Math.atan2(py1 - o.y, px1 - o.x), moving: o.moving && !s.dead, step: c.stride ?? c.n, dash: o.dash ? Math.atan2(o.dy, o.dx) : null,
+      guy(g, o.x, o.y, { copy: true, fill: theirs(), hat: copyHat(), wind: HATS[copyHat()]?.[2] && wind(c, o.x, o.y), face: c.face || 1, size: boost, fast: px() * boost, look: Math.atan2(py1 - o.y, px1 - o.x), moving: o.moving && !s.dead, step: c.stride ?? c.n, dash: o.dash ? Math.atan2(o.dy, o.dx) : null,
         mood: killer || d < 130 && o.solid ? 'grin' : '', alpha: o.solid ? 1 : .25 + .3 * Math.min(1, born / C.GHOST), flash: o.soon && !s.dead && Math.floor(clock * 20) % 2 === 0 });
     } else if (!(phase === 'dying' && burstYet)) {
       const v = Math.hypot(s.p.vx, s.p.vy), dead = !!s.dead, rise = phase === 'dying' ? Math.min(1, (clock - deadAt) / RISE) : 0, tense = calm.matches ? 0 : rise * rise; // about to burst: swells, shivers, blinks
       if (Math.abs(s.p.vx) > Math.abs(s.p.vy) * .2 + 30) s.p.face = Math.sign(s.p.vx);
-      guy(g, px1 + Math.sin(clock * 95) * tense * 5, py1 + Math.cos(clock * 81) * tense * 3, { fill: mine(), hat: youHat(), face: s.p.face || 1, size: boost * (1 + tense * .38), flash: tense > .2 && Math.floor(clock * 18) % 2 === 0, fast: px() * boost, look: v > 40 ? Math.atan2(s.p.vy, s.p.vx) : Math.atan2(st.y - py1, st.x - px1), moving: v > 40 && !dead, step: stride, dash: s.p.dash > 0 && !dead ? Math.atan2(s.p.fy, s.p.fx) : null, mood: dead ? 'dead' : fear < 105 ? 'scared' : '' });
+      guy(g, px1 + Math.sin(clock * 95) * tense * 5, py1 + Math.cos(clock * 81) * tense * 3, { fill: mine(), hat: youHat(), wind: HATS[youHat()]?.[2] && wind(s.p, px1, py1), face: s.p.face || 1, size: boost * (1 + tense * .38), flash: tense > .2 && Math.floor(clock * 18) % 2 === 0, fast: px() * boost, look: v > 40 ? Math.atan2(s.p.vy, s.p.vx) : Math.atan2(st.y - py1, st.x - px1), moving: v > 40 && !dead, step: stride, dash: s.p.dash > 0 && !dead ? Math.atan2(s.p.fy, s.p.fx) : null, mood: dead ? 'dead' : fear < 105 ? 'scared' : '' });
       if (rise && feast.death(s.mode) === 'egg') { g.save(); g.translate(px1 + Math.sin(clock * 95) * tense * 5, py1 + Math.cos(clock * 81) * tense * 3); g.scale(boost * (1 + tense * .38), boost * (1 + tense * .38)); cracks(g, rise); g.restore(); }
       // dash bar under your feet: full and yellow means ready
       if (!dead && !demoing) {
@@ -864,8 +864,8 @@ function world(alpha) {
   for (const h of loose) { g.save(); g.globalAlpha = Math.min(1, h.life * 3); g.translate(h.x, h.y); g.rotate(h.turn); g.scale(1.25 * boost, 1.25 * boost); g.translate(0, 8); stamped(g, 'loose' + h.id, -50, -46, 100, 92, px() * boost * 1.6, c => hat(c, h.id)); g.restore(); }
   if (s.mode === 'dark' && !(phase === 'dying' && burstYet)) { night(px1, py1, s); prey(s, t); }
   if (feast.candles && s.mode === 'dark' && !s.dead) { // carried in front of you
-    const side = s.p.face || 1, f = calm.matches ? 0 : Math.floor(clock * 9) % 3; g.save(); g.translate(px1 + side * 45 * boost, py1 + 4 * boost - Math.abs(Math.sin(stride)) * 4); g.scale(boost * 1.15, boost * 1.15);
-    stamped(g, 'menorah' + feast.candles + f, -34, -42, 68, 68, px() * boost * 1.5, c => Feast.menorah(c, feast.candles, f)); g.restore();
+    const side = s.p.face || 1, f = calm.matches ? 0 : Math.floor(clock * 9) % 3; g.save(); g.translate(px1 + side * 52 * boost, py1 + 10 * boost - Math.abs(Math.sin(stride)) * 4); g.scale(boost * 1.15, boost * 1.15);
+    stamped(g, 'menorah' + feast.candles + f, -34, -32, 74, 56, px() * boost * 1.5, c => Feast.menorah(c, feast.candles, f)); g.restore();
   }
   for (const b of bits) { g.globalAlpha = Math.min(1, b.life * 3); ball(g, b.col, b.x, b.y, b.r); }
   g.globalAlpha = 1;
@@ -1209,6 +1209,12 @@ function advance(dt) {
     if (!burstYet && clock - deadAt >= RISE) boom();
     if (clock - deadAt > RISE + LOOK) finish();
   }
+}
+const gusts = new WeakMap();
+function wind(o, x, y) { // how fast somebody goes, 1 is walking, with a spring in it: a flame swings back when he stops
+  let w = gusts.get(o); if (!w) gusts.set(o, w = { x, y, t: clock, v: [0, 0], d: [0, 0] }); const dt = Math.min(.04, clock - w.t);
+  if (dt > 0 && !calm.matches) for (const k of [0, 1]) { const to = Math.max(-1.6, Math.min(1.6, (k ? y - w.y : x - w.x) / (clock - w.t) / 430)); w.d[k] += ((to - w.v[k]) * 130 - w.d[k] * 9) * dt; w.v[k] += w.d[k] * dt; }
+  w.x = x; w.y = y; w.t = clock; return w.v;
 }
 function closer(z, pan) { // the camera on where you died. pan: how far that slides to the middle, so nothing of the burst is off the screen
   const x = (run.p.x + run.dead.x) / 2, y = (run.p.y + run.dead.y) / 2, k = pan * .7; g.translate(x + (500 - x) * k, y + (500 - y) * k); g.scale(z, z); g.translate(-x, -y);
