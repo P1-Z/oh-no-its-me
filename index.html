@@ -141,7 +141,11 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
 #guide i{font-style:normal;box-sizing:border-box;height:32px;display:grid;place-items:center;font-size:16px;line-height:1;padding-bottom:2px;background:#fff;border:2.5px solid #141414;border-radius:9px 11px 8px 12px/11px 8px 12px 9px;box-shadow:0 3px 0 #141414}
 #guide i:nth-child(odd){transform:rotate(-2deg)}#guide i:nth-child(3){transform:rotate(1.5deg)}#guide i.down{transform:translateY(3px);box-shadow:none}
 #guide i.space{width:124px;background:#FFC90E;transform:rotate(-.6deg)}
-#guide svg{display:block;fill:none;stroke:#141414;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+#guide svg{display:block;fill:none;stroke:#141414;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;overflow:visible}
+/* the drawn mice do what yours does: one slides along with it, the other one clicks */
+#guide .but{transition:transform .06s,fill .06s}#guide .but.on{transform:translateY(2px);fill:#E3A900}
+#guide .zap{opacity:0;stroke-width:3}#guide .zap.l{transform-origin:13px 17px}#guide .zap.r{transform-origin:33px 17px}#guide .zap.on{animation:zap .4s both}
+@keyframes zap{0%{opacity:0;transform:scale(.7)}22%{opacity:.6;transform:none}60%{opacity:.5;transform:scale(1.08)}100%{opacity:0;transform:scale(1.22)}}
 /* dress up */
 .outfit{gap:12px}
 .who{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -221,10 +225,10 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
   <b>Walk</b>
   <div class="keys"><i data-k="KeyW">W</i><i data-k="KeyA">A</i><i data-k="KeyS">S</i><i data-k="KeyD">D</i></div>or
   <div class="keys"><i data-k="ArrowUp"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 13.5V3M3.5 7.2L8 2.8L12.5 7"/></svg></i><i data-k="ArrowLeft"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M13.5 8H3M7.2 3.5L2.8 8L7 12.5"/></svg></i><i data-k="ArrowDown"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2.5V13M3.5 8.8L8 13.2L12.5 9"/></svg></i><i data-k="ArrowRight"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2.5 8H13M8.8 3.5L13.2 8L9 12.5"/></svg></i></div>or
-  <svg width="46" height="66" viewBox="0 0 46 66"><path fill="#fff" d="M23 5C36 4 42 13 42 25L41 43C40 56 33 62 23 62S5 55 4 42L4 24C5 12 11 5 23 5Z"/><path fill="#fff" d="M22 5C10 5 5 12 4 24L4 29L22 30Z"/><path fill="#fff" d="M22 5C36 4 42 13 42 25L42 29L22 30Z"/><path fill="#fff" d="M22.5 13C26 13 26 15 26 17.5S26 23 22.5 23S19 20 19 17.5S19 13 22.5 13Z"/></svg>
+  <svg width="46" height="66" id="slider" viewBox="0 0 46 66"><path fill="#fff" d="M4 29L22 30L42 29L41 43C40 56 33 62 23 62S5 55 4 42Z"/><path fill="#fff" d="M22 5C10 5 5 12 4 24L4 29L22 30Z"/><path fill="#fff" d="M22 5C36 4 42 13 42 25L42 29L22 30Z"/><path fill="#fff" d="M22.5 13C26 13 26 15 26 17.5S26 23 22.5 23S19 20 19 17.5S19 13 22.5 13Z"/></svg>
   <b class="dash">Dash</b>
   <i class="space">Space</i>or
-  <svg width="46" height="66" viewBox="0 0 46 66"><path fill="#fff" d="M23 5C36 4 42 13 42 25L41 43C40 56 33 62 23 62S5 55 4 42L4 24C5 12 11 5 23 5Z"/><path fill="#FFC90E" d="M22 5C10 5 5 12 4 24L4 29L22 30Z"/><path fill="#FFC90E" d="M22 5C36 4 42 13 42 25L42 29L22 30Z"/><path fill="#fff" d="M22.5 13C26 13 26 15 26 17.5S26 23 22.5 23S19 20 19 17.5S19 13 22.5 13Z"/></svg>
+  <svg width="46" height="66" id="clicker" viewBox="0 0 46 66"><path fill="#fff" d="M4 29L22 30L42 29L41 43C40 56 33 62 23 62S5 55 4 42Z"/><path class="but l" fill="#FFC90E" d="M22 5C10 5 5 12 4 24L4 29L22 30Z"/><path class="but r" fill="#FFC90E" d="M22 5C36 4 42 13 42 25L42 29L22 30Z"/><path fill="#fff" d="M22.5 13C26 13 26 15 26 17.5S26 23 22.5 23S19 20 19 17.5S19 13 22.5 13Z"/><path class="zap l" d="M-3 14L-11 12M2 4L-4 -3M11 -1L9 -9"/><path class="zap r" d="M36 -1L39 -8M44.5 5L51 -1M49 15L57 14"/></svg>
 </div>
 <button id="dash" hidden>Dash</button>
 <button id="hold" hidden aria-label="Pause"><i></i><i></i></button>
@@ -603,6 +607,23 @@ function lift(e) {
   stick = null;
 }
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
+const slid = { x: 0, y: 0, tx: 0, ty: 0, last: 0, on: false };
+function nudge(now) { // follows your hand, and comes back to its place when you stop
+  const dt = Math.min(.05, (now - slid.last) / 1000), back = Math.exp(-dt * 5), ease = 1 - Math.exp(-dt * 22); slid.last = now;
+  slid.tx *= back; slid.ty *= back; slid.x += (slid.tx - slid.x) * ease; slid.y += (slid.ty - slid.y) * ease;
+  slid.on = guided && Math.hypot(slid.x, slid.y) + Math.hypot(slid.tx, slid.ty) > .1; if (!slid.on) slid.x = slid.y = slid.tx = slid.ty = 0;
+  $('slider').style.transform = slid.on ? `translate(${slid.x.toFixed(2)}px,${slid.y.toFixed(2)}px) rotate(${(slid.x * .8).toFixed(2)}deg)` : '';
+  if (slid.on) requestAnimationFrame(nudge);
+}
+addEventListener('pointermove', e => {
+  if (!guided || e.pointerType !== 'mouse' || calm.matches) return;
+  slid.tx += e.movementX * .11; slid.ty += e.movementY * .11; const far = Math.hypot(slid.tx, slid.ty); if (far > 10) { slid.tx *= 10 / far; slid.ty *= 10 / far; }
+  if (!slid.on) { slid.on = true; slid.last = performance.now(); requestAnimationFrame(nudge); }
+});
+const click = (side, on) => { for (const q of document.querySelectorAll('#clicker .but' + side + (on ? ',#clicker .zap' + side : ''))) { q.classList.remove('on'); if (on) { q.getBoundingClientRect(); q.classList.add('on'); } } }; // taking it off first starts the lines again
+addEventListener('mousedown', e => { if (guided && e.button !== 1) click(e.button ? '.r' : '.l', true); }); // not pointerdown: that one stays silent for a second button
+addEventListener('mouseup', e => { if (e.button !== 1) setTimeout(() => { if (!(e.button ? held & 2 : held & 1)) click(e.button ? '.r' : '.l', false); }, 90); }); // even a very short click can be seen
+let held = 0; for (const t of ['mousedown', 'mouseup']) addEventListener(t, e => { held = e.buttons; }, true);
 addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('#help,#dress,#daycard,#credits,#claim')) e.preventDefault(); }, { passive: false });
 document.addEventListener('gesturestart', e => e.preventDefault()); // no pinch zoom on iPhones
@@ -623,7 +644,7 @@ function read() {
 }
 function hold() { phase = 'pause'; keys.clear(); stick = null; panels(); }
 function resume() { phase = 'play'; keys.clear(); panels(); }
-addEventListener('blur', () => { for (const k in MOVES) press(k, false); if (phase === 'play') hold(); });
+addEventListener('blur', () => { for (const k in MOVES) press(k, false); click('', false); if (phase === 'play') hold(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && phase === 'play') hold();
   if (document.hidden) { // give the graphics memory back: only the blood on this sheet stays
