@@ -134,6 +134,14 @@ body #about{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));botto
 body #about:hover{background:rgba(20,20,20,.24)}body #about[hidden]{display:none}.tall #title .menu{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}body.tall #about{min-height:30px;bottom:calc(7px + env(safe-area-inset-bottom,0px));font-size:14px}
 body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:9px 16px;font-size:17px;line-height:1.2}.names dt{color:rgba(20,20,20,.55);text-align:right}.names dd{margin:0}
 @media (max-height:520px){.card.names{gap:8px;padding:12px 18px 14px}.names dl{font-size:14.5px;gap:4px 14px}}
+/* which keys do what: under the paper on the menu, only with a mouse and keyboard */
+#guide{position:fixed;left:0;right:0;bottom:22px;display:flex;justify-content:center;align-items:center;gap:12px;font-size:16px;pointer-events:none}#guide[hidden]{display:none}
+#guide b{font-weight:400;font-size:21px}#guide b+*{margin-left:2px}#guide .dash{margin-left:34px}
+#guide .keys{display:grid;grid-template-columns:repeat(3,32px);gap:6px 4px}#guide .keys i:first-child{grid-column:2}#guide .keys i:nth-child(2){grid-column:1}
+#guide i{font-style:normal;box-sizing:border-box;height:32px;display:grid;place-items:center;font-size:16px;line-height:1;padding-bottom:2px;background:#fff;border:2.5px solid #141414;border-radius:9px 11px 8px 12px/11px 8px 12px 9px;box-shadow:0 3px 0 #141414}
+#guide i:nth-child(odd){transform:rotate(-2deg)}#guide i:nth-child(3){transform:rotate(1.5deg)}#guide i.down{transform:translateY(3px);box-shadow:none}
+#guide i.space{width:124px;background:#FFC90E;transform:rotate(-.6deg)}
+#guide svg{display:block;fill:none;stroke:#141414;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 /* dress up */
 .outfit{gap:12px}
 .who{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -209,6 +217,15 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
 <div class="board" id="side" hidden></div>
 <button id="about" hidden>Credits</button>
 
+<div id="guide" role="img" aria-label="Walk with WASD, the arrow keys or the mouse. Dash with Space or either mouse button." hidden>
+  <b>Walk</b>
+  <div class="keys"><i data-k="KeyW">W</i><i data-k="KeyA">A</i><i data-k="KeyS">S</i><i data-k="KeyD">D</i></div>or
+  <div class="keys"><i data-k="ArrowUp"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 13.5V3M3.5 7.2L8 2.8L12.5 7"/></svg></i><i data-k="ArrowLeft"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M13.5 8H3M7.2 3.5L2.8 8L7 12.5"/></svg></i><i data-k="ArrowDown"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2.5V13M3.5 8.8L8 13.2L12.5 9"/></svg></i><i data-k="ArrowRight"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2.5 8H13M8.8 3.5L13.2 8L9 12.5"/></svg></i></div>or
+  <svg width="46" height="66" viewBox="0 0 46 66"><path fill="#fff" d="M23 5C36 4 42 13 42 25L41 43C40 56 33 62 23 62S5 55 4 42L4 24C5 12 11 5 23 5Z"/><path fill="#fff" d="M22 5C10 5 5 12 4 24L4 29L22 30Z"/><path fill="#fff" d="M22 5C36 4 42 13 42 25L42 29L22 30Z"/><path fill="#fff" d="M22.5 13C26 13 26 15 26 17.5S26 23 22.5 23S19 20 19 17.5S19 13 22.5 13Z"/></svg>
+  <b class="dash">Dash</b>
+  <i class="space">Space</i>or
+  <svg width="46" height="66" viewBox="0 0 46 66"><path fill="#fff" d="M23 5C36 4 42 13 42 25L41 43C40 56 33 62 23 62S5 55 4 42L4 24C5 12 11 5 23 5Z"/><path fill="#FFC90E" d="M22 5C10 5 5 12 4 24L4 29L22 30Z"/><path fill="#FFC90E" d="M22 5C36 4 42 13 42 25L42 29L22 30Z"/><path fill="#fff" d="M22.5 13C26 13 26 15 26 17.5S26 23 22.5 23S19 20 19 17.5S19 13 22.5 13Z"/></svg>
+</div>
 <button id="dash" hidden>Dash</button>
 <button id="hold" hidden aria-label="Pause"><i></i><i></i></button>
 
@@ -269,7 +286,7 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
 <script src="looks.js?v=17"></script>
 <script src="holidays.js?v=11"></script>
 <script src="deaths.js?v=5"></script>
-<script src="themes.js?v=1"></script>
+<script src="themes.js?v=2"></script>
 <script src="sounds.js?v=5" async></script> <!-- raise v with every release, or browsers mix old and new files for some minutes -->
 <script>
 {
@@ -366,12 +383,12 @@ function blood(st, inside) {
 
 function begin(seed, how) {
   if (how === 'dare' && dare) target = dare;
-  feast = holiday();
+  feast = holiday(); phase = 'play'; layout();
   mode = how; run = newRun(seed, how === 'today' ? today.mode : how === 'dare' && target ? target.mode : ''); log = []; rings = []; fires = []; papers = []; puffs = []; if (run.mode === 'bombs') { burn(0); mark('glow'); } seen = 0; bot = null;
   acc = freeze = shake = bump = 0; lastDash = -9; stage = 0; wipe = null; bits = []; words = []; after = []; wantDash = 0; beaten = false;
   prev.x = run.p.x; prev.y = run.p.y; drops = []; loose = []; wreck = null; wipeUp();
   aim.on = false; stick = null;
-  phase = 'play'; panels();
+  panels();
 }
 const fresh = () => (Math.random() * 0xffffffff) >>> 0;
 function again() {
@@ -384,8 +401,11 @@ function demo() {
   rings = []; fires = []; papers = []; puffs = []; run = newRun(fresh()); seen = 0; bot = makeBot({ react: 0.09 }); stage = 0; wipe = null; bits = []; words = []; after = []; demoWait = 0;
   acc = freeze = shake = bump = 0; prev.x = run.p.x; prev.y = run.p.y; drops = []; loose = []; wreck = null; wipeUp();
 }
-function menu() { feast = holiday(); phase = 'title'; mode = 'free'; demo(); panels(); }
+function menu() { feast = holiday(); phase = 'title'; mode = 'free'; layout(); demo(); panels(); }
 
+function hints() { // the line under the menu buttons
+  const d = dayBest(); $('how').textContent = best ? `Best ${best}` + (d ? `  ·  Today ${d}` : '') : guided ? '' : touch ? 'Slide your thumb to walk, tap Dash to dash' : 'Mouse or WASD to walk, click or Space to dash';
+}
 function panels() {
   layout();
   $('title').hidden = phase !== 'title';
@@ -399,8 +419,7 @@ function panels() {
   if (phase === 'title') {
     $('play').textContent = dare ? 'Beat ' + dare.score : 'Play';
     $('pitch').innerHTML = dare ? `A friend got ${dare.score} on this ${dare.mode ? TWIST[dare.mode] + ' ' : ''}level.<br>Every star makes a copy of you. Don't run into it.` : `Every star you grab makes a copy of you.<br>Don't run into it.`;
-    $('twist').textContent = TWIST[thisDay().mode]; const d = dayBest();
-    $('how').textContent = best ? `Best ${best}` + (d ? `  ·  Today ${d}` : '') : touch ? 'Slide your thumb to walk, tap Dash to dash' : 'Mouse or WASD to walk, click or Space to dash';
+    $('twist').textContent = TWIST[thisDay().mode]; hints();
   }
   document.body.style.cursor = phase === 'play' && !touch ? 'crosshair' : '';
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
@@ -538,7 +557,7 @@ const go = code => code === 'Space' || code === 'Enter';
 addEventListener('keydown', e => {
   if (!$('claim').hidden) { if (e.code === 'Escape') $('claim').hidden = true; return; } // typing a name
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (MOVES[e.code]) { keys.add(e.code); aim.on = false; e.preventDefault(); return; }
+  if (MOVES[e.code]) { press(e.code, true); keys.add(e.code); aim.on = false; e.preventDefault(); return; }
   if (e.repeat) return;
   if (!$('daycard').hidden && go(e.code) && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); return playDay(); }
   const card = [$('help'), $('dress'), $('credits'), $('daycard')].find(q => !q.hidden);
@@ -554,7 +573,8 @@ addEventListener('keydown', e => {
   else if (phase === 'pause') resume();
   else if (phase === 'over' && clock - overAt > 0.35) again();
 });
-addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('keyup', e => { keys.delete(e.code); press(e.code, false); });
+const press = (code, on) => { if (MOVES[code] && (guided || !on)) document.querySelector(`#guide [data-k=${code}]`)?.classList.toggle('down', on); }; // the drawn keys go down with yours
 
 function setTouch(on) { if (touch === on) return; touch = on; panels(); }
 const toSheet = e => { aim.x = (e.clientX - view.x) / view.k; aim.y = (e.clientY - view.y) / view.k; };
@@ -603,7 +623,7 @@ function read() {
 }
 function hold() { phase = 'pause'; keys.clear(); stick = null; panels(); }
 function resume() { phase = 'play'; keys.clear(); panels(); }
-addEventListener('blur', () => { if (phase === 'play') hold(); });
+addEventListener('blur', () => { for (const k in MOVES) press(k, false); if (phase === 'play') hold(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && phase === 'play') hold();
   if (document.hidden) { // give the graphics memory back: only the blood on this sheet stays
@@ -660,7 +680,7 @@ $('dressed').onclick = () => { $('dress').hidden = true; };
 $('dress').onclick = e => { if (e.target.id === 'dress') $('dress').hidden = true; };
 
 /* ---------- layout: the paper is square and as big as fits ---------- */
-let boost = 1;
+let boost = 1, guided = false; // guided: the keys are shown under the paper
 const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.append(probe);
 const view = { x: 0, y: 0, s: 0, k: 1, w: 0, h: 0, d: 1 };
 function layout() {
@@ -669,19 +689,21 @@ function layout() {
   const pad = getComputedStyle(probe); let [it, ir, ib, il] = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(pad['padding' + k]) || 0); // notches
   if (w > h) il = ir = Math.max(il, ir); // held sideways: the same room on both sides, or nothing is in the middle
   const fw = w - il - ir, fh = h - it - ib, tall = fh - fw > 150, playing = phase === 'play' || phase === 'dying' || phase === 'pause';
-  const s = Math.floor(Math.max(180, tall ? Math.min(fw - 16, fh - (playing ? 200 : phase === 'over' ? mode === 'today' ? 368 : 312 : 350)) : Math.min(fh - (fh < 480 ? 56 : 80), fw - (touch && w > h ? 250 : 28))));
+  guided = phase === 'title' && !touch && !tall && fh >= 620 && fw >= 920; const foot = guided ? 84 : 0;
+  const s = Math.floor(Math.max(180, tall ? Math.min(fw - 16, fh - (playing ? 200 : phase === 'over' ? mode === 'today' ? 368 : 312 : 350)) : Math.min(fh - foot - (fh < 480 ? 56 : 80), fw - (touch && w > h ? 250 : 28))));
   const wide = !tall && (w - s) / 2 >= 215;
   document.body.classList.toggle('tall', tall); document.body.classList.toggle('wide', wide);
   view.w = w; view.h = h; view.d = d; view.s = s; view.k = s / C.SIZE;
   view.x = Math.round(il + (fw - s) / 2);
-  view.y = Math.round(it + (fh - s) * (!tall ? .5 : phase === 'over' ? mode === 'today' ? .62 : .57 : phase === 'title' && fh > 700 ? .47 : .42));
+  view.y = Math.round(it + (fh - foot - s) * (!tall ? .5 : phase === 'over' ? mode === 'today' ? .62 : .57 : phase === 'title' && fh > 700 ? .47 : .42));
   boost = Math.min(1.2, Math.max(1, 22 / (46 * view.k))); // a little larger on small screens; touching still counts the same
+  $('guide').hidden = !guided;
   if (old !== s + ',' + Math.round(w * d) + ',' + Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
   const r = document.documentElement.style;
   const m = Math.max(18, il); r.setProperty('--m', m + 'px'); r.setProperty('--side', Math.max(il, ir) + 'px'); r.setProperty('--c', view.x - 2 * m + 'px'); // --c: how wide something next to the paper can be
   r.setProperty('--x', view.x + 'px'); r.setProperty('--y', view.y + 'px'); r.setProperty('--s', s + 'px'); r.setProperty('--u', s / 100 + 'px');
 }
-addEventListener('resize', () => { layout(); fitNames(); boards(); });
+addEventListener('resize', () => { const was = guided; layout(); if (was !== guided && phase === 'title') hints(); fitNames(); boards(); });
 
 /* ---------- drawing ---------- */
 // Lines "boil" like hand-drawn animation: three slightly different drawings, swapped 8 times a second.
@@ -768,7 +790,7 @@ function lean(dt) {
 const slop = { a: 0, v: 0 }; // how far the background leans because you run, on a spring: it swings past when you stop
 function backdrop() { // the thing a holiday puts on the desk (themes.js). It lies as deep as the desk
   const q = theme(); if (!q) return; const x0 = -view.x / view.k, y0 = -view.y / view.k; g.save(); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = INK; g.translate(desk0.x, desk0.y);
-  q.back(g, { x0: x0 - desk0.x, y0: y0 - desk0.y, x1: x0 + view.w / view.k - desk0.x, y1: y0 + view.h / view.k - desk0.y, t: calm.matches ? 2 : clock, still: calm.matches, tilt: slop.a, sway: slop.a / .06, res: px() * 1.1, tall: document.body.classList.contains('tall'), playing: phase === 'play' || phase === 'dying' || phase === 'pause', menu: phase === 'title', nights: feast.candles }); g.restore();
+  q.back(g, { keys: guided ? Math.max(0, view.x - view.w / 2 + 360) / view.k : 0, x0: x0 - desk0.x, y0: y0 - desk0.y, x1: x0 + view.w / view.k - desk0.x, y1: y0 + view.h / view.k - desk0.y, t: calm.matches ? 2 : clock, still: calm.matches, tilt: slop.a, sway: slop.a / .06, res: px() * 1.1, tall: document.body.classList.contains('tall'), playing: phase === 'play' || phase === 'dying' || phase === 'pause', menu: phase === 'title', nights: feast.candles }); g.restore();
 }
 function ground(st) {
   const [sheet, desk] = tones(st);

@@ -7,7 +7,7 @@ const some = (n, f, s = 1) => { const r = () => (s = Math.imul(s ^ s >>> 15, 224
 
 // The background is made like the big score on the paper: flat shapes without outlines, a little darker (DIM) or lighter than the desk, so it fits every color. Drawings with outlines, made see-through, looked weird.
 // Everything is in paper units: the paper is 0..1000. v: x0 y0 x1 y1 = the edges of the screen, t = the clock, tilt = how far it all leans because you run (a spring), res = pixels per unit,
-// tall = a phone held upright, playing, menu, nights = how many candles, sway = how fast you go sideways, 1 is walking
+// tall = a phone held upright, playing, menu, nights = how many candles, sway = how fast you go sideways, 1 is walking, keys = how far the drawn keys of the menu reach out to the left of the paper
 const DARK = '#000000', LIGHT = '#FFFFFF', DIM = .13;
 const put = (c, v, a, key, x, y, w, h, draw) => { const was = c.globalAlpha; c.globalAlpha = was * a; stick(c, 'th' + key, x, y, w, h, v.res, draw); c.globalAlpha = was; }; // a: how much you see of it. One sticker is one shape: parts that lie over each other never show
 const cut = (c, f) => { c.globalCompositeOperation = 'destination-out'; f(); c.globalCompositeOperation = 'source-over'; }; // holes: you see the desk through them
@@ -73,7 +73,7 @@ function candles(c, v) {
     if (on) { const f = Math.floor(v.t * 7 + i * 1.3) % 3; c.translate(0, -h - 14); c.rotate(Math.max(-.6, Math.min(.6, -v.sway * .4)) + Math.sin(v.t * 2.3 + i * 2.1) * .07); put(c, v, .62, 'fire' + f, -26, -62, 52, 72, q => flat(q, '#FFE9A8', `M0 4C-17 3 -17 -14 -8 -26C-3 -33 ${-2 + f} -42 ${2 + [0, 2, -2][f]} ${-50 + f * 3}C6 -38 17 -26 15 -11C14 0 8 4 0 4z`)); }
     c.restore(); };
   if (v.tall) { if (v.playing) for (let i = 0; i < 8; i++) one(i, 920 - i * 120, 0, .82); return; }
-  for (const side of [1, -1]) { const room = side > 0 ? v.x1 - 1000 : -v.x0, z = Math.min(1.1, room / 420); if (z < .35) continue; for (let i = 0; i < 4; i++) one(side > 0 ? i : i + 4, side > 0 ? v.x1 - 60 * z - i * 86 * z : -60 * z - i * 86 * z, v.y1 + 34, z); }
+  for (const side of [1, -1]) { const room = side > 0 ? v.x1 - 1000 : -v.x0, z = Math.min(1.1, room / 420); if (z < .35) continue; for (let i = 0; i < 4; i++) one(side > 0 ? i : i + 4, side > 0 ? v.x1 - 60 * z - i * 86 * z : -v.keys - 60 * z - i * 86 * z, v.y1 + 34, z); }
 }
 
 /* ---------- Christmas: a tree with lights ---------- */
