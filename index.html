@@ -266,8 +266,8 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
 </div></section>
 
 <script src="core.js?v=7"></script>
-<script src="looks.js?v=14"></script>
-<script src="holidays.js?v=9"></script>
+<script src="looks.js?v=15"></script>
+<script src="holidays.js?v=10"></script>
 <script src="deaths.js?v=3"></script>
 <script src="sounds.js?v=4" async></script> <!-- raise v with every release, or browsers mix old and new files for some minutes -->
 <script>
@@ -623,7 +623,7 @@ let dressing = 'you';
 function badge(cv, id) { // one prize, as big as fits in its canvas
   const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
   if (id[0] === '#') return guy(c, cv.width / 2, cv.height * .56, { fill: COLORS[id.slice(1)], look: 0, size: cv.height / 76, air: true });
-  const k = cv.height / ({ cap: 48, cowboy: 56, viking: 56, top: 48, santa: 50, sam: 52, stein: 88, alien: 92, candle: 98, flowers: 60, shell: 40 }[id] || 44); c.setTransform(k, 0, 0, k, cv.width / 2 - k * ({ party: 1, cap: 6, duck: 2, santa: -4 }[id] || 0), cv.height * (['cap', 'egg', 'crown', 'viking', 'propeller', 'cowboy', 'top', 'santa'].includes(id) ? .7 : id === 'candle' ? .51 : ['stein', 'alien'].includes(id) ? .46 : ['flowers', 'shell'].includes(id) ? .6 : .8)); hat(c, id);
+  const k = cv.height / ({ cap: 48, cowboy: 56, viking: 56, top: 48, santa: 50, sam: 52, stein: 88, alien: 92, candle: 98, year: 62, flowers: 60, shell: 40 }[id] || 44); c.setTransform(k, 0, 0, k, cv.width / 2 - k * ({ party: 1, cap: 6, duck: 2, santa: -4 }[id] || 0), cv.height * (['cap', 'egg', 'crown', 'viking', 'propeller', 'cowboy', 'top', 'santa'].includes(id) ? .7 : id === 'year' ? .84 : id === 'candle' ? .51 : ['stein', 'alien'].includes(id) ? .46 : ['flowers', 'shell'].includes(id) ? .6 : .8)); hat(c, id);
 }
 function tiles() {
   const row = $('hats'), hues = $('colors'), now = dressing === 'you' ? youHat() : copyHat();
@@ -649,7 +649,7 @@ function tiles() {
 function dress(who) { dressing = who; tiles(); mirror(); $('dress').hidden = false; }
 function mirror() { // you and a copy, posing in the two big buttons
   for (const [id, o] of [['youpic', { fill: mine(), hat: youHat() }], ['copypic', { copy: true, fill: theirs(), hat: copyHat() }]]) {
-    const c = $(id).getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 372, 372); guy(c, 186, ['alien', 'candle'].includes(o.hat) ? 272 : 262, { ...o, look: 0, size: ['alien', 'candle'].includes(o.hat) ? 2.7 : 3 });
+    const c = $(id).getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 372, 372); guy(c, 186, ['alien', 'candle', 'year'].includes(o.hat) ? 272 : 262, { ...o, look: 0, size: ['alien', 'candle', 'year'].includes(o.hat) ? 2.7 : 3 });
   }
 }
 $('outfit').onclick = () => dress('you'); $('prize').onclick = () => dress('you');

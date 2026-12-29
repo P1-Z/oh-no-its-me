@@ -13,7 +13,7 @@ const night = ms => { for (let n = 0; n < 8; n++) { const [m, d] = hebrew(evenin
 const LIST = {
   hanukkah: { on: ms => night(ms) > 0, hat: 'candle', death: 'donut', menorah: true, treat: 'donut' },
   christmas: { on: (ms, y, m, d) => m === 12 && d >= 20 || m === 1 && d === 1, hat: 'santa', death: 'snow', snow: true, treat: 'cane', in: 'ice' },
-  newyear: { on: (ms, y, m, d) => m === 12 && d === 31 || m === 1 && d === 1, death: 'paper', rockets: true },
+  newyear: { on: (ms, y, m, d) => m === 12 && d === 31 || m === 1 && d === 1, first: true, hat: 'year', death: 'paper', rockets: true, treat: 'glass' },
   july4: { on: (ms, y, m, d) => m === 7 && d === 4, hat: 'sam', death: 'paper', rockets: true },
   oktoberfest: { on: (ms, y, m, d) => { const s = new Date(y, 8, 16, 12); while (s.getDay() !== 6) s.setDate(s.getDate() + 1); const e = new Date(y, 9, 1, 12); while (e.getDay()) e.setDate(e.getDate() + 1); if (e.getDate() < 3) e.setDate(3); return at(y, m, d) >= s.getTime() && at(y, m, d) <= e.getTime(); }, hat: 'stein', death: 'beer', treat: 'beer' },
   halloween: { on: (ms, y, m, d) => m === 10 && d >= 30, hat: 'alien', death: 'ghost', treat: 'corn' },
@@ -25,11 +25,11 @@ const LIST = {
   roshhashanah: { on: ms => is(ms, 'Tishri', 1, 2), treat: 'apple' },
 };
 function today(ms = Date.now(), only = '') { // everything that is on, put together; the first one in the list wins
-  const d = new Date(ms), names = only ? [only] : Object.keys(LIST).filter(k => LIST[k].on(ms, d.getFullYear(), d.getMonth() + 1, d.getDate())), q = names.map(k => LIST[k]), y = d.getFullYear() - (d.getMonth() === 0 ? 1 : 0);
-  const hat = names.find(k => LIST[k].hat);
-  return { names, hat: hat ? LIST[hat].hat : '', hats: q.flatMap(k => [k.hat, k.also]).filter(Boolean), id: hat ? hat + y : '', snow: q.some(k => k.snow), death: mode => { const a = q.filter(k => k.death); return (mode === 'dark' && a.find(k => k.menorah) || a.at(-1))?.death || ''; }, // several at once: the last one, but with the menorah in your hand it is Hanukkah
+  const d = new Date(ms), names = only ? [only] : Object.keys(LIST).filter(k => LIST[k].on(ms, d.getFullYear(), d.getMonth() + 1, d.getDate())), q = names.map(k => LIST[k]), lead = [...q].sort((a, b) => !!b.first - !!a.first), y = d.getFullYear() - (d.getMonth() === 0 ? 1 : 0);
+  const hat = names.find(k => LIST[k].first && LIST[k].hat) || names.find(k => LIST[k].hat); // New Year falls into Christmas, and goes first
+  return { names, hat: hat ? LIST[hat].hat : '', hats: lead.flatMap(k => [k.hat, k.also]).filter(Boolean), id: hat ? hat + y : '', snow: q.some(k => k.snow), death: mode => { const a = q.filter(k => k.death); return (mode === 'dark' && a.find(k => k.menorah) || a.at(-1))?.death || ''; }, // several at once: the last one, but with the menorah in your hand it is Hanukkah
     rockets: q.some(k => k.rockets), candles: q.some(k => k.menorah) ? night(ms) || 8 : 0,
-    treat: mode => q.find(k => k.treat && (!k.in || k.in === mode))?.treat || '' };
+    treat: mode => lead.find(k => k.treat && (!k.in || k.in === mode))?.treat || '' };
 }
 
 /* ---------- what lies there instead of the star, about as big as the star ---------- */
@@ -47,6 +47,10 @@ const TREATS = {
     const bun = 'M-31 3C-31 -15 -17 -24 0 -24C17 -24 31 -15 31 3C31 19 17 26 0 26C-17 26 -31 19 -31 3z'; flat(c, '#DE9A4E', bun); c.save(); c.clip(P(bun)); line(c, '#F6D9A2', 6, 'M-36 6Q0 21 36 6'); c.restore();
     for (const [x, y, r] of [[-19, -6, 1.7], [-13, -14, 1.5], [-22, 2, 1.4], [18, -8, 1.7], [13, -15, 1.4], [23, 1, 1.5], [-12, -3, 1.3], [14, -1, 1.4], [-3, 3, 1.4], [6, 5, 1.2]]) flat(c, '#fff', dot(x, y, r));
     paint(c, '', bun, 5); paint(c, '#D8232F', 'M-10 -19C-11 -27 -4 -30 0 -30C5 -30 11 -27 10 -19C9 -13 -9 -13 -10 -19z', 4); flat(c, '#FF9AA2', dot(-3.5, -24, 2.6, 1.7)); }],
+  glass: ['champagne', c => {
+    const g = 'M-11 -31L11 -30C13 -10 9 7 0 7C-10 7 -13 -10 -11 -31z'; line(c, INK, 5, 'M0 6L0 26'); paint(c, '#fff', 'M-12 28Q0 23 12 28Q0 32 -12 28z', 5);
+    flat(c, '#EAF6FF', g); c.save(); c.clip(P(g)); flat(c, '#FFD54A', 'M-20 -20Q0 -16 20 -21L20 20L-20 20z'); for (const [x, y, r] of [[-3, -9, 2.2], [4, -14, 1.8], [1, -2, 1.6]]) flat(c, '#fff', dot(x, y, r)); c.restore(); line(c, INK, 5, g);
+  }],
   corn: ['candy corn', c => { // three colors and his face
     const e = 'M-2 -33Q4 -34 7 -28L29 20Q31 29 22 30Q0 34 -23 30Q-32 28 -29 20L-9 -28Q-7 -33 -2 -33z'; c.rotate(.12); c.save(); c.clip(P(e)); c.fillStyle = '#FFF6E0'; c.fillRect(-40, -40, 80, 80); flat(c, '#FF8A26', 'M-40 -13Q0 -7 40 -14L40 40L-40 40z'); flat(c, '#FFC90E', 'M-40 15Q0 21 40 14L40 40L-40 40z'); c.restore(); paint(c, '', e, 5);
     flat(c, INK, dot(-8, -2, 3.1)); flat(c, INK, dot(7, -3.5, 3.1)); line(c, INK, 4.6, 'M-4 9Q2 8.4 8 8.8'); }],

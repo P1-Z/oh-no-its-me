@@ -83,10 +83,8 @@ function guy(c, x, y, o) {
     const suit = SUITS.includes(o.hat); c.translate(32.3, 15 - (suit ? 0 : hop * .4)); c.rotate(.04 + (suit ? 0 : [0, .02, -.02][f])); // a hat wobbles and bounces on his head, a suit sits still on him
     const spin = o.hat === 'propeller' && o.fast ? Math.round(look.clock * 11 / Math.PI / 2 * 12) % 12 : 0;
     put('hat' + o.hat + spin, -50, -46, 100, 92, q => { const t = look.clock; if (o.fast) look.clock = spin / 12 * Math.PI * 2 / 11; HATS[o.hat][1](q); look.clock = t; });
-    if (HATS[o.hat][2]) { // the part that moves by itself: a flame. o.wind: how fast he goes, 1 is walking
-      const [wx, wy] = o.wind || [0, 0], x = Math.max(-1.6, Math.min(1.6, wx * side)), fr = Math.floor(look.clock * 9) % 3, bend = Math.round(-x * 1.5);
-      c.translate(.6, -22); c.rotate(Math.max(-1.3, Math.min(1.3, Math.atan2(-x * 1.15, Math.max(.35, 1 + wy * .5)))) + Math.sin(look.clock * 7) * .05); const tall = 1 + Math.max(-.25, Math.min(.3, wy * .22)); c.scale(2 - tall, tall);
-      put('live' + o.hat + bend + fr, -18, -34, 36, 40, q => HATS[o.hat][2](q, bend, fr));
+    if (HATS[o.hat][2]) { // the part that moves by itself. o.wind: how fast he goes, 1 is walking; x is forward
+      const [wx, wy] = o.wind || [0, 0]; HATS[o.hat][2](c, { x: Math.max(-1.6, Math.min(1.6, wx * side)), y: wy, clock: look.clock, left: side < 0, put });
     }
   }
   c.restore();
@@ -95,6 +93,8 @@ function guy(c, x, y, o) {
 /* ---------- hats ---------- */
 const HOLE = 'M3 4.8C12.4 4.2 17.6 10.4 17.6 20C17.6 31 12.2 35.8 3 35.8C-6.2 35.8 -11.4 31 -11.4 20C-11.4 10.4 -6.2 5.2 3 4.8z'; // where his face looks out of a costume
 const SUITS = ['alien', 'candle'];
+const YEAR = new Date(Date.now() + 40 * 864e5).getFullYear(); // in December it is already the next one
+const DIGITS = ['M0 -8C-7 -8 -7 8 0 8C7 8 7 -8 0 -8z', 'M-3 -5L1 -8L1 8', 'M-5 -4.4C-4 -10 6 -9.4 5 -3.4C4 1 -3 4 -5 8L6 7.4', 'M-5 -7C0 -10 6 -8 4.6 -4C4 -1 1 -.6 -1 -.6C4 -.6 6.6 2 5 5.6C3 9 -3 9 -5.4 6.4', 'M3 8L2.6 -8L-5.6 3L6 2.6', 'M5 -8L-4 -7.6L-4.6 -1C1 -3 6 -1 5.4 3.4C5 8 -2 9.4 -5.4 6.4', 'M4 -8C-3 -6 -6 1 -4.6 5C-3 9 4.6 8.6 5 4C5 0 -2 -.6 -4.6 3', 'M-5.4 -7.4L5.4 -8L-1.4 8.4', 'M0 -.6C-5 -2 -5 -8 0 -8C5 -8 5 -2 0 -.6C-6 .6 -6 8 0 8C6 8 6 .6 0 -.6z', 'M-4 8C3 6 6 -1 4.6 -5C3 -9 -4.6 -8.6 -5 -4C-5 0 2 .6 4.6 -3'];
 // 0,0 is the middle of the brim, up is negative, the guy faces right.
 const paint = (c, fill, d, line = 3) => { const p = typeof d === 'string' ? new Path2D(d) : d; if (fill) { c.fillStyle = fill; c.fill(p); } if (line) { c.lineWidth = line; c.stroke(p); } };
 const dot = (x, y, r, ry = r) => { const p = new Path2D(); p.ellipse(x, y, r, ry, 0, 0, 7); return p; };
@@ -130,12 +130,23 @@ const FESTIVE = {
     const dome = P('M-23 2C-26 -16 -14 -30 1 -30C16 -30 26 -17 23 2z'); c.save(); c.clip(dome); c.fillStyle = '#fff'; c.fillRect(-30, -34, 60, 40); c.save(); c.translate(1, -13); c.rotate(.12); c.fillStyle = '#3F8DEB'; c.beginPath();
     for (let j = -2; j < 3; j++) for (let i = -3; i < 4; i++) { const x = i * 15, y = j * 19; c.moveTo(x, y - 9.5); c.lineTo(x + 7.5, y); c.lineTo(x, y + 9.5); c.lineTo(x - 7.5, y); c.closePath(); } c.fill(); c.restore(); c.restore();
     paint(c, '', dome, L); paint(c, '#3F8DEB', 'M-25 -2Q0 3 25 -3Q28 3 24 6Q0 10 -24 7Q-28 4 -25 -2z', L); }],
+  year: ['bouncy year', c => { const d = 'M-19 3C-15 -9 14 -10 17 2', p = new Path2D(d); c.lineWidth = 8.8; c.stroke(p); c.strokeStyle = '#4B4B5E'; c.lineWidth = 2; c.stroke(p); c.strokeStyle = INK; }, (c, { x, y, clock, left, put }) => { // every number on its own spring. They hang back when he runs and swing past when he stops
+    const all = [...String(YEAR)], spots = [[-26, -24.5, -.22, -10], [-9, -30.5, .06, -4], [9.4, -28.5, -.05, 5], [26, -23, .2, 11]], run = Math.min(1, Math.hypot(x, y)), at = spots.map(([tx, ty, turn, foot], i) => {
+      const own = 1 + (i * 37 % 4) * .13, sway = -x * 6.5 * own + Math.sin(clock * 5 + i * 1.9) * .9 + Math.sin(clock * 17 + i * 2.3) * 1.5 * run;
+      return [tx + sway, ty + Math.max(-3, Math.min(5, -y * 4 * own)) + Math.abs(sway) * .16 + Math.cos(clock * 13 + i * 2.7) * 1.2 * run, turn + sway * .035, foot]; });
+    for (const [tx, ty, , foot] of at) { const dx = tx - foot, base = -9.5 + Math.abs(foot) * .22, dy = ty - base; c.save(); c.translate(foot, base); c.rotate(Math.atan2(dx, -dy)); c.scale(1, Math.hypot(dx, dy) / 26); put('spring', -4, -30, 8, 34, c => { c.lineWidth = 3.4; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -26); c.stroke(); }); c.restore(); }
+    at.forEach(([tx, ty, turn], i) => { const k = left ? 3 - i : i, n = all[k]; c.save(); c.translate(tx, ty); c.rotate(turn); if (left) c.scale(-1, 1); // so you can read it when he walks to the left
+      put('digit' + n + k, -16, -18, 32, 36, c => { const p = new Path2D(DIGITS[n]); c.lineWidth = 12; c.stroke(p); c.strokeStyle = ['#F25C8A', '#FFC90E', '#8FE07A', '#F25C8A'][k]; c.lineWidth = 5.2; c.stroke(p); c.strokeStyle = INK; }); c.restore(); });
+  }],
   candle: ['candle costume', c => {
     const P = d => new Path2D(d), L = 3.4, body = P('M-22 -13C-22 -19 -12 -20 0 -20C13 -20 22.6 -19 22.6 -12L23 34Q22 42.6 12 42.8L-12 41.4Q-23 41 -23 32z'), hole = P(HOLE), both = new Path2D(body); both.addPath(hole);
     paint(c, '', 'M0 -17L.6 -23', L); c.save(); c.clip(both, 'evenodd'); c.fillStyle = '#F4F8FF'; c.fillRect(-40, -30, 80, 80); c.strokeStyle = '#3F8DEB'; c.lineWidth = 7; c.stroke(P('M-30 -4Q0 2 30 -4M-30 41Q0 47 30 41')); c.restore(); paint(c, '', body, L); paint(c, '', hole, L);
     paint(c, '#F4F8FF', 'M-22 -13C-22 -20 -10 -21 0 -21C14 -21 23 -19 23 -12C23 -5 17 -5 16 -10C13 -11 10 -11 8 -10C8 1 0 1 -1 -9C-4 -10 -8 -10 -10 -9C-11 -1 -22 -3 -22 -13z', L);
-  }, (c, bend, fr) => { // the flame, 0,0 is the wick. bend: the tip trails behind even more
-    const x = 1 + bend * 3 + [0, 1.1, -.9][fr], y = -22 + [0, -1.6, .9][fr] + Math.abs(bend); paint(c, '#FF8A26', `M0 0C-8 -1 -9 -9 -5 -13C-3 -15 ${x - 3} ${y + 5} ${x} ${y}C${x + 3} ${y + 5} 8 -12 7.4 -7C7 -2 4 0 0 0z`, 3.4); paint(c, '#FFE36B', `M0 -2.4C-3.6 -3 -4 -7 ${bend * .5} -11C4 -7 4 -3 0 -2.4z`, 0);
+  }, (c, { x: go, y: wy, clock, put }) => { // the flame, 0,0 is the wick. bend: the tip trails behind even more
+    const fr = Math.floor(clock * 9) % 3, bend = Math.round(-go * 1.5), tall = 1 + Math.max(-.25, Math.min(.3, wy * .22));
+    c.translate(.6, -22); c.rotate(Math.max(-1.3, Math.min(1.3, Math.atan2(-go * 1.15, Math.max(.35, 1 + wy * .5)))) + Math.sin(clock * 7) * .05); c.scale(2 - tall, tall);
+    put('flame' + bend + fr, -18, -34, 36, 40, c => {
+    const x = 1 + bend * 3 + [0, 1.1, -.9][fr], y = -22 + [0, -1.6, .9][fr] + Math.abs(bend); paint(c, '#FF8A26', `M0 0C-8 -1 -9 -9 -5 -13C-3 -15 ${x - 3} ${y + 5} ${x} ${y}C${x + 3} ${y + 5} 8 -12 7.4 -7C7 -2 4 0 0 0z`, 3.4); paint(c, '#FFE36B', `M0 -2.4C-3.6 -3 -4 -7 ${bend * .5} -11C4 -7 4 -3 0 -2.4z`, 0); });
   }],
   alien: ['alien costume', c => { // from a drawing by a friend of p1z. All of him is in it, only his face looks out
     const P = d => new Path2D(d), L = 3.4, suit = P('M-1 -34C14 -35 23 -25 22 -13L22.8 4L23.2 32Q22 42.4 12 42.8L-12 41.4Q-23.4 41 -23.4 30L-23.6 4L-24 -12C-25 -25 -16 -34 -1 -34z'), hole = P(HOLE), both = new Path2D(suit);
@@ -153,7 +164,7 @@ const FESTIVE = {
     } }],
 };
 Object.assign(HATS, FESTIVE);
-function hat(c, id) { if (!HATS[id]) return; c.save(); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; HATS[id][1](c); if (HATS[id][2]) { c.translate(.6, -22); HATS[id][2](c, 0, 0); } c.restore(); }
+function hat(c, id) { if (!HATS[id]) return; c.save(); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; HATS[id][1](c); HATS[id][2]?.(c, { x: 0, y: 0, clock: 0, left: false, put: (key, x, y, w, h, draw) => draw(c) }); c.restore(); }
 
 const COLORS = { pink: '#FF7DB2', blue: '#4AA3FF', green: '#5CCB66', red: '#F4512C' };
 // what every new record gives you, in this order
