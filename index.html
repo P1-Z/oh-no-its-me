@@ -268,7 +268,7 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
 <script src="core.js?v=7"></script>
 <script src="looks.js?v=16"></script>
 <script src="holidays.js?v=11"></script>
-<script src="deaths.js?v=4"></script>
+<script src="deaths.js?v=5"></script>
 <script src="themes.js?v=1"></script>
 <script src="sounds.js?v=5" async></script> <!-- raise v with every release, or browsers mix old and new files for some minutes -->
 <script>
@@ -316,7 +316,7 @@ let clock = 0, acc = 0, freeze = 0, shake = 0, bump = 0, deadAt = 0, burstYet = 
 let stage = 0, wipe = null, bits = [], words = [], after = [];
 let rings = [], fires = [], papers = []; // shockwaves, fireballs, squares of paper in the air
 let wreck = null; // the dry pieces of a holiday death and what is left of you (deaths.js)
-let bled = 0; // how many copies did, for a holiday with more than one color
+let puffs = []; // how a copy bursts on a holiday (deaths.js)
 let drops = [], loose = []; // splatter that is still wet, hats without a head
 let prev = { x: 0, y: 0 }, wantDash = 0, beaten = false;
 const lines = new WeakMap(); // copy -> Path2D
@@ -358,16 +358,16 @@ function blood(st, inside) {
     if (inside) { x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(1000, x1); y1 = Math.min(1000, y1); if (x1 <= x0 || y1 <= y0) return; }
     g.drawImage(m.canvas, (x0 - x) * res, (y0 - y) * res, (x1 - x0) * res, (y1 - y0) * res, x0, y0, x1 - x0, y1 - y0);
   };
-  g.globalAlpha = SEE; const q = big.find(b => b.st === st);
+  g.globalAlpha = see(); const q = big.find(b => b.st === st);
   if (q && q.used && (inside || q.out)) put(q.c, -320, -320, SPAN);
-  for (const d of drops) if (d.st === st && !d.color && (inside || d.on.x < 0 || d.on.y < 0 || d.on.x + WET > 1000 || d.on.y + WET > 1000)) { g.globalAlpha = SEE; put(d.on.c, d.on.x, d.on.y, WET); }
+  for (const d of drops) if (d.st === st && !d.color && (inside || d.on.x < 0 || d.on.y < 0 || d.on.x + WET > 1000 || d.on.y + WET > 1000)) { g.globalAlpha = see(); put(d.on.c, d.on.x, d.on.y, WET); }
   g.globalAlpha = 1;
 }
 
 function begin(seed, how) {
   if (how === 'dare' && dare) target = dare;
   feast = holiday();
-  mode = how; run = newRun(seed, how === 'today' ? today.mode : how === 'dare' && target ? target.mode : ''); log = []; rings = []; fires = []; papers = []; if (run.mode === 'bombs') { burn(0); mark('glow'); } seen = 0; bot = null;
+  mode = how; run = newRun(seed, how === 'today' ? today.mode : how === 'dare' && target ? target.mode : ''); log = []; rings = []; fires = []; papers = []; puffs = []; if (run.mode === 'bombs') { burn(0); mark('glow'); } seen = 0; bot = null;
   acc = freeze = shake = bump = 0; lastDash = -9; stage = 0; wipe = null; bits = []; words = []; after = []; wantDash = 0; beaten = false;
   prev.x = run.p.x; prev.y = run.p.y; drops = []; loose = []; wreck = null; wipeUp();
   aim.on = false; stick = null;
@@ -381,7 +381,7 @@ function again() {
 }
 const playDay = () => { today = thisDay(); begin(today.seed, 'today'); };
 function demo() {
-  rings = []; fires = []; papers = []; run = newRun(fresh()); seen = 0; bot = makeBot({ react: 0.09 }); stage = 0; wipe = null; bits = []; words = []; after = []; demoWait = 0;
+  rings = []; fires = []; papers = []; puffs = []; run = newRun(fresh()); seen = 0; bot = makeBot({ react: 0.09 }); stage = 0; wipe = null; bits = []; words = []; after = []; demoWait = 0;
   acc = freeze = shake = bump = 0; prev.x = run.p.x; prev.y = run.p.y; drops = []; loose = []; wreck = null; wipeUp();
 }
 function menu() { feast = holiday(); phase = 'title'; mode = 'free'; demo(); panels(); }
@@ -992,21 +992,26 @@ function sparkle(f) {
 }
 // Squares of paper: thrown up by a firework, they flutter down and stay on the sheet. Where one is depends only on the time, so all of them can be put on the sheet at once:
 // the big canvas may only change now and then (see "blood on the paper")
-function toss(x, y, r, cols) {
-  if (papers.length > 3) settle(papers.shift()); const R = Math.random, list = [], side = R() * 7, wx = Math.cos(side) * r * .9, wy = Math.sin(side) * r * .5; // more to one side than to the other
-  for (let i = calm.matches ? 24 : touch ? 44 : 64; i--;) { const a = R() * 7, v = r * (.5 + R() * 3.1); list.push({ x, y, vx: Math.cos(a) * v * 1.15 + wx, vy: Math.sin(a) * v - r * 2 + wy, fall: 70 + R() * 80, last: 1.2 + R() * 1.7, z: 13 + R() * 9, col: cols[i % 3], spin: 5 + R() * 8, turn: R() * 7, twist: (R() - .5) * 5, sway: 8 + R() * 22, w: 3 + R() * 3, ph: R() * 7 }); }
+function toss(x, y, r, cols, hit) { // hit: a copy made of paper, thrown the way you hit it
+  if (papers.length > 5) settle(papers.shift()); const R = Math.random, list = [], side = R() * 7, wx = hit ? hit.dx * r * 1.7 : Math.cos(side) * r * .9, wy = hit ? hit.dy * r * 1.7 + r * 1.1 : Math.sin(side) * r * .5; // more to one side than to the other
+  for (let i = Math.round((calm.matches ? 24 : touch ? 44 : 64) * (hit ? .75 : 1)); i--;) { const a = R() * 7, v = r * (.5 + R() * 3.1); list.push({ x, y, vx: Math.cos(a) * v * 1.15 + wx, vy: Math.sin(a) * v - r * 2 + wy, fall: 70 + R() * 80, last: 1.2 + R() * 1.7, z: (13 + R() * 9) * (hit ? .8 : 1), col: cols[i % cols.length], spin: 5 + R() * 8, turn: R() * 7, twist: (R() - .5) * 5, sway: 8 + R() * 22, w: 3 + R() * 3, ph: R() * 7 }); }
   papers.push({ list, t: calm.matches ? 9 : 0, done: Math.max(...list.map(p => p.last)) + .4 });
 }
 function scrap(c, p, t) {
   const u = Math.min(t, p.last), e = (1 - Math.exp(-3 * u)) / 3, flip = Math.cos(p.spin * (p.last - u)), z = p.z * (1 + .6 * Math.sin(Math.PI * u / p.last)); // closer to you halfway, flat when it lands
-  p.sx = p.x + p.vx * e + Math.sin(u * p.w + p.ph) * p.sway * (1 - Math.exp(-2 * u)); p.sy = p.y + p.vy * e + p.fall * u; const col = flip < 0 ? BACK[p.col] : p.col;
+  p.sx = p.x + p.vx * e + Math.sin(u * p.w + p.ph) * p.sway * (1 - Math.exp(-2 * u)); p.sy = p.y + p.vy * e + p.fall * u; const col = flip < 0 ? BACK[p.col] || p.col : p.col;
   c.save(); c.translate(p.sx, p.sy); c.rotate(p.turn + p.twist * u); c.scale(z, z * Math.max(.12, Math.abs(flip))); stamped(c, 'scrap' + col, -.55, -.55, 1.1, 1.1, 40, q => { q.fillStyle = col; q.fillRect(-.5, -.5, 1, 1); }); c.restore();
 }
 function settle(f) {
   const st = wipe ? wipe.to : Math.max(stage, Math.floor(run.score / 10)), q = sheetOf(st); if (q.st !== st) return;
   for (const p of f.list) { scrap(q.c, p, 9); if (p.sx < 12 || p.sy < 12 || p.sx > 988 || p.sy > 988) q.out = true; } q.used = true;
 }
-function flutter() { for (const f of papers) for (const p of f.list) { g.globalAlpha = 1 - (1 - SEE) * Math.min(1, Math.max(0, (f.t - p.last) / .4)); scrap(g, p, f.t); } g.globalAlpha = 1; } // on the sheet it is as pale as everything else there
+function lay(f) { // what is left of a copy, onto the sheet
+  const st = wipe ? wipe.to : Math.max(stage, Math.floor(run.score / 10)), q = sheetOf(st); if (q.st !== st || !Deaths.SMALL[f.kind].pieces) return;
+  Deaths.land(q.c, f, sharp()); q.used = true; if (f.x < 320 || f.y < 320 || f.x > 680 || f.y > 680) q.out = true;
+}
+const see = () => theme() && run.mode !== 'bombs' ? .8 : SEE; // jam has to look like jam: through the pale gray of every day it would be purple
+function flutter() { for (const q of puffs) Deaths.small(g, q, clock, px() * 1.2, see()); for (const f of papers) for (const p of f.list) { g.globalAlpha = 1 - (1 - see()) * Math.min(1, Math.max(0, (f.t - p.last) / .4)); scrap(g, p, f.t); } g.globalAlpha = 1; } // on the sheet it is as pale as everything else there
 function fireballs() { // a flash, a ball of fire that cools down, and the smoke that is left of it
   for (const f of fires) {
     if (!f.smoke) { sparkle(f); continue; }
@@ -1132,7 +1137,9 @@ function happen(e) {
   else if (e.type === 'star') {
     bump = 1; burst(e.x, e.y, 14, ['#fff', YOU, INK], 420);
   } else if (e.type === 'pop') {
-    buzz(18); freeze = .06; shake = 14; bump = 1; spill(splat(e.x, e.y, e.dx, e.dy, { hue: theme() ? theme().blood[bled++ % theme().blood.length] : '' }), e.x, e.y, e.dx, e.dy);
+    buzz(18); freeze = .06; shake = 14; bump = 1; const how = theme()?.copy, own = Deaths.SMALL[how];
+    if (!own || own.hue) spill(splat(e.x, e.y, e.dx, e.dy, { hue: own?.hue }), e.x, e.y, e.dx, e.dy);
+    if (how === 'paper') toss(e.x, e.y, 150, ['#E8302A', '#FFFFFF', '#2F6FE0', '#E8302A', '#FFFFFF', '#2F6FE0', theirs()], e); else if (own) puffs.push(Object.assign(Deaths.puff(how, e.x, e.y, e.dx, e.dy, { few: touch, calm: calm.matches }), { wet: own.hue && drops.at(-1) }));
     if (copyHat()) loose.push({ id: copyHat(), x: e.x, y: e.y - 40, vx: e.dx * 620 + (Math.random() - .5) * 260, vy: e.dy * 620 - 160, turn: 0, spin: (Math.random() < .5 ? -1 : 1) * (7 + Math.random() * 6), life: .95 });
     say(e.count > 1 ? `x${e.count}` : '+1', e.x, e.y, 50 + e.count * 12, YOU);
   } else if (e.type === 'close') say('phew', e.x, e.y, 32);
@@ -1204,7 +1211,7 @@ function advance(dt) {
   for (const a of after) a.life -= dt; after = after.filter(a => a.life > 0);
   for (const q of rings) q.life -= dt; rings = rings.filter(q => q.life > 0);
   for (const f of fires) if ((f.t += dt) > .28 && !f.burnt) { f.burnt = true; scorch(f.x, f.y, f.r); } fires = fires.filter(f => f.smoke ? f.t < LAST || cloudDone(f.smoke) : f.t < 1.7);
-  papers = papers.filter(f => (f.t += dt) < f.done || settle(f));
+  papers = papers.filter(f => (f.t += dt) < f.done || settle(f)); puffs = puffs.filter(f => (f.t += dt) < f.done || drops.includes(f.wet) || lay(f)); // sugar lies on the jam: the jam has to be dry first
   for (const w of words) w.life -= dt; words = words.filter(w => w.life > 0);
   if (wipe) { wipe.r += dt * (900 + wipe.r * 5); if (wipe.r > 1500 * Math.max(1, view.w / view.s, view.h / view.s)) { stage = wipe.to; wipe = null; clean(big.find(q => q.st !== stage) || big[1], stage + 1); } }
   if (freeze > 0) { freeze -= dt; return; }

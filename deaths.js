@@ -23,6 +23,11 @@ function face(c, t, x = 0, y = 0, wide = 1) { // x eyes and a flat mouth, a litt
   c.save(); c.translate(x + Math.sin(t * 1.9 - .6) * 5, y + Math.cos(t * 1.4 - .5) * 3); c.rotate(Math.sin(t * 1.9 - .9) * .1); c.strokeStyle = INK; c.lineWidth = 6;
   c.stroke(new Path2D(`M${-23 * wide} -14l12 12m0 -12l-12 12M${11 * wide} -17l12 12m0 -12l-12 12M-9 17Q3 15.8 16 16.6`)); c.restore();
 }
+function shroud(wave) { // a ghost with a tail that ends in a point. wave: where the wave in it is
+  const n = 12, left = [], right = []; for (let j = 0; j <= n; j++) { const s = j / n, x = Math.sin(wave - s * 3.6) * 24 * s ** 1.4 - 8 * s, y = -10 + 138 * s, w = 43 * (1 - s ** 1.55); left.push([x - w, y]); right.unshift([x + w, y]); }
+  const p = new Path2D(), side = q => { for (let j = 1; j < q.length - 1; j++) p.quadraticCurveTo(...q[j], (q[j][0] + q[j + 1][0]) / 2, (q[j][1] + q[j + 1][1]) / 2); p.lineTo(...q.at(-1)); };
+  p.moveTo(...right.at(-1)); p.bezierCurveTo(45, -41, 24, -59, -2, -58); p.bezierCurveTo(-29, -57, -46, -38, ...left[0]); side(left); side(right); p.closePath(); return p;
+}
 const pop = (t, from = .1) => { const u = t - from; return u <= 0 ? 0 : 1 - Math.exp(-u * 9) * Math.cos(u * 17); }; // jumps up, too big first
 
 /* ---------- the holidays ---------- */
@@ -36,8 +41,8 @@ const KINDS = {
       c.save(); c.translate(4, 6); flat(c, 'rgba(0,0,0,.3)', sheet); c.restore(); paint(c, o.skin, sheet, L); if (flip > 0) face(c, T, 0, 0); } },
   snow: { // Christmas: a snowsplosion, seen from above like everything else here. A flat burst of powder with one edge around all of it, snowballs, and the head of a snowman. His hat goes up and comes down on it
     pieces(add) { add(110, 'dust', 1.6, 5, 90, 540, ['#FFFFFF', '#FFFFFF', '#DCEBF6'], { last: [.4, 1], high: .4 }); add(15, 'snowball', 7, 18, 130, 400, ['#fff'], { last: [.5, 1], high: 1 }); add(6, 'coal', 6, 10, 90, 260, ['#2B2B2B'], { last: [.5, .8] }); add(2, 'twig', 46, 52, 125, 175, ['#7A4A28'], { last: [.6, .8] }); },
-    make(q, R) { // powder: a lumpy middle, and sprays of all lengths and widths thrown out of it, more to one side
-      const dabs = [], dab = (d, a, r) => dabs.push([Math.cos(a) * d, Math.sin(a) * d, r]), lean = R() * TAU;
+    make(q, R, lean = R() * TAU) { // powder: a lumpy middle, and sprays of all lengths and widths thrown out of it, more to one side
+      const dabs = [], dab = (d, a, r) => dabs.push([Math.cos(a) * d, Math.sin(a) * d, r]);
       for (let i = 0; i < 15; i++) dab(R() * 66, R() * TAU, 30 + R() * 26);
       for (let i = 0; i < 16; i++) { // blunt lumps that stick out, and behind each one the crumbs that broke off, smaller and smaller
         const a = i < 9 ? lean + (R() - .5) * 2.6 : R() * TAU, far = 78 + R() ** 1.5 * (i < 9 ? 95 : 45), fat = 14 + R() * 15, bend = (R() - .5) * .3; let d = 40;
@@ -83,9 +88,7 @@ const KINDS = {
     rest(c, t, T, o) { // up and away, faster and faster, with a tail that ends in a point and is always a little late
       const v = o.calm ? .8 : Math.max(0, t - .25), k = Math.min(1, Math.max(0, t - .2) * 4), up = 90 * (1 - Math.exp(-v * 2.5)) + 75 * v ** 1.6; if (!k || up > 1700) return;
       c.translate(Math.sin(v * 2.1) * 30 * Math.min(1, v), 26 - up); c.rotate(Math.cos(v * 2.1) * .13 * Math.min(1, v)); c.scale(k, .4 + .6 * k); c.globalAlpha *= .94;
-      const n = 12, left = [], right = []; for (let j = 0; j <= n; j++) { const s = j / n, x = Math.sin(T * 4.2 - s * 3.6) * 24 * s ** 1.4 - 8 * s, y = -10 + 138 * s, w = 43 * (1 - s ** 1.55); left.push([x - w, y]); right.unshift([x + w, y]); }
-      const p = new Path2D(), side = q => { for (let j = 1; j < q.length - 1; j++) p.quadraticCurveTo(...q[j], (q[j][0] + q[j + 1][0]) / 2, (q[j][1] + q[j + 1][1]) / 2); p.lineTo(...q.at(-1)); };
-      p.moveTo(...right.at(-1)); p.bezierCurveTo(45, -41, 24, -59, -2, -58); p.bezierCurveTo(-29, -57, -46, -38, ...left[0]); side(left); side(right); p.closePath(); paint(c, '#FFFFFF', p, L); face(c, T, -1, -8); } },
+      paint(c, '#FFFFFF', shroud(T * 4.2), L); face(c, T, -1, -8); } },
   donut: { // Hanukkah: jam and powdered sugar
     liquid: [['#D8232F']],
     pieces(add) { add(110, 'dust', 1.6, 5, 40, 420, ['#FFFFFF'], { last: [.5, 1.3] }); add(13, 'shard', 12, 28, 90, 300, ['#DE9A4E'], { inner: '#F6D9A2', last: [.5, .9] }); },
@@ -100,14 +103,57 @@ function burst(kind, x, y, { cols = [], skin = '#FFC90E', hat = null, few = fals
   }, cols, skin);
   const q = { kind, x, y, t: calm ? 9 : 0, parts, skin, hat, calm }; K.make?.(q, R); return q;
 }
-function piece(c, q, p, res) { // where it is depends only on the time
+function piece(c, q, p, res, z = 1) { // where it is depends only on the time
   const u = Math.min(q.t, p.last), go = (1 - Math.exp(-5 * u)) / (1 - Math.exp(-5 * p.last)), up = 1 + p.high * Math.sin(Math.PI * u / p.last), f = p.flip ? Math.cos(p.flip * (p.last - u)) : 1, r = Math.max(2, Math.round(p.r)), col = f < 0 ? BACK[p.col] || p.col : p.col, h = r * 1.35 + 5;
-  c.save(); c.translate(q.x + Math.cos(p.a) * p.d * go + Math.sin(u * p.w + p.ph) * p.sway * Math.min(1, u), q.y + Math.sin(p.a) * p.d * go + p.fall * u); c.rotate(p.shape === 'suds' ? 0 : p.turn + p.spin * u); c.scale(up, up * Math.max(.1, Math.abs(f)));
+  c.save(); c.translate(q.x + Math.cos(p.a) * p.d * go + Math.sin(u * p.w + p.ph) * p.sway * Math.min(1, u), q.y + Math.sin(p.a) * p.d * go + p.fall * u); c.rotate(p.shape === 'suds' ? 0 : p.turn + p.spin * u); c.scale(up * z, up * z * Math.max(.1, Math.abs(f)));
   stick(c, 'bit' + p.shape + r + col, -h, -h, h * 2, h * 2, res, s => { s.lineCap = s.lineJoin = 'round'; s.strokeStyle = INK; PIECES[p.shape](s, r, col, p.inner); }); c.restore();
 }
 function draw(c, q, T, res) {
   KINDS[q.kind].ground?.(c, q, res); for (const p of q.parts) piece(c, q, p, res);
   c.save(); c.translate(q.x, q.y); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; KINDS[q.kind].rest(c, q.t, T, q); c.restore();
 }
-root.Deaths = { KINDS, burst, draw };
+/* ---------- the copies: a small version of your own, thrown the way you hit them ---------- */
+// hue: what they bleed (looks.js, splat). Without it they are not wet at all. pieces: like above; gone: when a bubble pops or foam melts, everything else stays lying there. fizz: bubbles that come up in the puddle, fewer and fewer.
+// 'paper' is only squares of paper, those are the ones of the rockets (toss in index.html)
+const SMALL = {
+  paper: {},
+  donut: { hue: '#D8232F', pieces(add) { add(46, 'dust', 1.6, 4.6, 20, 260, ['#FFFFFF'], { last: [.4, 1] }); add(6, 'dust', 4, 8, 60, 230, ['#E2A55C'], { last: [.4, .8] }); } },
+  snow: { pieces(add) { add(34, 'dust', 1.6, 4.4, 70, 300, ['#FFFFFF', '#E4F0F9'], { last: [.35, .8], high: .4 }); add(6, 'snowball', 6, 13, 90, 270, ['#fff'], { last: [.4, .8], high: 1 }); } },
+  cork: { hue: '#F7CB4A', fizz: 20, pieces(add) { add(11, 'bubble', 3, 9, 30, 230, ['#fff'], { last: [.3, .7], high: .5, gone: [.8, 2.2] }); add(5, 'suds', 7, 14, 10, 100, ['#fff'], { last: [.3, .5], high: .4, gone: [.7, 1.7] }); } },
+  beer: { hue: '#FFB31A', fizz: 7, pieces(add) { add(12, 'suds', 7, 18, 10, 190, ['#fff'], { last: [.3, .6], high: .4, gone: [1.1, 3] }); add(8, 'bubble', 3, 7, 40, 220, ['#fff'], { last: [.3, .7], gone: [.7, 1.8] }); } },
+  ghost: { hue: '#86DB3E', soul: true },
+  egg: { hue: '#FFEFCF', yolk: true, pieces(add) { add(8, 'shell', 10, 20, 60, 230, ['#BFE3F2', '#F7B9D3', '#CDBBF0'], { last: [.4, .7], high: .6 }); } },
+};
+PIECES.shell = (c, r, col) => { flat(c, col, `M${-r} ${r * .3}C${-r * .9} ${-r * .8} ${r * .7} ${-r * .95} ${r} ${r * .1}L${r * .5} 0L${r * .15} ${r * .45}L${-r * .25} ${r * .05}L${-r * .6} ${r * .5}z`); };
+const DRIFTS = []; // a few shapes of thrown snow, all pointing to the right
+function drift(i) { if (DRIFTS[i]) return DRIFTS[i]; let n = 911 + i * 7717; const q = DRIFTS[i] = {}; KINDS.snow.make(q, () => (n = n * 16807 % 2147483647) / 2147483647, 0); return q; }
+function puff(kind, x, y, dx, dy, { few = false, calm = false } = {}) {
+  const R = Math.random, K = SMALL[kind], way = Math.atan2(dy, dx), parts = [], fizz = [], pick = ([a, b]) => a + R() * (b - a), aim = wide => way + (R() + R() - 1) * wide;
+  K.pieces?.((n, shape, r0, r1, d0, d1, col, { last, high = .7, gone } = {}) => {
+    for (let i = few ? Math.ceil(n * .6) : n; i--;) parts.push({ shape, col: col[i % col.length], r: r0 + (r1 - r0) * R() ** 1.6, a: R() < .2 ? R() * TAU : aim(1.05), d: d0 + (d1 - d0) * R() ** 1.2, last: pick(last), fall: 0, sway: 0, w: 1, ph: 0, turn: R() * TAU, spin: (R() - .5) * (shape === 'suds' ? 1 : 9), high, gone: gone ? pick(gone) : 0 }); });
+  for (let i = few ? K.fizz * .6 : K.fizz; i-- > 0;) { const a = aim(.7), d = R() * 150; fizz.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, r: 3 + Math.round(R() ** 1.6 * 8), at: .2 + R() ** 1.8 * 2.6, long: .35 + R() * .45 }); }
+  return { kind, x, y, way, parts, fizz, calm, t: calm ? 9 : 0, n: Math.floor(R() * 4), turn: R() < .5 ? -1 : 1, ph: R() * 9, done: calm ? 0 : K.soul ? 5 : Math.max(.9, ...parts.map(p => (p.gone || p.last) + .4), ...fizz.map(b => b.at + b.long)) };
+}
+// the snow is a little blue: the white walks on it have to stay readable
+function lying(c, q, res, see, landed) { // what stays on the paper. As pale as everything else there as soon as it lies still
+  const pale = last => landed ? 1 : 1 - (1 - see) * Math.min(1, Math.max(0, (q.t - last) / .4));
+  if (q.kind === 'snow') { const w = drift(q.n), H = 215, k = 1 - .85 * Math.exp(-q.t * 13); c.globalAlpha = landed ? 1 : 1 - Math.sqrt(1 - pale(.3)); // two layers over each other: together as pale as one
+   
+    for (const [col, down] of [['#B4CCE0', 4.5], ['#E4EEF6', 0]]) { c.save(); c.translate(q.x, q.y + down); c.rotate(q.way); c.scale(k, k * q.turn); stick(c, 'drift' + q.n + col, -H, -H, H * 2, H * 2, res, s => { s.scale(.62, .62); s.fillStyle = col; s.beginPath(); for (const [x, y, r] of w.dabs) { s.moveTo(x + r, y); s.arc(x, y, r, 0, TAU); } s.fill(); if (!down) { s.fillStyle = '#D2E2EE'; for (const [x, y, r] of w.dents) { s.beginPath(); s.ellipse(x, y, r, r * .7, 0, 0, TAU); s.fill(); } } }); c.restore(); } }
+  if (SMALL[q.kind].yolk) { const k = pop(q.t, .02); c.globalAlpha = pale(.5); c.save(); c.translate(q.x + Math.cos(q.way) * 26, q.y + Math.sin(q.way) * 26 + 8); c.scale(k, k); stick(c, 'yolklet', -36, -36, 72, 72, res, s => { flat(s, '#D98F00', dot(1, 2.4, 29, 28)); flat(s, '#FFAE00', dot(0, 0, 28, 27)); line(s, '#FFF3C4', 4.6, 'M-18 -6q2.4 -9 10.4 -12'); }); c.restore(); }
+  for (const p of q.parts) if (!p.gone) { c.globalAlpha = pale(p.last); piece(c, q, p, res); }
+  c.globalAlpha = 1;
+}
+function small(c, q, T, res, see) {
+  lying(c, q, res, see);
+  for (const p of q.parts) if (p.gone) { const v = (q.t - p.gone) / (p.shape === 'suds' ? .5 : .13); if (v < 1) { c.globalAlpha = v > 0 ? 1 - v : 1; piece(c, q, p, res, v > 0 ? 1 + v * (p.shape === 'suds' ? -.5 : .5) : 1); } }
+  for (const b of q.fizz) { const f = (q.t - b.at) / b.long; if (f <= 0 || f >= 1) continue; const z = f < .85 ? .25 + .75 * Math.sqrt(f / .85) : 1 + (f - .85) * 3, w = b.r * 1.35 + 5; c.globalAlpha = f < .85 ? 1 : (1 - f) / .15; c.save(); c.translate(q.x + b.x, q.y + b.y); c.scale(z, z); stick(c, 'bitbubble' + b.r + '#fff', -w, -w, w * 2, w * 2, res, s => PIECES.bubble(s, b.r)); c.restore(); }
+  if (SMALL[q.kind].soul && !q.calm) { // the ghost of a copy: you look right through it, and it leaves over the top of the screen
+    const v = Math.max(0, q.t - .3), up = 60 * (1 - Math.exp(-v * 2.5)) + 130 * v ** 1.75, k = Math.min(1, v * 4), F = 14, f = Math.floor((T + q.ph) * 11) % F; if (k && up < 1800) {
+      c.save(); c.translate(q.x + Math.sin(v * 2.3 + q.ph) * 34 * Math.min(1, v), q.y + 10 - up); c.rotate(Math.cos(v * 2.3 + q.ph) * .15 * Math.min(1, v)); c.scale(k * .74, (.4 + .6 * k) * .74); c.globalAlpha = .36;
+      stick(c, 'soul' + f, -62, -70, 124, 210, res, s => { s.lineCap = s.lineJoin = 'round'; s.strokeStyle = INK; paint(s, '#FFFFFF', shroud(-f / F * TAU), L); s.lineWidth = 6; s.stroke(new Path2D('M-24 -22l12 12m0 -12l-12 12M10 -25l12 12m0 -12l-12 12M-10 9Q2 7.8 15 8.6')); }); c.restore(); } }
+  c.globalAlpha = 1;
+}
+const land = (c, q, res) => { q.t = 9; lying(c, q, res, 1, true); };
+root.Deaths = { KINDS, SMALL, burst, draw, puff, small, land };
 })(window);

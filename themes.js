@@ -1,4 +1,4 @@
-// What a holiday does to everything around the paper: its own colors, one quiet thing in the background, and what a smashed copy bleeds.
+// What a holiday does to everything around the paper: its own colors, one quiet thing in the background, and how a smashed copy bursts.
 // Nothing here changes the rules. See one: index.html#try-play-halloween. Pictures of all: tools/themes.mjs
 (function (root) {
 const { INK, paint, dot, stick } = root.Looks, TAU = Math.PI * 2;
@@ -98,15 +98,15 @@ function meadow(c, v) {
 }
 
 /* ---------- all of them ---------- */
-// tones: [paper, desk], a new pair every 10 points. blood (never pure white: the white walks on it have to stay readable): what a smashed copy bleeds, the same splat as always in another color (more than one: takes turns). bells: you hear sleigh bells when somebody bursts
+// tones: [paper, desk], a new pair every 10 points. copy: how a smashed copy bursts, a small version of your own death (SMALL in deaths.js). bells: you hear sleigh bells when somebody bursts
 const THEMES = {
-  newyear: { tones: [['#8E86E6', '#6C62C0'], ['#E88FB8', '#B4567F'], ['#63B6C6', '#3A8798'], ['#EFA468', '#BE7440'], ['#A3AAD0', '#6A73A3']], back: sparkler, blood: ['#FFE48F'], bells: true }, // champagne
-  hanukkah: { tones: [['#7FB4F5', '#4A7FCD'], ['#A9A0EE', '#726BC4'], ['#86CDE0', '#4294B0'], ['#C6B0EA', '#8C70BD'], ['#9DBCE8', '#6187C0']], back: candles, blood: ['#E23A47'] }, // jam
-  christmas: { tones: [['#F0938A', '#4C9C66'], ['#8CCBEF', '#46917F'], ['#8FD09F', '#4289BC'], ['#E9A5A0', '#4C9C66'], ['#B9A6E6', '#46917F']], back: tree, blood: ['#C4DAEC'], bells: true }, // snow
-  july4: { tones: [['#7DB4F2', '#CF5049'], ['#F29A93', '#4474C4'], ['#A9C3E8', '#C24C45'], ['#F0A6A0', '#4E86D6'], ['#86A9EE', '#D0605A']], back: flag, blood: ['#E8302A', '#C9DCEC', '#2F6FE0'] },
-  oktoberfest: { tones: [['#79B8F0', '#EBA52B'], ['#F0A58A', '#E0961F'], ['#8CCB8B', '#EBA52B'], ['#B7A3E6', '#E0961F'], ['#8FCFDD', '#D98A22']], back: brew, blood: ['#FFCF5C'] }, // beer
-  halloween: { tones: [['#F2954D', '#7C62B8'], ['#AE92E6', '#D4742F'], ['#E98A8A', '#7C62B8'], ['#8FB0E0', '#D4742F'], ['#F2B07C', '#5F6FB0']], back: bats, blood: ['#8FE04A'] }, // slime
-  easter: { tones: [['#F9B3CF', '#7CC487'], ['#9ADB9C', '#6FB7D9'], ['#B5D3F7', '#8CC47C'], ['#D3BDF3', '#6FBFB0'], ['#F8C3A0', '#7CC487']], back: meadow, blood: ['#FFC21A'] }, // yolk
+  newyear: { tones: [['#8E86E6', '#6C62C0'], ['#E88FB8', '#B4567F'], ['#63B6C6', '#3A8798'], ['#EFA468', '#BE7440'], ['#A3AAD0', '#6A73A3']], back: sparkler, copy: 'cork', bells: true },
+  hanukkah: { tones: [['#7FB4F5', '#4A7FCD'], ['#A9A0EE', '#726BC4'], ['#86CDE0', '#4294B0'], ['#C6B0EA', '#8C70BD'], ['#9DBCE8', '#6187C0']], back: candles, copy: 'donut' },
+  christmas: { tones: [['#F0938A', '#4C9C66'], ['#8CCBEF', '#46917F'], ['#8FD09F', '#4289BC'], ['#E9A5A0', '#4C9C66'], ['#B9A6E6', '#46917F']], back: tree, copy: 'snow', bells: true },
+  july4: { tones: [['#7DB4F2', '#CF5049'], ['#F29A93', '#4474C4'], ['#A9C3E8', '#C24C45'], ['#F0A6A0', '#4E86D6'], ['#86A9EE', '#D0605A']], back: flag, copy: 'paper' },
+  oktoberfest: { tones: [['#79B8F0', '#EBA52B'], ['#F0A58A', '#E0961F'], ['#8CCB8B', '#EBA52B'], ['#B7A3E6', '#E0961F'], ['#8FCFDD', '#D98A22']], back: brew, copy: 'beer' },
+  halloween: { tones: [['#F2954D', '#7C62B8'], ['#AE92E6', '#D4742F'], ['#E98A8A', '#7C62B8'], ['#8FB0E0', '#D4742F'], ['#F2B07C', '#5F6FB0']], back: bats, copy: 'ghost' },
+  easter: { tones: [['#F9B3CF', '#7CC487'], ['#9ADB9C', '#6FB7D9'], ['#B5D3F7', '#8CC47C'], ['#D3BDF3', '#6FBFB0'], ['#F8C3A0', '#7CC487']], back: meadow, copy: 'egg' },
 };
 root.Themes = { THEMES };
 })(window);
