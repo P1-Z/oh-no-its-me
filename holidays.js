@@ -59,12 +59,22 @@ const TREATS = {
 };
 const treat = (c, id) => { c.save(); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; TREATS[id][1](c); c.restore(); };
 
-function menorah(c, lit, frame = 0) { // 0,0 is where a hand holds it. lit: which night it is. The one in the middle lights the others
-  c.save(); c.translate(3, 6); c.lineCap = c.lineJoin = 'round'; const all = [-4, -3, -2, -1, 0, 1, 2, 3, 4], top = i => i ? -5 : -10;
-  for (const i of all) line(c, INK, 9.4, `M${i * 6.4} 4L${i * 6.4} ${top(i)}`); for (const i of all) line(c, i ? '#fff' : '#8FD0FF', 3.4, `M${i * 6.4} 4L${i * 6.4} ${top(i)}`);
-  for (const i of all) if (!i || (i > 0 ? 4 - i : 3 - i) < lit) { // put in from the right
-    const x = i * 6.4, y = top(i) - 5, w = [0, .9, -.8][(frame + i + 9) % 3]; flat(c, '#FF8A26', `M${x} ${y}C${x - 4.4} ${y - .4} ${x - 3.4} ${y - 5} ${x + w} ${y - 10}C${x + 4} ${y - 5} ${x + 4.4} ${y - .4} ${x} ${y}z`); flat(c, '#FFF3B0', dot(x, y - 3, 1.2, 1.7)); }
-  paint(c, '#FFC90E', 'M-31 4Q-32 1.6 -29 1.6L29 1.6Q32 1.6 31 4L29 12Q28 14 26 14L-26 14Q-28 14 -29 12z', 3); c.restore();
+// 0,0 is the stem, where he holds it. lit: which night it is, the one in the middle lights the others. lean: how far it tips over. wind: how fast it goes, 1 is walking
+// put(key, x, y, w, h, draw) draws a part, the game gives one that keeps the parts as stickers
+function menorah(c, lit, { lean = 0, wind = [0, 0], clock = 0, put = (key, x, y, w, h, draw) => draw(c) } = {}) {
+  const gap = 7.6, all = [-4, -3, -2, -1, 0, 1, 2, 3, 4]; c.save(); c.rotate(lean); c.translate(0, -14); c.lineCap = c.lineJoin = 'round';
+  put('menorah', -38, -20, 76, 62, c => {
+    const d = [4, 3, 2, 1].map(i => { const x = i * gap, b = i * 6.4 - 2; return `M${-x} -8C${-x} ${b - 1} ${-x * .55} ${b} 0 ${b}C${x * .55} ${b} ${x} ${b - 1} ${x} -8`; }).join('') + 'M0 -13L0 33M-10 34Q0 32 10 34';
+    line(c, INK, 9.6, d); line(c, '#FFC90E', 3.6, d); });
+  const on = all.filter(i => !i || (i > 0 ? 4 - i : 3 - i) < lit), tall = 1 + Math.max(-.25, Math.min(.3, wind[1] * .22)); // put in from the right
+  for (const ink of [true, false]) for (const i of on) { // all the black first, so the flames share their lines like the arms do
+    const own = 1 + (i * 37 % 5) * .06, x = Math.max(-1.6, Math.min(1.6, wind[0] * own)), bend = Math.round(-x * 1.5), fr = (Math.floor(clock * 9 + i * .4) + i + 9) % 3;
+    c.save(); c.translate(i * gap, i ? -12.6 : -17.6); c.rotate(-lean + Math.max(-.6, Math.min(.6, -x * .36)) + Math.sin(clock * 7 + i * 1.9) * .07); c.scale(2 - tall, tall);
+    put('flame' + ink + bend + fr, -16, -22, 32, 28, c => { const tx = .4 + bend * 1.7 + [0, .8, -.7][fr], ty = -14 + [0, -1.4, 1][fr] + Math.abs(bend) * .6, d = `M0 0C-4.4 -.4 -4.2 -5 -2.4 -7.6C-1.2 -9.4 ${tx - 1} ${ty + 3} ${tx} ${ty}C${tx + 1.6} ${ty + 4} 4.2 -6.6 3.7 -3.6C3.4 -1 2 0 0 0z`;
+      if (ink) { line(c, INK, 5.4, d); flat(c, INK, d); } else { flat(c, '#FF8A26', d); flat(c, '#FFE36B', `M0 -1.2C-2 -1.6 -2 -4 ${bend * .3} -6.4C2 -4 2 -1.6 0 -1.2z`); } });
+    c.restore();
+  }
+  c.restore();
 }
 const loop = pts => { // a closed shape with every corner rounded wider than the line, or the ink piles up there and looks thicker: [x, y, how round]
   const p = new Path2D(), cut = (a, b, r) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.min(r, d * .48) / d; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };

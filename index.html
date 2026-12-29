@@ -829,6 +829,11 @@ function world(alpha) {
 
   for (const a of after) { g.globalAlpha = a.life / .24 * .6; ball(g, a.you ? mine() : theirs(), a.x, a.y - 10, 32, 17 * (.4 + a.life / .4), a.dir); }
   g.globalAlpha = 1;
+  if (feast.candles && s.mode === 'dark' && !s.dead) { // carried in front of him, tipped forward, it lags behind and rattles when he runs. Under everybody: it must never hide a copy
+    const side = s.p.face || 1, w = wind(s.p, px1, py1), go = calm.matches ? 0 : Math.min(1, Math.hypot(...w)), lean = side * .23 - w[0] * .06 + Math.sin(stride * 2) * .045 * go;
+    g.save(); g.translate(px1 + side * 60 * boost, py1 + (6 - Math.abs(Math.sin(stride + .5)) * 5 * go) * boost); g.scale(boost, boost);
+    Feast.menorah(g, feast.candles, { lean, wind: w, clock: calm.matches ? 0 : clock, put: (key, x, y, w, h, draw) => stamped(g, key, x, y, w, h, px() * boost * 1.5, draw) }); g.restore();
+  }
   // everybody, back to front
   let fear = 999; const crowd = [];
   for (const c of s.copies) {
@@ -863,10 +868,6 @@ function world(alpha) {
   }
   for (const h of loose) { g.save(); g.globalAlpha = Math.min(1, h.life * 3); g.translate(h.x, h.y); g.rotate(h.turn); g.scale(1.25 * boost, 1.25 * boost); g.translate(0, 8); stamped(g, 'loose' + h.id, -50, -46, 100, 92, px() * boost * 1.6, c => hat(c, h.id)); g.restore(); }
   if (s.mode === 'dark' && !(phase === 'dying' && burstYet)) { night(px1, py1, s); prey(s, t); }
-  if (feast.candles && s.mode === 'dark' && !s.dead) { // carried in front of you
-    const side = s.p.face || 1, f = calm.matches ? 0 : Math.floor(clock * 9) % 3; g.save(); g.translate(px1 + side * 52 * boost, py1 + 10 * boost - Math.abs(Math.sin(stride)) * 4); g.scale(boost * 1.15, boost * 1.15);
-    stamped(g, 'menorah' + feast.candles + f, -34, -32, 74, 56, px() * boost * 1.5, c => Feast.menorah(c, feast.candles, f)); g.restore();
-  }
   for (const b of bits) { g.globalAlpha = Math.min(1, b.life * 3); ball(g, b.col, b.x, b.y, b.r); }
   g.globalAlpha = 1;
   for (const w of words) {
@@ -1035,7 +1036,7 @@ function openDay() {
   const c = $('daypic').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = STAGES[{ bombs: 3, dark: 4, ice: 0 }[d.mode]][0]; c.fillRect(0, 0, 600, 260); c.setTransform(2, 0, 0, 2, 0, 0); c.lineCap = c.lineJoin = 'round';
   const me = { fill: mine(), hat: youHat(), moving: true, step: 1 }, him = { copy: true, fill: theirs(), hat: copyHat(), look: 0, moving: true, step: 2 };
   if (d.mode === 'bombs') { c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(168, 70, 92, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 7; c.stroke(); bombShape(c, 168, 72, 1, true); guy(c, 106, 84, { ...him, mood: 'scared' }); guy(c, 232, 66, { ...him, look: Math.PI, face: -1 }); guy(c, 38, 84, { ...me, look: Math.PI, face: -1, mood: 'scared' }); }
-  if (d.mode === 'dark') { guy(c, 122, 78, { ...me, look: 0 }); guy(c, 178, 60, { ...him, look: Math.PI, face: -1, mood: 'grin' }); c.fillStyle = '#12121A'; c.beginPath(); c.rect(0, 0, 300, 130); c.arc(142, 72, 76, 0, 7); c.fill('evenodd'); glow(c, 252, 48, 46); starShape(c, 252, 48, 22, .1); c.fillStyle = '#fff'; c.fill(); if (feast.candles) { c.save(); c.translate(160, 76); c.scale(.9, .9); Feast.menorah(c, feast.candles); c.restore(); } }
+  if (d.mode === 'dark') { const lit = feast.candles; guy(c, lit ? 104 : 122, lit ? 90 : 78, { ...me, look: 0, size: lit ? .88 : 1 }); guy(c, lit ? 187 : 178, lit ? 42 : 60, { ...him, look: Math.PI, face: -1, mood: 'grin' }); c.fillStyle = '#12121A'; c.beginPath(); c.rect(0, 0, 300, 130); c.arc(142, 72, 76, 0, 7); c.fill('evenodd'); glow(c, 252, 48, 46); starShape(c, 252, 48, 22, .1); c.fillStyle = '#fff'; c.fill(); if (feast.candles) { c.save(); c.translate(158, 96); c.scale(.8, .8); Feast.menorah(c, feast.candles, { lean: .2 }); c.restore(); } }
   if (d.mode === 'ice') { c.save(); c.translate(-20, -30); c.scale(.34, .34); shineOn(c); c.restore(); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 5; for (const y of [96, 108]) { c.beginPath(); c.moveTo(24, y - 18); c.quadraticCurveTo(80, y + 14, 146, y - 6); c.stroke(); } guy(c, 172, 74, { ...me, moving: false, look: 0, mood: 'scared' }); guy(c, 256, 70, { ...him, look: Math.PI, face: -1, mood: 'grin' }); }
   if (d.mode === 'bombs') setTimeout(() => { burn(0); mark('glow'); }, 60); // takes a moment: better now than at the first blast
   dayText(); $('daycard').hidden = false; askTop().then(dayText);
