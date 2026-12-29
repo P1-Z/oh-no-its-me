@@ -9,7 +9,7 @@ const FFMPEG = process.env.FFMPEG ?? (process.platform === 'win32' ? 'C:\\Progra
 
 // quiet: below this (dB) is silence. gap: this much silence (s) splits two takes. eq: [kind, Hz, dB, width]. ring: how far (dB)
 // a whistle may stick out of the sound around it. most: takes are cut off after this long (s). here: the file is in tools/.
-// trail: like squash, but after the start is found, so it trails off slower and still starts on time. fade: the last seconds slowly go down to nothing (the bells are shaken at full volume until the recording stops).
+// away: [from, to, length, dB]: the bells stop too soon to fade out by themselves. The piece between from and to goes on and on until length (s), and gets that many dB softer every second. It eases into the fade and glides out over the last 60%, so you never hear where it starts or stops.
 // level: how loud every take gets, lower for thumps that would hit the ceiling before they are all equal.
 // slices: takes these pieces out of every take (where they start, in seconds, each `most` long). crumbs: mixes in the ends of the takes of that kind, without their first hit. squash: evens out loud and soft parts. skip: takes to leave out (the first is 1). up: how many semitones higher every take that is left gets. A new recording of the same kind only needs a new file.
 const KINDS = {
@@ -28,8 +28,8 @@ const KINDS = {
   skid: { file: 'Glass, Friction, Drinking Glass, Rub, Squeak, Creak, Finger SND17044.wav', quiet: -55, gap: .15, eq: [['high', 110], ['low', 6500]], up: Array(9).fill(-4), crumbs: 'ice' }, // lower, and with ice crumbling under it: by itself it sounds like glass
   crunch: { file: 'Ice, Impact, Chunk, Small, Drop SND31397 4.wav', quiet: -55, gap: .2, slices: [.08, .2, .32], most: .2, level: -24, eq: [['high', 120], ['low', 3000]] }, // under every step on ice: only what crumbles after the hit, a little muffled
   // Christmas and New Year: real sleigh bells, CC0 (free for everything, no credit needed): github.com/sgossner/VCSL, Idiophones/Struck Idiophones/Sleigh Bells. One shake when a copy is smashed, a long one when you burst
-  bells: { file: 'bells.wav', here: true, quiet: -62, gap: .3, most: 1.1, trail: .4, fade: .6, eq: [['high', 300], ['shelf', 8000, -3]], skip: [5, 6] },
-  jingle: { file: 'bells.wav', here: true, quiet: -62, gap: .3, most: 2.1, fade: 1.5, eq: [['high', 300], ['shelf', 8000, -3]], skip: [1, 2, 3, 4] },
+  bells: { file: 'bells.wav', here: true, quiet: -62, gap: .3, most: 1.1, away: [.18, .72, 2.1, 22], eq: [['high', 300], ['shelf', 8000, -3]], skip: [5, 6] },
+  jingle: { file: 'bells.wav', here: true, quiet: -62, gap: .3, most: 2.1, away: [.6, 1.75, 4.4, 12], eq: [['high', 300], ['shelf', 8000, -3]], skip: [1, 2, 3, 4] },
 }
 
 function read(path) { // wav -> one channel
@@ -78,6 +78,12 @@ function squash(m, by) { // evens out what is loud and what is soft: 0 leaves it
 function pieces(m, k) { // the ones with hardly anything in them are left out
   const all = k.slices.map(s => m.slice(SR * s, SR * (s + k.most))).filter(p => p.length > SR * .1), top = Math.max(...all.map(loudness))
   return all.filter(p => loudness(p) > top - 14).map(p => { const out = SR * .07; for (let j = 0; j < 144; j++) p[j] *= j / 144; for (let j = 0; j < out; j++) p[p.length - 1 - j] *= (j / out) ** 2; return p })
+}
+function away(m, [from, to, long, db]) {
+  const even = squash(m, 1), a = Math.round(from * SR), b = Math.min(Math.round(to * SR), m.length), X = Math.round((b - a) * .3), hop = b - a - X, out = new Float64Array(Math.round(long * SR)), rms = (x, i) => Math.sqrt(x.slice(i, i + SR * .08).reduce((s, v) => s + v * v, 0) / (SR * .08))
+  for (let at = a; at < out.length; at += hop) for (let j = 0; j < b - a && at + j < out.length; j++) out[at + j] += even[a + j] * Math.sin(Math.min(1, j / X, (b - a - j) / X) * Math.PI / 2) // every round grows out of the one before
+  const g = rms(m, a + X) / rms(out, a + X), ease = x => x * x * x * (x * (x * 6 - 15) + 10), soft = t => t * t / (t + .5)
+  return out.map((v, i) => { const k = Math.min(1, Math.max(0, (i - a) / X)); return (m[i] || 0) * Math.cos(k * Math.PI / 2) + v * g * 10 ** (-db * soft(Math.max(0, i - a) / SR) / 20) * ease(Math.min(1, (out.length - i) / (out.length * .6))) })
 }
 function swell(m) { // backwards, and growing evenly from nothing to full
   const b = m.slice().reverse(), n = b.length, env = new Float64Array(n); let e = 0
@@ -141,7 +147,7 @@ for (const [name, k] of Object.entries(KINDS)) {
       const from = done[k.crumbs], c = from[i % from.length].slice(SR * .07), a = 10 ** ((LOUD - loudness(u)) / 20), b = 10 ** ((LOUD - loudness(c)) / 20), was = u
       u = new Float64Array(Math.max(u.length, c.length)).map((_, j) => (was[j] || 0) * a + (c[j] || 0) * b * Math.min(1, j / 480))
     }
-    if (k.trail) u = squash(u, k.trail); if (k.fade) { const out = Math.min(u.length, SR * k.fade); u = u.map((v, j) => v * Math.min(1, (u.length - j) / out) ** 1.6) }
+    if (k.away) u = away(u, k.away)
     const lift = x => { const g = Math.min(10 ** (((k.level ?? LOUD) - loudness(x)) / 20), .89 / peak(x)); return x.map(v => v * g) }
     return [lift(t), lift(u)]
   })
