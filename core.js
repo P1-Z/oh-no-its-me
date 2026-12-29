@@ -30,7 +30,7 @@
     RUSH_SPARE: 1.3,   // at the very worst you have the time to walk there and this much more
   };
 
-  C.LIST = 5; // names on a scoreboard, here and on the server
+  C.TOP = 3; C.DAYTOP = 5; // names on the normal scoreboard and on the one of today's twist, here and on the server
   Object.assign(C, { // the daily twists
     FUSE: 1.15,        // seconds between touching a bomb and the blast
     BLAST: 265,        // how far the shockwave reaches

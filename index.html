@@ -90,7 +90,7 @@ body #dash[hidden],body #hold[hidden]{display:none}
 @media (max-width:340px),(max-height:380px){#help .card{padding:10px 14px 12px;gap:8px}#help .card h2{font-size:22px}#help .card .steps{gap:8px}#help .card canvas{width:92px;height:70px}#help .card p{font-size:13.5px;line-height:1.2}#help .card b{font-size:16px}#help .card button{font-size:19px;padding:0 1em;min-height:44px}}
 @media (max-width:340px){#help .card .steps div{grid-template-columns:92px 1fr;gap:10px}}
 #over h1{font-size:calc(var(--u)*9)}.wide #over h1{font-size:min(calc(var(--c)*.2),84px)}.tall #over h1{font-size:min(9vw,42px)}
-/* the five best, for everybody */
+/* the best, for everybody */
 #king{display:flex;align-items:center;justify-content:center;gap:5px;font-size:max(20px,calc(var(--u)*4.4));line-height:1}
 #king[hidden],#rest[hidden]{display:none}
 #kingname,#rest span{white-space:nowrap;flex:none}
@@ -231,7 +231,7 @@ body .today #dayback{font-size:16px;min-width:0;min-height:44px;border:0;box-sha
   <button class="main" id="dressed">Done</button>
 </div></section>
 
-<script src="core.js?v=5"></script>
+<script src="core.js?v=6"></script>
 <script src="looks.js?v=5"></script>
 <script src="sounds.js?v=4" async></script> <!-- raise v with every release, or browsers mix old and new files for some minutes -->
 <script>
@@ -385,14 +385,15 @@ function finish() {
   $('note').textContent = '';
   $('save').hidden = framed;
   panels();
-  if (counts() && s && (!list() || place(s) < C.LIST)) reachTop(s);
+  if (counts() && s && (!list() || place(s) < spots())) reachTop(s);
 }
 
-/* ---------- the five best, for everybody ---------- */
+/* ---------- the three best of all time and the five best of today, for everybody ---------- */
 // The server plays the run again from the recorded moves, so it works out the score itself. It also decides which names are fine.
 const TOP_URL = 'https://oh-no-its-me.pages.dev';
 let top = null, dayTop = null, log = [], claiming = null; // top: [{ name, score }], the best one first. dayTop: { day, top }, only for today's twist
 const list = () => mode === 'today' ? dayTop && dayTop.day === today.day ? dayTop.top : null : top; // the list this run is for
+const spots = () => mode === 'today' ? C.DAYTOP : C.TOP; // two lists that have nothing to do with each other
 const counts = () => mode === 'today' ? today.day > 0 : !run.mode;
 const place = s => list().filter(q => q.score >= s).length; // 0 is first place
 function fitNames() { // long names get smaller letters, so they never run off the side or onto the paper
@@ -405,9 +406,9 @@ function fitNames() { // long names get smaller letters, so they never run off t
   }
 }
 function crowned() {
-  $('king').hidden = $('rest').hidden = !top; if (!top) return;
+  $('king').hidden = $('rest').hidden = !top?.length; if (!top?.length) return;
   $('kingname').textContent = top[0].name + '  ' + top[0].score; badge($('crown'), 'crown');
-  $('rest').replaceChildren(...top.slice(1).map((q, i) => { const e = document.createElement('span'); e.textContent = `${i + 2}. ${q.name}  ${q.score}`; return e; }));
+  $('rest').replaceChildren(...top.slice(1, C.TOP).map((q, i) => { const e = document.createElement('span'); e.textContent = `${i + 2}. ${q.name}  ${q.score}`; return e; }));
   fitNames();
 }
 async function askTop() {
@@ -416,7 +417,8 @@ async function askTop() {
 }
 async function reachTop(score) { // still one of the best? then ask for a name
   const mine = { seed: run.seed, log, score, day: mode === 'today' ? today.day : undefined }; await askTop();
-  const top = list(); if (!top || place(score) >= C.LIST || phase !== 'over' || run.seed !== mine.seed) return;
+  const top = list(), me = mem.get('name', '').toLowerCase(); if (!top || place(score) >= spots() || phase !== 'over' || run.seed !== mine.seed) return;
+  if (top.some(q => q.name.toLowerCase() === me && q.score >= score)) return; // a name is on the list once, with its best score: nothing to save
   claiming = mine; badge($('bigcrown'), 'crown');
   const at = place(score);
   $('claimhead').textContent = at ? `${score} is number ${at + 1}${mine.day ? ' today' : ''}!` : mine.day ? `${score} is the best of today!` : `${score} is the new record!`;
