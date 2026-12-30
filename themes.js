@@ -1,7 +1,7 @@
 // What a holiday does to everything around the paper: its own colors, one quiet thing in the background, and how a smashed copy bursts.
 // Nothing here changes the rules. See one: index.html#try-play-halloween. Pictures of all: tools/themes.mjs
 (function (root) {
-const { INK, paint, dot, stick } = root.Looks, TAU = Math.PI * 2;
+const { INK, paint, dot, stick, HEART } = root.Looks, TAU = Math.PI * 2;
 const P = d => typeof d === 'string' ? new Path2D(d) : d, flat = (c, col, d) => paint(c, col, d, 0), line = (c, col, w, d) => { c.strokeStyle = col; c.lineWidth = w; c.stroke(P(d)); c.strokeStyle = INK; };
 const some = (n, f, s = 1) => { const r = () => (s = Math.imul(s ^ s >>> 15, 2246822519) + 3266489917 | 0, (s >>> 0) / 4294967296); return Array.from({ length: n }, (_, i) => f(r, i)); }; // the same "random" things every time
 
@@ -97,12 +97,24 @@ function meadow(c, v) {
   ground(DIM, 90); for (const t of TUFTS) { c.save(); c.translate(v.x0 + t.x * wide, y); c.rotate(Math.sin(v.t * 1.2 + t.x * 20) * .03); c.scale(t.z, t.z); put(c, v, DIM, 'tuft', -26, -46, 52, 46, q => flat(q, DARK, 'M-15 0Q-18 -18 -24 -28Q-8 -20 -6 -8Q-6 -30 1 -44Q8 -28 6 -8Q10 -22 23 -31Q17 -16 15 0z')); c.restore(); }
 }
 
+/* ---------- Valentine's Day: balloons that got away ---------- */
+const BALLOONS = some(12, (r, i) => ({ x: .1 + r() * .8, v: 30 + r() * 34, ph: (i + r() * .8) / 12, z: 1 + r() * .9, w: r() * 9 }), 57);
+function balloons(c, v) { // next to the paper, or on an upright phone above and below it
+  const h = v.y1 - v.y0 + 420; BALLOONS.forEach((b, i) => {
+    const y = v.y1 + 90 - ((v.t * b.v / h + b.ph) % 1) * h, x = (v.tall ? v.x0 + b.x * (v.x1 - v.x0) : i % 2 ? v.x0 * (1 - b.x) : 1000 + (v.x1 - 1000) * b.x) + Math.sin(v.t * .8 + b.w) * 16; if (v.tall && y > 60 && y < 800) return;
+    c.save(); c.translate(x, y); c.rotate(Math.sin(v.t * .8 + b.w - .9) * .1 + v.tilt); c.scale(b.z, b.z);
+    const F = 36, f = v.still ? 0 : Math.floor((v.t / 3 + b.ph) % 1 * F); put(c, v, DIM, 'string' + f, -16, 28, 32, 112, q => { let d = 'M0 32'; for (let k = .1; k < 1.01; k += .1) d += `L${(Math.sin(f / F * TAU - k * 5.2) * 10 * k ** .7).toFixed(2)} ${32 + k * 96}`; line(q, DARK, 4, d); }); // a slow wave runs down the string
+    put(c, v, .26, 'balloon', -36, -36, 72, 72, q => { flat(q, LIGHT, HEART); flat(q, LIGHT, 'M-6 33L0 25L6 33z'); cut(q, () => line(q, DARK, 5, 'M-22 -11Q-21 -19 -14 -20')); }); c.restore();
+  });
+}
+
 /* ---------- all of them ---------- */
 // tones: [paper, desk], a new pair every 10 points. copy: how a smashed copy bursts, a small version of your own death (SMALL in deaths.js). sound: what you hear on top when somebody bursts, 'bells' or 'firework'
 const THEMES = {
   newyear: { tones: [['#8E86E6', '#6C62C0'], ['#E88FB8', '#B4567F'], ['#63B6C6', '#3A8798'], ['#EFA468', '#BE7440'], ['#A3AAD0', '#6A73A3']], back: sparkler, copy: 'cork', sound: 'firework' },
   hanukkah: { tones: [['#7FB4F5', '#4A7FCD'], ['#A9A0EE', '#726BC4'], ['#86CDE0', '#4294B0'], ['#C6B0EA', '#8C70BD'], ['#9DBCE8', '#6187C0']], back: candles, copy: 'donut' },
   christmas: { tones: [['#F0938A', '#4C9C66'], ['#8CCBEF', '#46917F'], ['#8FD09F', '#4289BC'], ['#E9A5A0', '#4C9C66'], ['#B9A6E6', '#46917F']], back: tree, copy: 'snow', sound: 'bells' },
+  valentine: { tones: [['#F7A3BE', '#D9597F'], ['#C9A6EC', '#D06A9C'], ['#F5B59A', '#C4527A'], ['#9CC4F0', '#D9597F'], ['#EFA0A8', '#A85A96']], back: balloons, copy: 'heart' },
   july4: { tones: [['#7DB4F2', '#CF5049'], ['#F29A93', '#4474C4'], ['#A9C3E8', '#C24C45'], ['#F0A6A0', '#4E86D6'], ['#86A9EE', '#D0605A']], back: flag, copy: 'paper', sound: 'firework' },
   oktoberfest: { tones: [['#79B8F0', '#EBA52B'], ['#F0A58A', '#E0961F'], ['#8CCB8B', '#EBA52B'], ['#B7A3E6', '#E0961F'], ['#8FCFDD', '#D98A22']], back: brew, copy: 'beer' },
   halloween: { tones: [['#F2954D', '#7C62B8'], ['#AE92E6', '#D4742F'], ['#E98A8A', '#7C62B8'], ['#8FB0E0', '#D4742F'], ['#F2B07C', '#5F6FB0']], back: bats, copy: 'ghost' },

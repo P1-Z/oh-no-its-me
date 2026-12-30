@@ -1,7 +1,7 @@
 // pictures of every holiday theme, on the menu, in a run and right after a smash: tools/drive.mjs tools/themes.mjs [--only=halloween,easter --at=menu,play,pop --name=]
 export default async p => {
   await p.eval(`document.fonts.ready.then(()=>{window.requestAnimationFrame=()=>0;return 1})`); const ff = n => p.eval(`(()=>{for(let i=0;i<${n};i++)game.advance(1/60)})()`), at = (p.opt.at ?? 'menu,play').split(',')
-  for (const n of (p.opt.only ?? 'newyear,hanukkah,christmas,july4,oktoberfest,halloween,easter').split(',')) {
+  for (const n of (p.opt.only ?? 'newyear,hanukkah,christmas,july4,oktoberfest,halloween,valentine,easter').split(',')) {
     await p.eval(`(async()=>{location.hash='try-play-${n}';await new Promise(r=>setTimeout(r,150));home.click();return 1})()`)
     if (at.includes('menu')) { await ff(70); await p.eval('game.draw()'); await p.shot((p.opt.name ?? 'theme') + '-' + n + '-menu') }
     if (at.some(q => q !== 'menu')) await p.eval(`(()=>{let seed=3;do{game.begin(++seed,'free');game.playWithBot({react:.05});for(let i=0;i<4000&&game.phase==='play'&&game.run.score<4;i++)game.advance(1/60)}while(game.phase!=='play'&&seed<50)})()`)

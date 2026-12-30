@@ -24,7 +24,7 @@ export default async p => {
     const best = await st('localStorage.getItem("onim.best")'); ok(+best === await st('game.run.score'), 'best score saved: ' + best)
     await st('window.copied=null; navigator.clipboard.writeText=async t=>{copied=t}; 1'); await hit('dare'); await p.wait(100)
     console.log('      copied:', await st('copied'), '| note:', await st('note.textContent'))
-    await st('window.saved=null; HTMLAnchorElement.prototype.click=function(){saved=[this.download,this.href]}; 1'); await hit('save'); await p.wait(700)
+    await st('window.saved=null; HTMLAnchorElement.prototype.click=function(){saved=[this.download,this.href]}; 1'); await hit('save'); for (let i = 0; i < 40 && !await st('!!saved'); i++) await p.wait(100)
     ok(await st('!!saved'), 'picture made: ' + await st('saved&&saved[0]'))
     const b64 = await st('fetch(saved[1]).then(r=>r.blob()).then(b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)}))').catch(() => null)
     if (b64) (await import('node:fs')).writeFileSync('tools/shots/poster.png', Buffer.from(b64.split(',')[1], 'base64'))

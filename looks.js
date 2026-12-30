@@ -84,7 +84,7 @@ function guy(c, x, y, o) {
   if (o.hat && HATS[o.hat]) {
     const suit = SUITS.includes(o.hat); c.translate(32.3, 15 - (suit ? 0 : hop * .4)); c.rotate(.04 + (suit ? 0 : [0, .02, -.02][f])); // a hat wobbles and bounces on his head, a suit sits still on him
     const spin = o.hat === 'propeller' && o.fast ? Math.round(look.clock * 11 / Math.PI / 2 * 12) % 12 : 0;
-    put('hat' + o.hat + spin, -50, -46, 100, 92, q => { const t = look.clock; if (o.fast) look.clock = spin / 12 * Math.PI * 2 / 11; HATS[o.hat][1](q); look.clock = t; });
+    put('hat' + o.hat + spin, -50, -46, 100, 92, q => { const t = look.clock; if (o.fast) look.clock = spin / 12 * Math.PI * 2 / 11; HATS[o.hat][1](q, true); look.clock = t; });
     if (HATS[o.hat][2]) { // the part that moves by itself. o.wind: how fast he goes, 1 is walking; x is forward
       const [wx, wy] = o.wind || [0, 0]; HATS[o.hat][2](c, { x: Math.max(-1.6, Math.min(1.6, wx * side)), y: wy, clock: look.clock, left: side < 0, put });
     }
@@ -94,7 +94,7 @@ function guy(c, x, y, o) {
 
 /* ---------- hats ---------- */
 const HOLE = 'M3 4.8C12.4 4.2 17.6 10.4 17.6 20C17.6 31 12.2 35.8 3 35.8C-6.2 35.8 -11.4 31 -11.4 20C-11.4 10.4 -6.2 5.2 3 4.8z'; // where his face looks out of a costume
-const SUITS = ['alien', 'candle'];
+const SUITS = ['alien', 'candle', 'arrow'];
 const YEAR = new Date(Date.now() + 40 * 864e5).getFullYear(); // in December it is already the next one
 const DIGITS = ['M0 -8C-7 -8 -7 8 0 8C7 8 7 -8 0 -8z', 'M-3 -5L1 -8L1 8', 'M-5 -4.4C-4 -10 6 -9.4 5 -3.4C4 1 -3 4 -5 8L6 7.4', 'M-5 -7C0 -10 6 -8 4.6 -4C4 -1 1 -.6 -1 -.6C4 -.6 6.6 2 5 5.6C3 9 -3 9 -5.4 6.4', 'M3 8L2.6 -8L-5.6 3L6 2.6', 'M5 -8L-4 -7.6L-4.6 -1C1 -3 6 -1 5.4 3.4C5 8 -2 9.4 -5.4 6.4', 'M4 -8C-3 -6 -6 1 -4.6 5C-3 9 4.6 8.6 5 4C5 0 -2 -.6 -4.6 3', 'M-5.4 -7.4L5.4 -8L-1.4 8.4', 'M0 -.6C-5 -2 -5 -8 0 -8C5 -8 5 -2 0 -.6C-6 .6 -6 8 0 8C6 8 6 .6 0 -.6z', 'M-4 8C3 6 6 -1 4.6 -5C3 -9 -4.6 -8.6 -5 -4C-5 0 2 .6 4.6 -3'];
 // 0,0 is the middle of the brim, up is negative, the guy faces right.
@@ -116,6 +116,12 @@ const HATS = {
   me: ['tiny you', c => { c.save(); c.translate(0, -12.5); c.scale(.42, .42); guy(c, 0, 0, { look: 0, face: 1, air: true }); c.restore(); }],
   crown: ['crown', c => { paint(c, '#FFDC4A', 'M-14 2L-17 -16L-8 -8L0 -21L8 -8L17 -16L14 2Q0 5 -14 2z'); paint(c, '#E8483A', dot(0, -4, 2.4), 0); for (const s of [-1, 1]) paint(c, '#3E8EDB', dot(s * 8, -3, 1.8), 0); }],
 };
+const HEART = new Path2D('M-5 28C-15 19 -33 7 -32 -13C-31 -30 -10 -33 -1 -18C8 -34 31 -31 32 -12C33 7 15 18 5 28Q0 32 -5 28z'); // about as big as the star
+function arrow(c, a, b, l = 3.4) { // Cupid's: it flies to the right, from -a to b, with a heart for a tip. l: how thick the lines are, the stick is one line, like his legs. The feathers are as big as the tip
+  for (const s of [-1, 1]) paint(c, '#FF7FB0', `M${17 - a} 0L${11.5 - a} ${s * 10.6}L${-a} ${s * 10.6}L${6 - a} 0z`, l);
+  paint(c, '', `M${6 - a} 0L${b - 11} 0`, l); c.save(); c.translate(b - 10.4, 0); c.rotate(-Math.PI / 2); c.scale(.345, .345); paint(c, '#E8302A', HEART, l / .345); c.restore();
+}
+const HEAD = loop(BODY.map(([x, y]) => { const l = Math.hypot(x - 32, y - 33); return [x + (x - 32) / l * .7 - 32.3, y + (y - 33) / l * .7 - 15]; })); // where his head is, seen from a hat
 // only during a holiday (holidays.js), and then you wear them without having won them
 const FESTIVE = {
   santa: ['Santa hat', c => { // traced from p1z's drawing: a round dome, a cloud for a brim, the pompom behind him. The outline goes around the clouds, inside it would eat the puffs
@@ -158,6 +164,8 @@ const FESTIVE = {
     both.addPath(hole); c.save(); c.clip(both, 'evenodd'); c.fillStyle = '#9BCB6B'; c.fillRect(-40, -50, 80, 110); c.restore(); paint(c, '', suit, L); paint(c, '', hole, L);
     paint(c, INK, 'M-3 -5C-7 -2 -16 -7 -17 -14C-18 -21 -12 -23 -8 -20C-4 -17 -1 -10 -3 -5z', 0); paint(c, INK, 'M4 -5C8 -2 16 -7 17 -14C18 -21 12 -23 9 -20C5 -17 2 -10 4 -5z', 0);
     for (const [x, y, r, q] of [[-12.6, -16.4, 2.1, 2.5], [-7.4, -10.4, 1.1, 1.2], [10, -16.2, 2.2, 2.6], [12.4, -9.8, 1.1, 1.2]]) paint(c, '#fff', dot(x, y, r, q), 0); }],
+  arrow: ['arrow', (c, on) => { // straight through his head, and he has not noticed. on: he wears it, so the middle is inside him
+    c.save(); if (on) { const p = new Path2D('M-60 -60L60 -60L60 60L-60 60z'); p.addPath(HEAD); c.clip(p, 'evenodd'); } c.translate(.4, 14.7); c.rotate(-.36); arrow(c, 43, 44); c.restore(); }],
   shell: ['eggshell', c => { // the top half of an egg, tight around his head. The cracks go up over his eyes
     const p = new Path2D('M-20.3 11C-20 -4 -12 -15 -1 -15.4C10 -15.4 17 -4 18.4 10L12 2.6L4.6 9.4L-2 2.2L-9 9.4L-14 3z'); c.save(); c.clip(p); c.fillStyle = '#B49AE8'; c.fillRect(-30, -30, 60, 60);
     for (const [x, y, r] of [[-11, -4, 2.7], [-1, -10.4, 2.1], [4, -1, 3.1], [12, -6.4, 1.9], [-16, 5, 1.6]]) paint(c, '#fff', dot(x, y, r), 0); c.restore(); paint(c, '', p, 3.4); }],
@@ -384,5 +392,5 @@ function mark(kind) {
 // Browsers share one pot of graphics memory between all tabs of the game. Three open tabs were enough to make it stutter, so a hidden one gives everything back.
 function letGo() { for (const s of stickers.values()) s.width = 0; stickers.clear(); held = 0; for (const c of pots) c.canvas.width = 0; for (const q of spare) q.cv.width = 0; spare = []; }
 
-root.Looks = { paint, dot, cracks, yolk, FESTIVE, burn, cloud, roll, cloudDone: done, mark, letGo, WIDE, LAST, pour, stick, ball, INK, YOU, COPY, BLOOD, BODY, HATS, COLORS, PRIZES, look, guy, hat, SEE, splat, bleed, stain, shine };
+root.Looks = { arrow, HEART, paint, dot, cracks, yolk, FESTIVE, burn, cloud, roll, cloudDone: done, mark, letGo, WIDE, LAST, pour, stick, ball, INK, YOU, COPY, BLOOD, BODY, HATS, COLORS, PRIZES, look, guy, hat, SEE, splat, bleed, stain, shine };
 })(window);

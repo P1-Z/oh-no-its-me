@@ -1,15 +1,16 @@
 // How you burst on a holiday. What is wet goes through splat() in looks.js; this file has the dry pieces that fly, and what is left of you: it sways, and still keeps a straight face.
 // See one: index.html#try-play-christmas, then die. Pictures of all of them: tools/deaths.mjs. The egg of Easter lives in looks.js (yolk, chip).
 (function (root) {
-const { INK, paint, dot, stick } = root.Looks, TAU = Math.PI * 2, L = 5;
+const { INK, paint, dot, stick, HEART, arrow } = root.Looks, TAU = Math.PI * 2, L = 5;
 const flat = (c, col, d) => paint(c, col, d, 0), line = (c, col, w, d) => { c.strokeStyle = col; c.lineWidth = w; c.stroke(new Path2D(d)); c.strokeStyle = INK; };
-const BACK = { '#E8302A': '#B01F1C', '#FFFFFF': '#CFDBEA', '#2F6FE0': '#1F4DAE', '#FFC90E': '#D79E00', '#F25C8A': '#C23A66', '#62C46A': '#3F9A4A', '#4AA3FF': '#2678CE', '#B49AE8': '#8A6CC9' };
+const BACK = { '#E8302A': '#B01F1C', '#FFFFFF': '#CFDBEA', '#2F6FE0': '#1F4DAE', '#FFC90E': '#D79E00', '#F25C8A': '#C23A66', '#62C46A': '#3F9A4A', '#4AA3FF': '#2678CE', '#B49AE8': '#8A6CC9', '#FFC9DC': '#FF9DC0', '#FF9DC0': '#FFC9DC' };
 
 /* ---------- pieces: drawn around 0,0, r is how big ---------- */
 const PIECES = {
   square: (c, r, col) => { c.fillStyle = col; c.fillRect(-r, -r, r * 2, r * 2); },
   ribbon: (c, r, col) => { line(c, BACK[col], r * .34, `M${-r} ${r * .12}q${r * .25} ${-r * .8} ${r * .5} 0t${r * .5} 0t${r * .5} 0t${r * .5} 0`); line(c, col, r * .34, `M${-r} 0q${r * .25} ${-r * .8} ${r * .5} 0t${r * .5} 0t${r * .5} 0t${r * .5} 0`); },
   suds: (c, r) => { const at = [[0, 0, .7], [.1, .55, .44], [.9, .48, .3], [2, .6, .38], [2.9, .74, .2], [3.7, .5, .47], [4.7, .66, .27], [5.4, .56, .4], [.55, 1.08, .1], [4.3, 1.04, .13]].map(([a, d, z]) => [Math.cos(a + r * 1.7) * d, Math.sin(a + r * 1.7) * d, z]); for (const [col, y0] of [['#CBD8E3', .16], ['#FFFFFF', 0]]) for (const [x, y, z] of at) flat(c, col, dot(x * r, (y + y0) * r, z * r)); if (r > 13) for (const [x, y, z] of [[-.22, .12, .1], [.3, -.12, .07]]) flat(c, '#DCE5EC', dot(x * r, y * r, z * r)); }, // foam from above
+  love: (c, r, col) => { c.scale(r / 32, r / 32); flat(c, col, HEART); },
   dust: (c, r, col) => flat(c, col, dot(0, 0, r)),
   snowball: (c, r) => { flat(c, 'rgba(0,0,0,.22)', dot(r * .16, r * .3, r)); flat(c, '#A9CBE4', dot(0, 0, r)); c.save(); c.clip(dot(0, 0, r)); flat(c, '#FFFFFF', dot(-r * .16, -r * .2, r)); c.restore(); },
   coal: (c, r, col) => { paint(c, col, `M${-r} ${r * .2}L${-r * .5} ${-r * .8}L${r * .5} ${-r * .9}L${r} 0L${r * .4} ${r * .8}L${-r * .5} ${r * .8}z`, 3); line(c, '#6A6A6A', 2, `M${-r * .3} ${-r * .4}L${r * .3} ${-r * .5}`); },
@@ -19,9 +20,10 @@ const PIECES = {
   seed: (c, r) => paint(c, '#FFF0C8', `M0 ${-r}C${r * .75} ${-r * .1} ${r * .6} ${r * .8} 0 ${r * .8}C${-r * .6} ${r * .8} ${-r * .75} ${-r * .1} 0 ${-r}z`, 2.6),
   shard: (c, r, col, inner) => { const d = new Path2D(`M${-r} ${r * .25}C${-r * .9} ${-r * .8} ${r * .7} ${-r * .95} ${r} ${r * .1}L${r * .5} ${r * .02}L${r * .2} ${r * .5}L${-r * .25} ${r * .1}L${-r * .6} ${r * .5}z`); flat(c, col, d); c.save(); c.clip(d); line(c, inner, r * .4, `M${-r} ${r * .5}L${-r * .6} ${r * .4}L${-r * .25} ${r * .05}L${r * .2} ${r * .45}L${r * .5} 0L${r} ${r * .1}`); c.restore(); paint(c, '', d, 3.8); },
 };
-function face(c, t, x = 0, y = 0, wide = 1) { // x eyes and a flat mouth, a little late for everything he moves with
+function face(c, t, x = 0, y = 0, wide = 1, alive = false) { // x eyes and a flat mouth, a little late for everything he moves with
   c.save(); c.translate(x + Math.sin(t * 1.9 - .6) * 5, y + Math.cos(t * 1.4 - .5) * 3); c.rotate(Math.sin(t * 1.9 - .9) * .1); c.strokeStyle = INK; c.lineWidth = 6;
-  c.stroke(new Path2D(`M${-23 * wide} -14l12 12m0 -12l-12 12M${11 * wide} -17l12 12m0 -12l-12 12M-9 17Q3 15.8 16 16.6`)); c.restore();
+  if (alive) for (const [a, b] of [[-17, -8], [17, -11]]) flat(c, INK, dot(a * wide, b, 5.6));
+  c.stroke(new Path2D((alive ? '' : `M${-23 * wide} -14l12 12m0 -12l-12 12M${11 * wide} -17l12 12m0 -12l-12 12`) + 'M-9 17Q3 15.8 16 16.6')); c.restore();
 }
 function shroud(wave) { // a ghost with a tail that ends in a point. wave: where the wave in it is
   const n = 12, left = [], right = []; for (let j = 0; j <= n; j++) { const s = j / n, x = Math.sin(wave - s * 3.6) * 24 * s ** 1.4 - 8 * s, y = -10 + 138 * s, w = 43 * (1 - s ** 1.55); left.push([x - w, y]); right.unshift([x + w, y]); }
@@ -89,6 +91,18 @@ const KINDS = {
       const v = o.calm ? .8 : Math.max(0, t - .25), k = Math.min(1, Math.max(0, t - .2) * 4), up = 90 * (1 - Math.exp(-v * 2.5)) + 75 * v ** 1.6; if (!k || up > 1700) return;
       c.translate(Math.sin(v * 2.1) * 30 * Math.min(1, v), 26 - up); c.rotate(Math.cos(v * 2.1) * .13 * Math.min(1, v)); c.scale(k, .4 + .6 * k); c.globalAlpha *= .94;
       paint(c, '#FFFFFF', shroud(T * 4.2), L); face(c, T, -1, -8); } },
+  heart: { // Valentine's Day (p1z's idea): his heart falls out of the sky, lands, and only then the arrow goes through it
+    liquid: [['#E8302A'], ['#FF7FB0', true]],
+    pieces(add) { add(84, 'love', 9, 19, 90, 560, ['#FFC9DC', '#FF9DC0'], { last: [1.3, 2.8], fall: [50, 120], flip: true, sway: 26, up: 1.25 }); },
+    rest(c, t, T) {
+      const DOWN = .78, HIT = 1.12, u = Math.min(1, t / DOWN), v = Math.min(1, Math.max(0, t - DOWN) / .2), up = 4 * u * (1 - u) + .07 * 4 * v * (1 - v), thud = t > DOWN ? Math.exp(-(t - DOWN) * 11) : 0, fly = Math.min(1, Math.max(0, t - HIT + .11) / .11), w = Math.max(0, t - HIT), shiver = w ? Math.exp(-w * 7) * Math.sin(w * 46) : 0, push = w ? Math.exp(-w * 9) : 0;
+      c.save(); c.globalAlpha *= .22; c.translate(4 + 50 * up, 58 + 30 * up); c.scale(1 - up * .45, 1 - up * .45); flat(c, '#000', dot(0, 0, 50, 13)); c.restore();
+      c.translate(push * 16, -200 * up + push * 7); c.rotate((1 - u) * -6.6 - .13 + Math.sin(T * 1.9) * .05 * u + shiver * .07); const z = Math.min(1, .3 + t * 6) * (1 + up * .75); c.scale(z * (1 + thud * .2), z * (1 - thud * .24));
+      const shaft = () => { c.translate((fly - 1) * 1100, 0); c.scale(2, 2); arrow(c, 59, 58, L / 2); }, aim = () => { c.translate(0, -18); c.rotate(.42 + shiver * .05); };
+      if (fly) { c.save(); aim(); shaft(); c.restore(); }
+      c.save(); c.scale(2, 2); flat(c, '#E8302A', HEART); line(c, '#FF8A84', 5, 'M-24 -10Q-24 -18 -19 -21.5'); paint(c, '', HEART, L / 2); c.restore(); face(c, T, 1, 2, .9, !w);
+      if (fly) { c.save(); aim(); c.save(); c.beginPath(); c.rect(-1400, -60, 1371.5, 120); c.clip(); shaft(); c.restore(); if (w) line(c, INK, L, 'M-31 -12Q-26 0 -31 12'); c.restore(); }
+    } },
   donut: { // Hanukkah: jam and powdered sugar
     liquid: [['#D8232F']],
     pieces(add) { add(110, 'dust', 1.6, 5, 40, 420, ['#FFFFFF'], { last: [.5, 1.3] }); add(13, 'shard', 12, 28, 90, 300, ['#DE9A4E'], { inner: '#F6D9A2', last: [.5, .9] }); },
@@ -98,8 +112,8 @@ const KINDS = {
 };
 function burst(kind, x, y, { cols = [], skin = '#FFC90E', hat = null, few = false, calm = false } = {}) {
   const R = Math.random, parts = [], K = KINDS[kind], pick = ([a, b]) => a + R() * (b - a), lean = R() * TAU;
-  K.pieces((n, shape, r0, r1, d0, d1, col, { last = [.5, 1], fall = [0, 0], sway = 0, flip = false, high = .7, inner } = {}) => {
-    for (let i = few ? Math.ceil(n * .6) : n; i--;) { const a = R() * TAU, one = 1 + .28 * Math.cos(a - lean); parts.push({ shape, inner, col: col[i % col.length], r: r0 + (r1 - r0) * R() ** 1.6, a, d: (d0 + (d1 - d0) * R() ** .8) * one, last: pick(last), fall: pick(fall), sway: sway * (.4 + R()), w: 2 + R() * 3, ph: R() * 7, turn: R() * TAU, spin: (R() - .5) * (shape === 'suds' ? 1 : 9), flip: flip ? 5 + R() * 9 : 0, high }); }
+  K.pieces((n, shape, r0, r1, d0, d1, col, { last = [.5, 1], fall = [0, 0], sway = 0, flip = false, high = .7, inner, up = 0 } = {}) => { // up: thrown into the air, this far to both sides of straight up
+    for (let i = few ? Math.ceil(n * .6) : n; i--;) { const a = up ? -Math.PI / 2 + (R() + R() - 1) * up : R() * TAU, one = 1 + .28 * Math.cos(a - lean); parts.push({ shape, inner, col: col[i % col.length], r: r0 + (r1 - r0) * R() ** 1.6, a, d: (d0 + (d1 - d0) * R() ** .8) * one, last: pick(last), fall: pick(fall), sway: sway * (.4 + R()), w: 2 + R() * 3, ph: R() * 7, turn: R() * TAU, spin: (R() - .5) * (shape === 'suds' ? 1 : 9), flip: flip ? 5 + R() * 9 : 0, high }); }
   }, cols, skin);
   const q = { kind, x, y, t: calm ? 9 : 0, parts, skin, hat, calm }; K.make?.(q, R); return q;
 }
@@ -122,6 +136,7 @@ const SMALL = {
   cork: { hue: '#F7CB4A', fizz: 20, pieces(add) { add(11, 'bubble', 3, 9, 30, 230, ['#fff'], { last: [.3, .7], high: .5, gone: [.8, 2.2] }); add(5, 'suds', 7, 14, 10, 100, ['#fff'], { last: [.3, .5], high: .4, gone: [.7, 1.7] }); } },
   beer: { hue: '#FFB31A', fizz: 7, pieces(add) { add(12, 'suds', 7, 18, 10, 190, ['#fff'], { last: [.3, .6], high: .4, gone: [1.1, 3] }); add(8, 'bubble', 3, 7, 40, 220, ['#fff'], { last: [.3, .7], gone: [.7, 1.8] }); } },
   ghost: { hue: '#86DB3E', soul: true },
+  heart: { hue: '#E8302A' },
   egg: { hue: '#FFEFCF', yolk: true, pieces(add) { add(8, 'shell', 10, 20, 60, 230, ['#BFE3F2', '#F7B9D3', '#CDBBF0'], { last: [.4, .7], high: .6 }); } },
 };
 PIECES.shell = (c, r, col) => { flat(c, col, `M${-r} ${r * .3}C${-r * .9} ${-r * .8} ${r * .7} ${-r * .95} ${r} ${r * .1}L${r * .5} 0L${r * .15} ${r * .45}L${-r * .25} ${r * .05}L${-r * .6} ${r * .5}z`); };

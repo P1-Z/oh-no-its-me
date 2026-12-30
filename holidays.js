@@ -1,7 +1,7 @@
 // Holidays: when they are, and what they change. Only how things look, never the rules.
 // Several can be on at once (Hanukkah and Christmas often are). To see one: index.html#try-dark-hanukkah, #try-ice-christmas, #try-bombs-july4, #try-play-oktoberfest
 (function (root) {
-const { INK, paint, dot } = root.Looks;
+const { INK, paint, dot, HEART } = root.Looks;
 const DAY = 864e5, at = (y, m, d) => new Date(y, m - 1, d, 12).getTime();
 const hebrew = (() => { try { const f = new Intl.DateTimeFormat('en-u-ca-hebrew', { month: 'long', day: 'numeric' }); return ms => { const q = {}; for (const p of f.formatToParts(ms)) q[p.type] = p.value; return [q.month, +q.day]; }; } catch { return () => ['', 0]; } })();
 const evening = ms => ms + 6 * 36e5; // Jewish days start the evening before
@@ -13,6 +13,7 @@ const LIST = {
   hanukkah: { on: ms => night(ms) > 0, hat: 'candle', death: 'donut', menorah: true, treat: 'donut' },
   christmas: { on: (ms, y, m, d) => m === 12 && d >= 20 || m === 1 && d === 1, hat: 'santa', death: 'snow', snow: true, treat: 'cane', in: 'ice' },
   newyear: { on: (ms, y, m, d) => m === 12 && d === 31 || m === 1 && d === 1, first: true, hat: 'year', death: 'cork', rockets: true, treat: 'glass' },
+  valentine: { on: (ms, y, m, d) => m === 2 && d === 14, hat: 'arrow', death: 'heart', treat: 'heart' },
   july4: { on: (ms, y, m, d) => m === 7 && d === 4, hat: 'sam', death: 'paper', rockets: true },
   oktoberfest: { on: (ms, y, m, d) => { const s = new Date(y, 8, 16, 12); while (s.getDay() !== 6) s.setDate(s.getDate() + 1); const e = new Date(y, 9, 1, 12); while (e.getDay()) e.setDate(e.getDate() + 1); if (e.getDate() < 3) e.setDate(3); return at(y, m, d) >= s.getTime() && at(y, m, d) <= e.getTime(); }, hat: 'stein', death: 'beer', treat: 'beer' },
   halloween: { on: (ms, y, m, d) => m === 10 && d >= 30, hat: 'alien', death: 'ghost', treat: 'corn' },
@@ -48,6 +49,7 @@ const TREATS = {
   corn: ['candy corn', c => { // three colors and his face
     const e = 'M-2 -33Q4 -34 7 -28L29 20Q31 29 22 30Q0 34 -23 30Q-32 28 -29 20L-9 -28Q-7 -33 -2 -33z'; c.rotate(.12); c.save(); c.clip(P(e)); c.fillStyle = '#FFF6E0'; c.fillRect(-40, -40, 80, 80); flat(c, '#FF8A26', 'M-40 -13Q0 -7 40 -14L40 40L-40 40z'); flat(c, '#FFC90E', 'M-40 15Q0 21 40 14L40 40L-40 40z'); c.restore(); paint(c, '', e, 5);
     flat(c, INK, dot(-8, -2, 3.1)); flat(c, INK, dot(7, -3.5, 3.1)); line(c, INK, 4.6, 'M-4 9Q2 8.4 8 8.8'); }],
+  heart: ['heart', c => { c.rotate(-.1); flat(c, '#E8302A', HEART); line(c, '#FF8A84', 6, 'M-22 -12Q-21 -20 -14 -21'); paint(c, '', HEART, 5); flat(c, INK, dot(-7, -5, 3.1)); flat(c, INK, dot(8, -6.5, 3.1)); line(c, INK, 4.6, 'M-3 6Q3 5.4 9 5.8'); }],
   egg: ['egg', c => { const e = 'M-4 -34C13 -36 27 -8 27 9C27 25 14 33 -1 33C-18 33 -28 23 -27 7C-26 -10 -18 -32 -4 -34z'; c.rotate(.13); c.save(); c.clip(P(e)); c.fillStyle = '#FF8FB9'; c.fillRect(-40, -40, 80, 80); line(c, '#fff', 7, 'M-32 -9L-20 -17L-11 -6L1 -18L9 -9L20 -20L32 -10'); line(c, '#FFD93B', 10, 'M-34 8Q-5 0 34 5'); for (const [x, y, r] of [[-15, 21, 4.6], [-2, 17, 3.4], [9, 24, 5], [20, 15, 3.6]]) flat(c, '#4AA3FF', dot(x, y, r)); c.restore(); paint(c, '', e, 5); }],
 };
 const treat = (c, id) => { c.save(); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; TREATS[id][1](c); c.restore(); };
