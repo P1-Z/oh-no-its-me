@@ -1,6 +1,6 @@
 // node tools/balance.js            : every skill level at once, each in its own process, plus the rule checks
 // node tools/balance.js decent 200 : one skill level, 200 runs
-const { C, rng, newRun, step, copyAt, makeBot, assist, tidy, note, replay, MODES, daily, nextDay } = require('../core.js');
+const { C, rng, newRun, step, copyAt, ringTime, makeBot, assist, tidy, note, replay, MODES, daily, nextDay } = require('../core.js');
 const assert = require('assert');
 for (const k in C) if (process.env[k]) C[k] = +process.env[k]; // try another number: RUSH_SCORE=1e9 node tools/balance.js
 const kinds = {
@@ -32,7 +32,7 @@ function camper(k, r) {
   const bot = makeBot({ ...k, rand: r }), o = {}, go = { x: 0, y: 0, dash: false }; let next = 0;
   return s => {
     const p = s.p, st = s.star, left = st.life - (s.t - st.born), d = Math.hypot(st.x - p.x, st.y - p.y), n = s.copies.length;
-    const old = s.copies.filter(q => !k.ripe || s.t - q.born - C.GHOST > C.FRESH - .1);
+    const old = s.copies.filter(q => !k.ripe || q.ring < .02);
     if (old.length && s.charge >= 1) { // the nearest one: be there when it turns solid, then dash
       let c = null, near = Infinity; for (const q of old) { copyAt(q, s.t + .1, o); const l = Math.hypot(o.x - p.x, o.y - p.y); if (l < near) { near = l; c = q; } }
       copyAt(c, s.t + Math.min(.17, near / 1500), o); const x = o.x - p.x, y = o.y - p.y, l = Math.hypot(x, y) || 1;
@@ -112,12 +112,16 @@ function rules() {
   for (let k = 0; k < 12; k++) { const s = newRun(k + 40), b = makeBot({ react: .2, look: .4, miss: .1, rand: rng(k) }), log = []; while (!s.dead && s.t < 90) { const i = tidy(b(s)); note(log, i); step(s, i); }
     const q = replay(k + 40, Uint8Array.from(log), 1e6); assert.deepStrictEqual([q.score, q.t, q.p.x, q.p.y, !!q.dead], [s.score, s.t, s.p.x, s.p.y, !!s.dead]); }
   // a cheap kill: no point, no bar, and the next star makes two copies, one from each end. Not for beginners, not in a crowd, not once it has walked a while
-  { const go = (score, others, age) => { const s = newRun(9); s.score = score; const put = (x, born) => s.copies.push({ n: 1, path: [x, 560, 0, x, 560, 0], len: 1, born, walked: 0, nearT: -9 }); put(610, -age - C.GHOST); for (let k = 0; k < others; k++) { put(60, 1e9); }
+  { const go = (score, others, age) => { const s = newRun(9); s.score = score; const put = (x, born, ring) => s.copies.push({ n: 1, path: [x, 560, 0, x, 560, 0], len: 1, born, walked: 0, nearT: -9, ring }); put(610, -age - C.GHOST, 1 - age / ringTime(score, others)); for (let k = 0; k < others; k++) { put(60, 1e9, 1); }
       s.made = 1 + others; for (let i = 0; i < 25; i++) step(s, { x: 1, y: 0, dash: i === 0 }); assert(s.pops === 1); return s; };
-    { const q = go(C.FRESH_FROM, C.FRESH_FEW, 1); assert(q.score === C.FRESH_FROM && q.owed === 1); }
+    { const q = go(C.FRESH_FROM, C.FRESH_FEW, .5); assert(q.score === C.FRESH_FROM && q.owed === 1); }
     const s = go(10, 0, 1); assert(s.score === 10 && s.charge < .1 && s.owed === 1); for (let i = 0; i < 90; i++) step(s, { x: 0, y: i < 45 ? 1 : -1 }); s.p.x = s.star.x; s.p.y = s.star.y; step(s, { x: 0, y: 0 });
     assert(s.score === 11 && s.copies.length === 2 && !s.owed); const [a, b] = s.copies, last = a.len * 3; assert(a.path[0] === b.path[last] && a.path[1] === b.path[last + 1] && b.path[0] === a.path[last]);
-    for (const [score, others, age] of [[C.FRESH_FROM - 1, 0, 1], [10, C.FRESH_FEW + 1, 1], [10, 0, C.FRESH + .1]]) { const q = go(score, others, age); assert(q.score === score + 1 && !q.owed && q.charge > .5); } }
+    for (const [score, others, age] of [[C.FRESH_FROM - 1, 0, 1], [10, C.FRESH_FEW + 1, 1], [10, 0, ringTime(10, 0) + .1], [10, 3, ringTime(10, 3) + .1]]) { const q = go(score, others, age); assert(q.score === score + 1 && !q.owed && q.charge > .5); } }
+  // the ring: longer the higher your score, shorter the more others there are, and it speeds up in the middle when one more comes
+  { assert(ringTime(4, 0) > ringTime(3, 0) && ringTime(1e3, 0) === C.FRESH_MOST); for (let n = 1; n <= C.FRESH_FEW; n++) assert(ringTime(30, n) < ringTime(30, n - 1)); assert(ringTime(3, 9) >= .8);
+    const last = more => { const s = newRun(9); s.score = 10; s.star.life = 1e9; const put = (born, ring) => s.copies.push({ n: 1, path: [60, 60, 0, 60, 60, 0], len: 1, born, walked: 0, nearT: -9, ring }); put(-C.GHOST, 1); const c = s.copies[0]; while (c.ring > 0) { step(s, { x: 0, y: 0 }); if (more && s.t > 2 && s.copies.length < 3) put(1e9, 1); } return s.t; };
+    const a = last(false), b = last(true), want = 2 + (1 - 2 / ringTime(10, 0)) * ringTime(10, 2); assert(Math.abs(a - ringTime(10, 0)) < .03 && Math.abs(b - want) < .05, a + ' ' + b); console.log('ring at 10 points: alone', a.toFixed(1), 's, two more after 2 s:', b.toFixed(1), 's'); }
   // on a phone a dash that would just have missed bends and hits, any other dash stays exactly where the thumb points
   { const turn = (a, far, off = 0) => { const s = newRun(9); s.star.x = s.star.y = 60; s.copies.push({ n: 1, path: [500 + far, 560, 0, 500 + far, 560, 0], len: 1, born: -5, walked: off, nearT: -9 });
       const x = Math.cos(a * Math.PI / 180), y = Math.sin(a * Math.PI / 180), b = tidy({ ...assist(s, x, y), dash: true }), log = []; note(log, b); step(s, b); for (let i = 0; i < 40; i++) step(s, { x: 0, y: 0 });

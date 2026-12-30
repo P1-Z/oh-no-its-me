@@ -304,7 +304,7 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
   <button class="main" id="dressed">Done</button>
 </div></section>
 
-<script src="core.js?v=9"></script>
+<script src="core.js?v=10"></script>
 <script src="looks.js?v=19"></script>
 <script src="holidays.js?v=12"></script>
 <script src="deaths.js?v=6"></script>
@@ -966,7 +966,7 @@ function world(alpha) {
       const born = t - c.born;
       if (Math.abs(o.dx) > Math.abs(o.dy) * .2 + .3) c.face = Math.sign(o.dx); // faces where it walks, eyes on you
       if (!demoing && !s.dead && tooFresh(s, c)) { // leave him alone until the ring is empty
-        const left = Math.min(1, 1 - (born - C.GHOST) / C.FRESH); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 6 * boost; g.beginPath(); g.arc(o.x, o.y - 2, 47 * boost, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); g.stroke();
+        const left = c.ring; g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 6 * boost; g.beginPath(); g.arc(o.x, o.y - 2, 47 * boost, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); g.stroke();
       }
       guy(g, o.x, o.y, { copy: true, fill: theirs(), hat: copyHat(), wind: HATS[copyHat()]?.[2] && wind(c, o.x, o.y), face: c.face || 1, size: boost, fast: px() * boost, look: Math.atan2(py1 - o.y, px1 - o.x), moving: o.moving && !s.dead, step: c.stride ?? c.n, dash: o.dash ? Math.atan2(o.dy, o.dx) : null,
         mood: killer || d < 130 && o.solid ? 'grin' : '', alpha: o.solid ? 1 : .25 + .3 * Math.min(1, born / C.GHOST), flash: o.soon && !s.dead && Math.floor(clock * 20) % 2 === 0 });

@@ -3,7 +3,7 @@
 // Math.sqrt in there (exp, sin, cos and hypot differ in the last digit). Change a rule? Raise RULES and deploy the server again.
 (function (root) {
   const C = {
-    RULES: 4,
+    RULES: 5,
     SIZE: 1000,        // the sheet is SIZE x SIZE on every screen, so scores compare fairly
     WALL: 45,          // how close to the edge you can walk
     STEP: 1 / 120,     // fixed time step
@@ -17,7 +17,10 @@
     DASH_REACH: 26,    // a dash hits this much wider than a touch
     DASH_REFILL: 5,    // seconds until you can dash again
     DASH_KILL: 0.5,    // how much of that a kill gives back: two in one dash and you can go again at once
-    FRESH: 5,          // a copy smashed sooner than this, while the paper is not full, was a cheap kill: no point, nothing for the bar, and it comes back as two
+    // A copy smashed while its white ring is still there was a cheap kill: no point, nothing for the bar, and it comes back as two.
+    FRESH: 5,          // seconds a ring lasts when that copy is the only one
+    FRESH_GROW: 0.1, FRESH_MOST: 7, // that much longer for every 2 points, up to this
+    FRESH_CROWD: 0.2,  // and every other copy around takes this share off again: it runs out faster the more there are
     FRESH_FEW: 4,      // not full: at most this many others around
     FRESH_FROM: 3,     // your first try at dashing is free: it starts at this score
     ASSIST: 30,        // on a phone a dash is aimed up to this many degrees over to hit what it would just have missed
@@ -105,16 +108,18 @@
   }
 
   // Waiting next to the star until the bar was full, then smashing the new copy the moment it could be touched: nobody ever chased you, and it beat really playing.
-  const fresh = (s, c) => s.score >= C.FRESH_FROM && s.copies.length <= C.FRESH_FEW + 1 && s.t - c.born - C.GHOST < C.FRESH;
+  // Every copy has a ring that goes from 1 to 0. How fast is looked at again every step, so it speeds up the moment there are more of them.
+  const fresh = (s, c) => s.score >= C.FRESH_FROM && s.copies.length <= C.FRESH_FEW + 1 && c.ring > 0;
+  const ringTime = (score, others) => Math.min(C.FRESH_MOST, C.FRESH + Math.floor(score / 2) * C.FRESH_GROW) * (1 - C.FRESH_CROWD * Math.min(C.FRESH_FEW, others));
 
   function makeCopy(s) {
     if (s.rec.length < 6) s.rec.push(s.p.x, s.p.y, 0);
-    const c = { n: ++s.made, path: s.rec, len: s.rec.length / 3 - 1, born: s.t, walked: s.recStart, nearT: -9, near: false, popped: false };
+    const c = { n: ++s.made, path: s.rec, len: s.rec.length / 3 - 1, born: s.t, walked: s.recStart, nearT: -9, near: false, popped: false, ring: 1 };
     s.copies.push(c);
     s.history.push(c);
     if (s.owed) { // the one you smashed too soon is back: it walks the same path from the other end
       s.owed--; const path = []; for (let i = c.len; i >= 0; i--) path.push(c.path[i * 3], c.path[i * 3 + 1], c.path[i * 3 + 2]);
-      const twin = { n: ++s.made, path, len: c.len, born: s.t, walked: s.recStart, nearT: -9, near: false, popped: false };
+      const twin = { n: ++s.made, path, len: c.len, born: s.t, walked: s.recStart, nearT: -9, near: false, popped: false, ring: 1 };
       s.copies.push(twin); s.history.push(twin); s.events.push({ type: 'twin', x: path[0], y: path[1] });
     }
     s.rec = [s.p.x, s.p.y, s.p.dash > 0 ? 1 : 0];
@@ -180,6 +185,7 @@
     if (s.dead) return;
     const p = s.p, dt = C.STEP;
     s.t += dt; s.steps++;
+    if (s.copies.length) { const down = dt / ringTime(s.score, s.copies.length - 1); for (const c of s.copies) if (c.ring > 0 && s.t - c.born >= C.GHOST) c.ring -= down; }
     let ix = input.x || 0, iy = input.y || 0;
     const il = dist(ix, iy);
     if (il > 1) { ix /= il; iy /= il; }
@@ -322,6 +328,6 @@
     return s;
   }
 
-  root.Core = { C, rng, newRun, step, copyAt, fresh, makeBot, assist, tidy, note, replay, MODES, daily, nextDay };
+  root.Core = { C, rng, newRun, step, copyAt, fresh, ringTime, makeBot, assist, tidy, note, replay, MODES, daily, nextDay };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);
