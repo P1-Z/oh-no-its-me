@@ -304,7 +304,7 @@ body .card.names{width:min(100%,430px);gap:14px}.names dl{margin:0;display:grid;
   <button class="main" id="dressed">Done</button>
 </div></section>
 
-<script src="core.js?v=8"></script>
+<script src="core.js?v=9"></script>
 <script src="looks.js?v=19"></script>
 <script src="holidays.js?v=12"></script>
 <script src="deaths.js?v=6"></script>
@@ -906,7 +906,8 @@ function tip(s) {
   if ((mode === 'dare' || s.mode) && dashed) return '';
   if (dashed <= 3 && s.t - lastDash < 5) return s.t - lastDash < 2.5 ? 'Your copy will dash there too' : TIPS[3]();
   if (s.made < 2) return runs < 3 ? TIPS[s.made]() : '';
-  return !dashed && s.charge >= 1 ? TIPS[2]() : '';
+  if (dashed || s.charge < 1) return '';
+  return s.copies.length && s.copies.every(c => tooFresh(s, c)) ? 'Wait for the white ring to go' : TIPS[2]();
 }
 let lastDash = -9, lastCheap = -9;
 const near = {};

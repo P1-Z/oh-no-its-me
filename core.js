@@ -3,7 +3,7 @@
 // Math.sqrt in there (exp, sin, cos and hypot differ in the last digit). Change a rule? Raise RULES and deploy the server again.
 (function (root) {
   const C = {
-    RULES: 3,
+    RULES: 4,
     SIZE: 1000,        // the sheet is SIZE x SIZE on every screen, so scores compare fairly
     WALL: 45,          // how close to the edge you can walk
     STEP: 1 / 120,     // fixed time step
@@ -17,9 +17,9 @@
     DASH_REACH: 26,    // a dash hits this much wider than a touch
     DASH_REFILL: 5,    // seconds until you can dash again
     DASH_KILL: 0.5,    // how much of that a kill gives back: two in one dash and you can go again at once
-    FRESH: 5,          // a copy smashed sooner than this, on a nearly empty paper, was a cheap kill: no point, nothing for the bar, and it comes back as two
-    FRESH_FEW: 2,      // nearly empty: at most this many others around
-    FRESH_FROM: 10,    // beginners may: it starts at this score
+    FRESH: 5,          // a copy smashed sooner than this, while the paper is not full, was a cheap kill: no point, nothing for the bar, and it comes back as two
+    FRESH_FEW: 4,      // not full: at most this many others around
+    FRESH_FROM: 3,     // your first try at dashing is free: it starts at this score
     ASSIST: 30,        // on a phone a dash is aimed up to this many degrees over to hit what it would just have missed
     COPY_RATE: 0.82,   // copies replay you a little slower than you moved
     GHOST: 0.8,        // a new copy is harmless this long

@@ -114,9 +114,10 @@ function rules() {
   // a cheap kill: no point, no bar, and the next star makes two copies, one from each end. Not for beginners, not in a crowd, not once it has walked a while
   { const go = (score, others, age) => { const s = newRun(9); s.score = score; const put = (x, born) => s.copies.push({ n: 1, path: [x, 560, 0, x, 560, 0], len: 1, born, walked: 0, nearT: -9 }); put(610, -age - C.GHOST); for (let k = 0; k < others; k++) { put(60, 1e9); }
       s.made = 1 + others; for (let i = 0; i < 25; i++) step(s, { x: 1, y: 0, dash: i === 0 }); assert(s.pops === 1); return s; };
+    { const q = go(C.FRESH_FROM, C.FRESH_FEW, 1); assert(q.score === C.FRESH_FROM && q.owed === 1); }
     const s = go(10, 0, 1); assert(s.score === 10 && s.charge < .1 && s.owed === 1); for (let i = 0; i < 90; i++) step(s, { x: 0, y: i < 45 ? 1 : -1 }); s.p.x = s.star.x; s.p.y = s.star.y; step(s, { x: 0, y: 0 });
     assert(s.score === 11 && s.copies.length === 2 && !s.owed); const [a, b] = s.copies, last = a.len * 3; assert(a.path[0] === b.path[last] && a.path[1] === b.path[last + 1] && b.path[0] === a.path[last]);
-    for (const [score, others, age] of [[9, 0, 1], [10, 3, 1], [10, 0, C.FRESH + .1]]) { const q = go(score, others, age); assert(q.score === score + 1 && !q.owed && q.charge > .5); } }
+    for (const [score, others, age] of [[C.FRESH_FROM - 1, 0, 1], [10, C.FRESH_FEW + 1, 1], [10, 0, C.FRESH + .1]]) { const q = go(score, others, age); assert(q.score === score + 1 && !q.owed && q.charge > .5); } }
   // on a phone a dash that would just have missed bends and hits, any other dash stays exactly where the thumb points
   { const turn = (a, far, off = 0) => { const s = newRun(9); s.star.x = s.star.y = 60; s.copies.push({ n: 1, path: [500 + far, 560, 0, 500 + far, 560, 0], len: 1, born: -5, walked: off, nearT: -9 });
       const x = Math.cos(a * Math.PI / 180), y = Math.sin(a * Math.PI / 180), b = tidy({ ...assist(s, x, y), dash: true }), log = []; note(log, b); step(s, b); for (let i = 0; i < 40; i++) step(s, { x: 0, y: 0 });
